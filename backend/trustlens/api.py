@@ -1,9 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
 from uuid import uuid4
+from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from .analysis import AnalysisError, DemoEngine, OpenAICompatibleEngine
@@ -11,6 +12,8 @@ from .config import Settings
 from .ingestion import IngestionError, ingest_demo, ingest_github
 from .models import Analysis, AnalysisRequest, DecisionRequest, Finding
 from .persistence import Store, utc_now
+from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
+from .graph_algorithms import propagation_report, traverse
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -72,6 +75,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(502, str(exc)) from exc
             except (httpx.HTTPError, TimeoutError) as exc:
                 raise HTTPException(504, "Repository ingestion or analysis timed out or could not connect. Try a smaller scope.") from exc
+
+    def require_graph(analysis_id: str):
+        graph = app.state.store.get_graph(analysis_id)
+        if graph is None:
+            raise HTTPException(404, "Analysis not found")
+        return graph
+
+    @app.get("/api/analyses/{analysis_id}/graph", response_model=KnowledgeGraph)
+    def graph(analysis_id: str):
+        return require_graph(analysis_id)
+
+    @app.get("/api/analyses/{analysis_id}/graph/traverse", response_model=TraversalResult)
+    def graph_traverse(analysis_id: str, start: str, direction: Literal["upstream", "downstream"] = "downstream", max_depth: int = Query(12, ge=1, le=20), max_nodes: int = Query(500, ge=1, le=500), include_proposed: bool = False):
+        try:
+            return traverse(require_graph(analysis_id), start, direction, max_depth, max_nodes, include_proposed)
+        except KeyError as exc:
+            raise HTTPException(404, "Graph node not found") from exc
+
+    @app.get("/api/analyses/{analysis_id}/findings/{finding_id}/propagation", response_model=PropagationReport)
+    def propagation(analysis_id: str, finding_id: str, include_proposed: bool = False):
+        try:
+            return propagation_report(require_graph(analysis_id), finding_id, include_proposed)
+        except KeyError as exc:
+            raise HTTPException(404, "Finding not found") from exc
 
     @app.post("/api/analyses/{analysis_id}/findings/{finding_id}/decisions", response_model=Analysis, status_code=201)
     def decide(analysis_id: str, finding_id: str, request: DecisionRequest):

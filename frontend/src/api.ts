@@ -14,6 +14,16 @@ export interface Analysis {
 export interface AnalysisRequest { source: 'demo' | 'github'; repository_url: string; branch: string; scope: string; max_files: number }
 export interface RunSummary { id: string; created_at: string; repository: string }
 
+export type NodeKind = 'Requirement' | 'Assumption' | 'SpecificationElement' | 'CodeArtifact' | 'TestArtifact' | 'DocumentationArtifact' | 'Evidence' | 'HumanDecision' | 'VerificationResult'
+export interface SourceRef { path: string; revision: string; start_line: number; end_line: number }
+export interface GraphNode { id: string; kind: NodeKind; label: string; source: SourceRef | null; finding_id: string | null; review_status: ReviewStatus | null; attributes: Record<string, unknown> }
+export interface GraphEdge { id: string; kind: 'DERIVED_FROM' | 'INTRODUCES_ASSUMPTION' | 'IMPLEMENTS' | 'TESTS' | 'SUPPORTS' | 'CONTRADICTS' | 'DEPENDS_ON' | 'PROPAGATES_TO' | 'REFERENCES' | 'AUTHORIZED_BY'; source: string; target: string; provenance: 'observed' | 'deterministic' | 'llm_proposed' | 'human_confirmed'; verification: 'observed' | 'hypothesis' | 'human_confirmed'; confidence: number | null; rule: string; explanation: string; evidence_ids: string[] }
+export interface KnowledgeGraph { analysis_id: string; revision: string; schema_version: number; nodes: GraphNode[]; edges: GraphEdge[]; warnings: string[] }
+export interface GraphPath { node_ids: string[]; edge_ids: string[]; depth: number; uncertain: boolean }
+export interface TraversalResult { start: string; direction: 'upstream' | 'downstream'; paths: GraphPath[]; truncated: boolean }
+export interface Promotion { rule: string; finding_id: string; explanation: string; path: GraphPath; evidence_ids: string[] }
+export interface PropagationReport { finding_id: string; assumption_node_id: string; authorization: ReviewStatus; paths: GraphPath[]; affected_artifacts: string[]; max_depth: number; truncated: boolean; promotions: Promotion[]; impact_kind: 'graph_derived_potential'; clarification_question: string }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
   if (!response.ok) {
@@ -29,5 +39,7 @@ export const api = {
   get: (id: string) => request<Analysis>(`/analyses/${id}`),
   analyze: (data: AnalysisRequest) => request<Analysis>('/analyses', { method: 'POST', body: JSON.stringify(data) }),
   decide: (analysis: string, finding: string, data: Pick<Decision, 'action' | 'reviewer' | 'note'>) => request<Analysis>(`/analyses/${analysis}/findings/${finding}/decisions`, { method: 'POST', body: JSON.stringify(data) }),
+  graph: (analysis: string) => request<KnowledgeGraph>(`/analyses/${analysis}/graph`),
+  propagation: (analysis: string, finding: string, includeProposed = false) => request<PropagationReport>(`/analyses/${analysis}/findings/${finding}/propagation?include_proposed=${includeProposed}`),
+  traverse: (analysis: string, node: string, direction: 'upstream' | 'downstream', includeProposed = false) => request<TraversalResult>(`/analyses/${analysis}/graph/traverse?start=${encodeURIComponent(node)}&direction=${direction}&include_proposed=${includeProposed}`),
 }
-

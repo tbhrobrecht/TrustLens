@@ -289,3 +289,74 @@ h1 { font-size: 27px; font-weight: 650; letter-spacing: -.8px; color: #202c3e; d
 @media (max-width: 950px) { .sidebar { width: 65px; padding: 22px 8px 0; } .brand { font-size: 0; padding: 0; justify-content: center; gap: 0; } .brand-mark { width: 27px; height: 27px; } .brand-beta, .workspace-switch, .nav-label, .research-card, .sidebar-profile, .roadmap-item { display: none; } .sidebar nav { margin-top: 35px; } .nav-item { font-size: 0; justify-content: center; gap: 0; padding: 14px; margin: 0 0 9px; position: relative; } .nav-count { position: absolute; top: 2px; right: 0; font-size: 7px; min-width: 13px; height: 13px; } .activity-dot { position: absolute; right: 5px; top: 8px; } .main-shell { margin-left: 65px; } .welcome-grid { gap: 25px; } .welcome h2 { font-size: 27px; } .welcome-copy > p { font-size: 11px; } .repo-identity strong { font-size: 11px; } .repo-controls { flex-direction: column; align-items: flex-end; } .page-footer { font-size: 7px; } }
 @media (max-width: 700px) { .topbar { height: 50px; padding: 0 16px; } .topbar-note { display: none; } .topbar-avatar { margin-left: auto; } main { padding: 24px 16px 12px; } .page-heading { margin-bottom: 23px; align-items: center; } h1 { font-size: 23px; gap: 7px; } .version-tag { display: none; } .page-heading p { font-size: 10px; line-height: 1.8; } .page-heading > .button { font-size: 0; width: 32px; min-height: 32px; padding: 6px; gap: 0; } .page-heading > .button svg { width: 17px; } .eyebrow { font-size: 7px; } .repository-bar { padding: 13px; align-items: flex-start; gap: 7px; } .repo-icon { width: 30px; height: 30px; } .repo-identity { gap: 8px; } .repo-meta { font-size: 8px; line-height: 1.6; } .repo-controls .button { font-size: 8px; min-height: 25px; padding: 4px 6px; gap: 4px; } .repo-controls .mode-badge { font-size: 7px; padding: 3px 5px; } .stats-grid { grid-template-columns: 1fr 1fr; gap: 9px; } .stat-top { font-size: 9px; } .stat-card > strong { font-size: 27px; } .stat-card > small { font-size: 8px; } .snapshot-notice { padding: 11px; align-items: flex-start; } .snapshot-notice strong { font-size: 9px; line-height: 1.7; } .snapshot-notice div > span { font-size: 9px; line-height: 1.7; } .panel-tabs { padding: 0 12px; overflow: auto; } .panel-tabs [role=tablist] { gap: 15px; } .panel-tabs [role=tab] { font-size: 9px; gap: 5px; white-space: nowrap; } .panel-tabs [role=tab] svg { display: none; } .run-selector { display: none; } .pool-toolbar { flex-wrap: wrap; gap: 12px; padding: 12px; } .search-field { width: 100%; } .search-field input { width: 100%; } .pool-layout { display: block; min-height: 500px; } .finding-list { border-right: 0; min-height: 500px; } .detail-panel { display: none; } .pool-layout.has-detail .finding-list { display: none; } .pool-layout.has-detail .detail-panel { display: block; } .finding-row { padding: 17px; } .finding-row h3 { font-size: 13px; } .finding-row p { font-size: 11px; } .mobile-back { display: flex; gap: 6px; align-items: center; background: #f8faff; border: 0; border-bottom: 1px solid #e6ecf6; color: #829ac2; font-size: 9px; padding: 12px 18px; width: 100%; } .finding-detail { padding: 23px 18px 0; } .finding-detail h2 { font-size: 20px; } .review-footer { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; } .finding-detail h3 { font-size: 11px; } .finding-detail section p, .alternatives li { font-size: 11px; } .source-link { font-size: 9px; } .review-actions { flex-wrap: wrap; } .review-actions .button { font-size: 10px; padding: 7px 10px; } .welcome-grid { grid-template-columns: 1fr; padding: 30px 22px; gap: 30px; } .welcome h2 { font-size: 27px; } .welcome-kicker { font-size: 6px; letter-spacing: 1px; } .provenance-preview { transform: none; } .workflow-strip { flex-direction: column; align-items: flex-start; padding: 22px; gap: 22px; } .workflow-strip > svg { display: none; } .workflow-strip strong { font-size: 11px; } .workflow-strip p { font-size: 9px; } .welcome-note { padding: 20px; align-items: flex-start; } .welcome-note p { font-size: 9px; } .page-footer { flex-direction: column; gap: 8px; align-items: flex-start; } .repository-browser { display: block; } .file-tree { border-right: 0; border-bottom: 1px solid var(--border); max-height: 210px; overflow: auto; } .file-tree > button { font-size: 10px; } .source-code pre { font-size: 9px; } .activity-list { padding: 12px 17px; } .dialog-content { padding: 25px 21px; } .dialog-title { font-size: 18px; } .form-row { gap: 10px; } .source-option { padding: 14px 11px; } .working-indicator { right: 15px; left: 80px; font-size: 10px; padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Persisted provenance graph: scrollable canvas plus source/relationship inspector. */
+.trace-finding-button { margin: -8px 0 23px; }
+.graph-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 17px 20px; border-bottom: 1px solid var(--border); background: #fcfdff; }
+.graph-toolbar > label:first-child { display: flex; flex-direction: column; gap: 7px; font-size: 9px; color: #7a8da9; max-width: 60%; }
+.graph-toolbar select { border: 1px solid #dfe6f0; padding: 8px 9px; border-radius: 5px; background: white; color: #617b9f; font-size: 11px; max-width: 100%; }
+.proposed-toggle { display: flex; align-items: center; gap: 7px; font-size: 9px; color: #8b9cb5; padding-bottom: 8px; }
+.proposed-toggle input { accent-color: #5d80bf; }
+.graph-context { display: flex; align-items: center; gap: 7px; padding: 12px 20px; color: #96a5bb; font-size: 9px; border-bottom: 1px solid var(--border); }
+.graph-context > .mono { margin-left: auto; font-size: 8px; }
+.graph-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
+.graph-main { min-width: 0; }
+.graph-canvas-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font-size: 9px; color: #92a2ba; background: #fcfdff; border-bottom: 1px solid #edf1f7; }
+.graph-canvas-toolbar > div { display: flex; align-items: center; gap: 5px; font-size: 8px; }
+.graph-scroll { overflow: auto; max-height: 550px; min-height: 280px; background-color: #f9fbff; background-image: radial-gradient(#d5deed .7px, transparent .7px); background-size: 18px 18px; }
+.graph-canvas { position: relative; transform-origin: top left; }
+.graph-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.graph-lines > path { fill: none; stroke: #a8b7cd; stroke-width: 1.4; }
+.graph-lines > path.uncertain { stroke-dasharray: 5 4; }
+.graph-lines > path.selected { stroke: #4b7cd7; stroke-width: 2.5; }
+.graph-node { position: absolute; width: 210px; min-height: 104px; border: 1px solid #dce4f0; border-top: 3px solid #a8b9d2; border-radius: 7px; padding: 12px; background: white; box-shadow: 0 3px 8px #2c477211; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+.graph-node:hover { box-shadow: 0 4px 12px #2c477223; }
+.graph-node.selected { outline: 2px solid #85a6de; outline-offset: 3px; }
+.graph-node-kind { display: flex; align-items: center; gap: 6px; font-size: 9px; color: #8c9cb6; }
+.graph-node-kind i { width: 5px; height: 5px; background: #a4b4cf; border-radius: 50%; }
+.graph-node-kind > span { margin-left: auto; font-size: 7px; border: 1px solid #e0e6f1; padding: 1px 3px; border-radius: 3px; }
+.graph-node > strong { font-size: 11px; font-weight: 550; color: #677e9f; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.6; }
+.graph-node > small { font-size: 8px; color: #a1aec2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-node.kind-Requirement { border-top-color: #81aa96; }
+.graph-node.kind-Assumption { border-top-color: #c2a66f; background: #fffdf8; }
+.graph-node.kind-TestArtifact { border-top-color: #b09ac8; }
+.graph-node.kind-HumanDecision { border-top-color: #7aab98; background: #f8fdfa; }
+.graph-edge-label { position: absolute; transform: translate(-50%, -50%); font-size: 7px; white-space: nowrap; border: 1px solid #e2e8f3; padding: 4px 6px; border-radius: 10px; color: #8b9fbd; background: #f9fbff; z-index: 2; }
+.graph-edge-label.selected { border-color: #7496d2; background: #edf3ff; color: #5379bc; }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px 17px; background: #fcfdff; border-bottom: 1px solid var(--border); font-size: 8px; color: #9aaac0; }
+.graph-legend > span { display: flex; align-items: center; gap: 5px; }
+.graph-legend i { width: 15px; border-top: 1px solid #9dadc6; }
+.graph-legend i.dashed { border-top-style: dashed; }
+.propagation-summary { padding: 21px; }
+.propagation-summary h3 { font-size: 11px; font-weight: 550; color: #647d9e; margin: 0; }
+.propagation-summary > p { font-size: 9px; color: #9aaac0; line-height: 1.9; }
+.promotion-alert { padding: 13px; border: 1px solid #e9dfc7; border-radius: 6px; background: #fffcf4; margin: 17px 0; }
+.promotion-alert > strong { display: flex; gap: 6px; align-items: center; font-size: 10px; color: #a38a53; font-weight: 500; }
+.promotion-alert p { font-size: 10px; line-height: 1.9; color: #ab9a78; }
+.propagation-path { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.propagation-path > span { display: inline-flex; align-items: center; gap: 4px; color: #c3b694; }
+.propagation-path button { background: white; border: 1px solid #ece4d2; color: #a69672; font-size: 8px; padding: 4px 7px; border-radius: 4px; }
+.no-promotion { font-size: 10px; color: #92a3ba; line-height: 1.9; margin: 16px 0; }
+.clarification-question { padding: 13px 15px; background: #f5f8fe; border: 1px solid #e4ebf7; border-radius: 6px; }
+.clarification-question strong { font-size: 9px; color: #7e98bf; font-weight: 500; }
+.clarification-question p { font-size: 10px; color: #8c9fba; line-height: 1.9; margin-bottom: 0; }
+.graph-inspector { border-left: 1px solid var(--border); padding: 23px 18px; min-width: 0; background: #fdfdff; }
+.graph-inspector h3 { font-size: 14px; color: #627a9e; font-weight: 550; line-height: 1.8; overflow-wrap: anywhere; margin: 0 0 12px; }
+.graph-inspector h4 { color: #8296b3; font-size: 10px; font-weight: 550; margin: 23px 0 11px; }
+.graph-inspector p { color: #93a4be; font-size: 10px; line-height: 1.9; overflow-wrap: anywhere; }
+.graph-inspector .source-link { margin: 14px 0; font-size: 9px; overflow-wrap: anywhere; }
+.graph-inspector .inspector-warning { font-size: 9px; color: #b09c73; }
+.graph-inspector dl { display: grid; grid-template-columns: 1fr; gap: 5px; font-size: 9px; }
+.graph-inspector dt { color: #a6b3c7; margin-top: 8px; }
+.graph-inspector dd { margin: 0; color: #7890b2; overflow-wrap: anywhere; }
+.graph-query-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 19px; }
+.graph-query-actions .button { font-size: 9px; }
+.graph-evidence { background: #f5f8fd; border: 1px solid #e4eaf5; border-radius: 5px; padding: 9px; margin-bottom: 10px; }
+.graph-evidence .source-link { margin: 0 0 8px; font-size: 8px; }
+.graph-evidence pre { font-size: 9px; line-height: 1.9; color: #8298b9; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.query-results > button { display: block; border: 1px solid #e1e9f7; background: #f8faff; border-radius: 4px; font-size: 9px; text-align: left; width: 100%; padding: 8px; margin-bottom: 6px; color: #7892b9; overflow-wrap: anywhere; }
+.query-results > button span { display: block; color: #b0a17f; font-size: 8px; margin-top: 5px; }
+.graph-notes { padding: 12px 20px; border-top: 1px solid var(--border); background: #fafcff; }
+.graph-notes p { font-size: 9px; color: #9baec8; margin: 5px 0; line-height: 1.9; }
+@media (max-width: 1100px) { .graph-workspace { grid-template-columns: minmax(0, 1fr) 240px; } .graph-toolbar { gap: 12px; padding: 15px; } .proposed-toggle { font-size: 8px; } }
+@media (max-width: 800px) { .graph-workspace { grid-template-columns: 1fr; } .graph-inspector { border-left: 0; border-top: 1px solid var(--border); } .graph-toolbar { flex-direction: column; align-items: stretch; gap: 14px; } .graph-toolbar > label:first-child { max-width: 100%; } .proposed-toggle { font-size: 10px; padding-bottom: 0; } .panel-tabs [role=tablist] { gap: 13px; } .graph-scroll { min-height: 250px; } .graph-context { flex-wrap: wrap; font-size: 8px; } .propagation-summary { padding: 17px; } }

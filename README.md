@@ -4,6 +4,8 @@ A TUM × Siemens research prototype for reviewing hidden assumptions in AI-gener
 
 This first milestone provides a local, single-user workflow: ingest a bounded snapshot → inspect candidate hypotheses and source evidence → explicitly approve, reject, or request clarification → retain human decisions independently in SQLite.
 
+**Iteration 02 adds a persisted, typed provenance graph.** Choose **Trace provenance** on a finding or **Traceability graph** in navigation. Explore exact evidence, Python AST structures, downstream chains, and potential-promotion paths. Select a relationship to see its provenance, rule, and uncertainty. Semantic fixture links remain hypotheses; no repository tests or behavioral experiments are executed. [Research brief](docs/PROJECT_BRIEF.md) · [Tutor alignment](docs/TUTOR_FEEDBACK_ALIGNMENT.md) · [Graph design and algorithms](docs/GRAPH_ALGORITHMS.md) · [Roadmap](docs/ROADMAP.md).
+
 ## Run locally
 
 Requirements: Python 3.11+ and Node.js 22+. Run commands from the repository root unless indicated. No credentials are needed for the demo.
@@ -57,6 +59,12 @@ backend/trustlens/
   persistence.py     # immutable snapshots + append-only human decisions
   api.py             # FastAPI orchestration
   config.py          # server-side environment settings
+  ast_analysis.py    # bounded Python structure extraction, never execution
+  graph_models.py   # typed property graph contracts
+  graph_builder.py  # deterministic, evidence-backed construction
+  graph_validation.py # source, edge, and authorization consistency
+  graph_algorithms.py # traversal, propagation, and promotion rule
+  migrations.py     # additive SQLite schema versioning
 backend/tests/       # application tests
 demo_repository/     # deliberately ambiguous, unexecuted analysis input
 frontend/src/
@@ -82,12 +90,12 @@ SQLite defaults to `.local/trustlens.sqlite3` and is ignored by Git. Settings lo
 
 ## Scope and limitations
 
-This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, migrations, webhooks, or PR write-back. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process with a 150-second overall timeout. SQLite stores source text locally; deletion and cross-run matching are unfinished.
+This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, webhooks, or PR write-back. An additive, versioned migration introduces graph tables on startup; older snapshots backfill graphs on first access without changing analysis or decision payloads. Back up SQLite before upgrades. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process with a 150-second overall timeout. SQLite stores source text locally; deletion and cross-run matching are unfinished.
 
-Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The demo illustrates three curated assumptions, not detection quality. Graph, counterfactual explorer, and VS Code integration are deferred. See [architectural decisions](docs/architecture.md).
+Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The demo illustrates three curated assumptions and two annotated promotion chains, not general detection quality. AST extraction is Python-only. Generic GitHub semantic links are LLM-proposed and excluded from default traversal; opt in explicitly. Controlled counterfactual execution, semantic cross-commit matching, risk scoring, and VS Code integration are deferred. See [architectural decisions](docs/architecture.md).
 
 ## Next three development tasks
 
-1. Add explicit artifact provenance and requirement identifiers; build a labeled evaluation set measuring unsupported assumptions, false positives, and evidence quality.
-2. Add background jobs with cancellation, provider capability negotiation, token budgets, and real-provider integration tests.
-3. Match assumptions across commit snapshots and carry decisions forward only with explicit human confirmation, forming the basis for the future provenance graph.
+1. Add user-declared authoritative requirements and artifact origins; build the shipping threshold fixture and a manually annotated two-domain evaluation set with LLM-only/graph ablations.
+2. Implement bounded counterfactual scenarios in a trusted fixture runner, persisting observed results separately from predictions.
+3. Extend graph analysis with cross-revision matching, explicit approval carry-forward, interpretable risk factors, and ambiguity-aware dependency resolution. See [roadmap](docs/ROADMAP.md).

@@ -1,4 +1,5 @@
 """Immutable analysis payloads and independent, append-only human decisions."""
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -6,6 +7,10 @@ from pathlib import Path
 from uuid import uuid4
 
 from .models import Analysis, Decision, DecisionRequest
+from .graph_builder import BUILDER_VERSION, build_graph
+from .graph_models import GraphEdge, GraphNode, KnowledgeGraph
+from .graph_validation import validate_graph
+from .migrations import migrate
 
 
 def utc_now() -> str:
@@ -28,6 +33,7 @@ class Store:
                 );
                 CREATE INDEX IF NOT EXISTS decisions_finding ON decisions(analysis_id, finding_id, sequence);
             """)
+            migrate(db)
 
     @contextmanager
     def connect(self):
@@ -44,17 +50,23 @@ class Store:
             db.close()
 
     def save(self, analysis: Analysis) -> Analysis:
+        graph = build_graph(analysis)
         with self.connect() as db:
             db.execute("INSERT INTO analyses VALUES (?, ?, ?)", (analysis.id, analysis.created_at, analysis.model_dump_json()))
+            self._write_graph(db, graph)
         return analysis
 
     def get(self, analysis_id: str) -> Analysis | None:
         with self.connect() as db:
-            row = db.execute("SELECT payload FROM analyses WHERE id = ?", (analysis_id,)).fetchone()
-            if row is None:
-                return None
-            analysis = Analysis.model_validate_json(row["payload"])
-            rows = db.execute("SELECT finding_id, payload FROM decisions WHERE analysis_id = ? ORDER BY sequence", (analysis_id,)).fetchall()
+            return self._read_analysis(db, analysis_id)
+
+    @staticmethod
+    def _read_analysis(db, analysis_id: str) -> Analysis | None:
+        row = db.execute("SELECT payload FROM analyses WHERE id = ?", (analysis_id,)).fetchone()
+        if row is None:
+            return None
+        analysis = Analysis.model_validate_json(row["payload"])
+        rows = db.execute("SELECT finding_id, payload FROM decisions WHERE analysis_id = ? ORDER BY sequence", (analysis_id,)).fetchall()
         by_id = {f.id: f for f in analysis.findings}
         for row in rows:
             decision = Decision.model_validate_json(row["payload"])
@@ -69,11 +81,39 @@ class Store:
         return [{"id": r["id"], "created_at": r["created_at"], "repository": Analysis.model_validate_json(r["payload"]).snapshot.repository} for r in rows]
 
     def decide(self, analysis_id: str, finding_id: str, request: DecisionRequest) -> Analysis | None:
-        analysis = self.get(analysis_id)
-        if analysis is None or not any(f.id == finding_id for f in analysis.findings):
-            return None
         decision = Decision(**request.model_dump(), id=str(uuid4()), created_at=utc_now())
         with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            analysis = self._read_analysis(db, analysis_id)
+            if analysis is None or not any(f.id == finding_id for f in analysis.findings):
+                return None
             db.execute("INSERT INTO decisions (id, analysis_id, finding_id, created_at, payload) VALUES (?, ?, ?, ?, ?)", (decision.id, analysis_id, finding_id, decision.created_at, decision.model_dump_json()))
-        return self.get(analysis_id)
+            result = self._read_analysis(db, analysis_id)
+            self._write_graph(db, build_graph(result))
+            return result
 
+    @staticmethod
+    def _write_graph(db, graph: KnowledgeGraph):
+        db.execute("DELETE FROM graph_edges WHERE analysis_id = ?", (graph.analysis_id,))
+        db.execute("DELETE FROM graph_nodes WHERE analysis_id = ?", (graph.analysis_id,))
+        db.execute("INSERT INTO graph_snapshots VALUES (?, ?, ?, ?) ON CONFLICT(analysis_id) DO UPDATE SET revision=excluded.revision, builder_version=excluded.builder_version, warnings=excluded.warnings", (graph.analysis_id, graph.revision, BUILDER_VERSION, json.dumps(graph.warnings)))
+        db.executemany("INSERT INTO graph_nodes VALUES (?, ?, ?, ?)", [(graph.analysis_id, n.id, n.kind, n.model_dump_json()) for n in graph.nodes])
+        db.executemany("INSERT INTO graph_edges VALUES (?, ?, ?, ?, ?, ?)", [(graph.analysis_id, e.id, e.kind, e.source, e.target, e.model_dump_json()) for e in graph.edges])
+        db.executemany("INSERT INTO graph_edge_evidence VALUES (?, ?, ?)", [(graph.analysis_id, e.id, evidence) for e in graph.edges for evidence in e.evidence_ids])
+
+    def get_graph(self, analysis_id: str) -> KnowledgeGraph | None:
+        with self.connect() as db:
+            # Serializes lazy legacy backfills with decision writes. Never rebuild
+            # from a stale pre-decision snapshot outside the transaction.
+            db.execute("BEGIN IMMEDIATE")
+            analysis = self._read_analysis(db, analysis_id)
+            if analysis is None:
+                return None
+            row = db.execute("SELECT * FROM graph_snapshots WHERE analysis_id = ?", (analysis_id,)).fetchone()
+            if row is None or row["builder_version"] != BUILDER_VERSION:
+                graph = build_graph(analysis)
+                self._write_graph(db, graph)
+                return graph
+            nodes = [GraphNode.model_validate_json(r[0]) for r in db.execute("SELECT payload FROM graph_nodes WHERE analysis_id = ? ORDER BY node_id", (analysis_id,))]
+            edges = [GraphEdge.model_validate_json(r[0]) for r in db.execute("SELECT payload FROM graph_edges WHERE analysis_id = ? ORDER BY edge_id", (analysis_id,))]
+            return validate_graph(KnowledgeGraph(analysis_id=analysis_id, revision=row["revision"], nodes=nodes, edges=edges, warnings=json.loads(row["warnings"])), analysis)

@@ -1,0 +1,127 @@
+"""Pure snapshot-to-graph pipeline. No network, model calls, or code execution."""
+import hashlib
+
+from .ast_analysis import extract_python
+from .graph_models import GraphEdge, GraphNode, KnowledgeGraph, SourceRef
+from .graph_validation import validate_graph
+from .models import Analysis, Evidence
+
+BUILDER_VERSION = 1
+# Explicit research fixture annotations, not inferred runtime dependencies. Each
+# association is emitted only if all four exact source anchors exist in evidence.
+DEMO_CHAINS = {
+    "Reservations can be cancelled up to 24 hours before the start time.": (
+        "    if reservation.starts_at - now < timedelta(hours=24):",
+        '    assert cancellation_policy(hours_before=23) == "reject"',
+    ),
+    "Notifications are sent by email only.": (
+        None,  # Original demo finding has no code citation: retain this gap.
+        '    assert notification_channels() == ["email"]',
+    ),
+    "Cancelled reservations are permanently retained for reporting.": (
+        "    return list(reservations)  # Preserve all history indefinitely",
+        '    assert retention_days(status="cancelled") is None',
+    ),
+}
+
+
+def build_graph(analysis: Analysis) -> KnowledgeGraph:
+    snapshot = analysis.snapshot
+    nodes: dict[str, GraphNode] = {}
+    edges: dict[str, GraphEdge] = {}
+    warnings = ["Semantic links are hypotheses. AST structure is not execution or proof of authorization."]
+    structures_by_path: dict[str, list[GraphNode]] = {}
+    file_nodes: dict[str, GraphNode] = {}
+
+    def identity(kind: str, *parts: str) -> str:
+        value = "\0".join((snapshot.repository, snapshot.revision, kind, *parts))
+        return kind.lower() + "-" + hashlib.sha256(value.encode()).hexdigest()[:24]
+
+    def source(path: str, start: int, end: int):
+        return SourceRef(path=path, revision=snapshot.revision, start_line=start, end_line=end)
+
+    def add_node(kind, key, label, ref=None, **kwargs):
+        node = GraphNode(id=identity(kind, key), kind=kind, label=label, source=ref, **kwargs)
+        nodes[node.id] = node
+        return node
+
+    def cite(path, start, end, quote):
+        key = f"{path}:{start}:{end}"
+        return add_node("Evidence", key, f"{path}:L{start}–{end}", source(path, start, end), attributes={"quote": quote})
+
+    def link(kind, left, right, evidence, rule, explanation, provenance="deterministic", verification="hypothesis", confidence=None):
+        edge_id = identity("Edge", kind, left.id, right.id, rule)
+        edges[edge_id] = GraphEdge(id=edge_id, kind=kind, source=left.id, target=right.id, evidence_ids=list(dict.fromkeys(e.id for e in evidence)), rule=rule, explanation=explanation, provenance=provenance, verification=verification, confidence=confidence)
+
+    total_structures = 0
+    for artifact in snapshot.artifacts:
+        kind = {"requirements": "Requirement", "specification": "SpecificationElement", "code": "CodeArtifact", "test": "TestArtifact"}.get(artifact.kind, "DocumentationArtifact")
+        lines = artifact.content.splitlines()
+        file_node = add_node(kind, "file:" + artifact.path, artifact.path, source(artifact.path, 1, len(lines)) if lines else None, attributes={"structure_kind": "file", "classification": "filename_heuristic"})
+        file_nodes[artifact.path] = file_node
+        structures_by_path[artifact.path] = []
+        if not artifact.path.endswith(".py"):
+            continue
+        parsed, notices = extract_python(artifact.content, limit=min(60, max(0, 400 - total_structures)))
+        warnings.extend(f"{artifact.path}: {notice}" for notice in notices)
+        total_structures += len(parsed)
+        parents = {}
+        for item in parsed:
+            # Syntax classification is observed; test-ness still follows fixture/file context.
+            node_kind = "TestArtifact" if artifact.kind == "test" else "CodeArtifact"
+            node = add_node(node_kind, f"{artifact.path}:{item.key}", item.name, source(artifact.path, item.start, item.end), attributes={"structure_kind": item.kind, "ast_extracted": True})
+            parents[item.key] = node
+            structures_by_path[artifact.path].append(node)
+            anchor = cite(artifact.path, item.start, item.start, lines[item.start - 1])
+            link("REFERENCES", parents.get(item.parent, file_node), node, [anchor], "python_ast_containment_v1", "Python AST directly contains this syntactic structure; no runtime dependency is asserted.", "observed", "observed")
+
+    def target_for(evidence: Evidence):
+        matching = [n for n in structures_by_path[evidence.path] if n.source.start_line <= evidence.start_line and n.source.end_line >= evidence.end_line]
+        return min(matching, key=lambda n: (n.source.end_line - n.source.start_line, -n.source.start_line)) if matching else file_nodes[evidence.path]
+
+    for finding in analysis.findings:
+        # Content-based key avoids random finding UUIDs changing graph identity on rerun.
+        assumption = add_node("Assumption", finding.title + "\0" + "\0".join(f"{e.path}:{e.start_line}:{e.quote}" for e in finding.evidence), finding.title, finding_id=finding.id, review_status=finding.status, attributes={"mode": analysis.mode, "impact_kind": "predicted", "confidence": finding.confidence})
+        provenance = "llm_proposed" if analysis.mode == "llm" else "deterministic"
+        citations = []
+        spec_nodes = []
+        supporting = []
+        for evidence in finding.evidence:
+            anchor = cite(evidence.path, evidence.start_line, evidence.end_line, evidence.quote)
+            citations.append(anchor)
+            if evidence.role == "human_requirement":
+                requirement = add_node("Requirement", f"clause:{evidence.path}:{evidence.start_line}:{evidence.end_line}", evidence.quote, anchor.source, attributes={"authorship": "curated_demo" if analysis.mode == "deterministic_demo" else "llm_proposed"})
+                link("DERIVED_FROM", assumption, requirement, [anchor], "candidate_requirement_citation_v1", "The candidate cites this text as its human requirement; semantic interpretation and authorship remain reviewable.", provenance, confidence=finding.confidence)
+            elif evidence.role == "generated_decision":
+                spec = add_node("SpecificationElement", f"clause:{evidence.path}:{evidence.start_line}:{evidence.end_line}", evidence.quote, anchor.source)
+                spec_nodes.append((spec, anchor, evidence))
+                link("PROPAGATES_TO", assumption, spec, [anchor], "candidate_generated_decision_v1", "The candidate identifies this generated decision as a representation of the assumption.", provenance, confidence=finding.confidence)
+            else:
+                artifact_node = target_for(evidence)
+                supporting.append((artifact_node, anchor, evidence))
+                if artifact_node.kind != "Requirement":
+                    link("PROPAGATES_TO", assumption, artifact_node, [anchor], "candidate_supporting_citation_v1", "This candidate cites the artifact as potential downstream context; this is not a verified semantic dependency.", provenance, confidence=finding.confidence)
+            link("SUPPORTS", anchor, assumption, [anchor], "exact_candidate_citation_v1", "Exact quoted lines are attached to this hypothesis. Text existence does not prove its interpretation.", "observed", "observed")
+
+        if analysis.mode == "deterministic_demo" and snapshot.source == "demo":
+            for spec, spec_anchor, spec_evidence in spec_nodes:
+                chain = DEMO_CHAINS.get(spec_evidence.quote)
+                if not chain:
+                    continue
+                code_quote, test_quote = chain
+                code = next((entry for entry in supporting if entry[0].kind == "CodeArtifact" and entry[2].quote == code_quote and entry[2].path == "src/bookings.py"), None)
+                test = next((entry for entry in supporting if entry[0].kind == "TestArtifact" and entry[0].attributes.get("structure_kind") == "assertion" and entry[2].quote == test_quote and entry[2].path == "tests/test_bookings.py"), None)
+                if code:
+                    link("PROPAGATES_TO", spec, code[0], [spec_anchor, code[1]], "curated_demo_spec_code_v1", "Fixture annotation aligns this exact specification rule with this AST-located code anchor. Semantic correspondence remains a hypothesis.")
+                    edges.pop(identity("Edge", "PROPAGATES_TO", assumption.id, code[0].id, "candidate_supporting_citation_v1"), None)
+                if code and test:
+                    link("PROPAGATES_TO", code[0], test[0], [code[1], test[1]], "curated_demo_code_assertion_v1", "Fixture annotation identifies the same policy in code and a generated assertion. The test's helper is unresolved; no execution or real call relationship is claimed.")
+                    edges.pop(identity("Edge", "PROPAGATES_TO", assumption.id, test[0].id, "candidate_supporting_citation_v1"), None)
+        for decision in finding.decisions:
+            decision_node = add_node("HumanDecision", decision.id, f"{decision.reviewer}: {decision.action}", finding_id=finding.id, attributes={"decision_id": decision.id, "action": decision.action, "reviewer": decision.reviewer, "note": decision.note, "created_at": decision.created_at, "revision": snapshot.revision})
+            link("REFERENCES", decision_node, assumption, citations, "persisted_human_decision_v1", "An explicit human decision event references this assumption and its original evidence.", "human_confirmed", "human_confirmed")
+            if finding.status == "approved" and finding.decisions[-1].id == decision.id:
+                link("AUTHORIZED_BY", assumption, decision_node, citations, "latest_explicit_approval_v1", "The latest persisted human action explicitly approves this assumption for this analysis revision.", "human_confirmed", "human_confirmed")
+
+    return validate_graph(KnowledgeGraph(analysis_id=analysis.id, revision=snapshot.revision, nodes=list(nodes.values()), edges=list(edges.values()), warnings=warnings), analysis)
+

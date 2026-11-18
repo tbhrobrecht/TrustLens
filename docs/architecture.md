@@ -1,5 +1,7 @@
 # Architectural decisions · milestone 01
 
+> Historical baseline retained. Iteration 02 extends this architecture as described in [Graph algorithms and contracts](GRAPH_ALGORITHMS.md). The persisted provenance graph, additive migration, static Python parsing, and potential-promotion rule are now implemented; cross-commit tracking, controlled counterfactual execution, risk scoring, and authenticated team review remain deferred. See [project brief](PROJECT_BRIEF.md), [tutor feedback alignment](TUTOR_FEEDBACK_ALIGNMENT.md), and [roadmap](ROADMAP.md).
+
 ## A reviewable vertical slice
 
 This milestone combines initial candidate detection and a local human decision gate. It does not implement all four planned research modules. The product reviews decisions against requirements, not generic code defects.

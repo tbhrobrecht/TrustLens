@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { api, type Analysis } from './api'
 
-vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn() } }))
+vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn(), graph: vi.fn(), propagation: vi.fn(), traverse: vi.fn() } }))
 
 const fixture: Analysis = {
   id: 'run-1', created_at: '2026-11-18T10:00:00Z', mode: 'deterministic_demo', model: null,
@@ -25,6 +25,19 @@ beforeEach(() => {
 })
 
 describe('review workflow', () => {
+  it('opens persisted graph data from the existing finding detail', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.graph).mockResolvedValue({ analysis_id: fixture.id, revision: fixture.snapshot.revision, schema_version: 1, nodes: [{ id: 'a', kind: 'Assumption', label: fixture.findings[0].title, source: null, finding_id: fixture.findings[0].id, review_status: 'pending', attributes: { confidence: 0.9 } }], edges: [], warnings: [] })
+    vi.mocked(api.propagation).mockResolvedValue({ finding_id: fixture.findings[0].id, assumption_node_id: 'a', authorization: 'pending', paths: [], affected_artifacts: [], max_depth: 0, truncated: false, promotions: [], impact_kind: 'graph_derived_potential', clarification_question: 'Do you authorize the deadline?' })
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Trace provenance' }))
+    expect(await screen.findByText('1 persisted nodes · 0 relationships')).toBeInTheDocument()
+    expect(api.graph).toHaveBeenCalledWith(fixture.id)
+    expect(screen.getByRole('heading', { name: /Traceability graph/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `Inspect Assumption: ${fixture.findings[0].title}` })).toBeInTheDocument()
+    expect(screen.getByText('0.9 · uncalibrated')).toBeInTheDocument()
+  })
+
   it('labels demo hypotheses and opens exact source evidence', async () => {
     const user = userEvent.setup()
     render(<App />)

@@ -1,13 +1,14 @@
-import { ArrowUpRight, Check, CircleHelp, FileCode2, GitBranch, ShieldQuestion, X } from 'lucide-react'
+import { ArrowUpRight, Check, CircleHelp, FileCode2, GitBranch, Network, ShieldQuestion, X } from 'lucide-react'
 import type { Decision, Finding } from '../api'
 import { Button } from './ui/button'
 
 export const statusLabel = { pending: 'Needs review', approved: 'Approved', rejected: 'Rejected', clarify: 'Clarification needed' }
-export function FindingDetail({ finding, number, onSource, onReview }: { finding: Finding; number: number; onSource: (path: string, line: number) => void; onReview: (action: Decision['action']) => void }) {
+export function FindingDetail({ finding, number, onSource, onReview, onTrace }: { finding: Finding; number: number; onSource: (path: string, line: number) => void; onReview: (action: Decision['action']) => void; onTrace: () => void }) {
   return <article className="finding-detail">
     <div className="detail-eyebrow"><span className="mono">ASM-{String(number).padStart(3, '0')}</span><span>·</span><span className={`status status-${finding.status}`}>{statusLabel[finding.status]}</span></div>
     <h2>{finding.title}</h2>
     <div className="detail-badges"><span className={`severity severity-${finding.severity}`}><i />{finding.severity} impact</span><span className="tag">{finding.category}</span><span className="hypothesis-label"><ShieldQuestion size={13} /> Hypothesis</span></div>
+    <Button variant="outline" size="sm" className="trace-finding-button" onClick={onTrace}><Network size={14} />Trace provenance</Button>
     <section><h3>Why this needs a human decision</h3><p>{finding.rationale}</p></section>
     <section><div className="section-label"><h3>Source evidence</h3><span>{finding.evidence.length} references</span></div>
       <div className="evidence-chain">{finding.evidence.map((e, i) => <div className="evidence-card" key={`${e.path}-${e.start_line}`}>
