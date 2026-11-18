@@ -1,0 +1,87 @@
+import asyncio
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+import httpx
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from .analysis import AnalysisError, DemoEngine, OpenAICompatibleEngine
+from .config import Settings
+from .ingestion import IngestionError, ingest_demo, ingest_github
+from .models import Analysis, AnalysisRequest, DecisionRequest, Finding
+from .persistence import Store, utc_now
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings or Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.store = Store(config.database)
+        app.state.analysis_lock = asyncio.Lock()
+        yield
+
+    app = FastAPI(title="TrustLens", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins.split(","), allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok", "llm_configured": config.llm_configured, "max_files": config.max_files, "max_file_bytes": config.max_file_bytes, "max_total_bytes": config.max_total_bytes}
+
+    @app.get("/api/analyses")
+    def list_analyses():
+        return app.state.store.list()
+
+    @app.get("/api/analyses/{analysis_id}", response_model=Analysis)
+    def get_analysis(analysis_id: str):
+        result = app.state.store.get(analysis_id)
+        if result is None:
+            raise HTTPException(404, "Analysis not found")
+        return result
+
+    @app.post("/api/analyses", response_model=Analysis, status_code=201)
+    async def analyze(request: AnalysisRequest):
+        # Single-user semester milestone: reject overlapping work rather than queue unbounded jobs.
+        if app.state.analysis_lock.locked():
+            raise HTTPException(409, "An analysis is already running. Please wait for it to finish.")
+        async with app.state.analysis_lock:
+            try:
+                async with asyncio.timeout(150):
+                    snapshot = ingest_demo(request, config) if request.source == "demo" else await ingest_github(request, config)
+                    mode = "unconfigured"
+                    model = None
+                    candidates = []
+                    if request.source == "demo":
+                        mode = "deterministic_demo"
+                        candidates = await DemoEngine().analyze(snapshot)
+                        snapshot.warnings.append("Curated deterministic demo hypotheses; no LLM analysis was performed.")
+                    elif config.llm_configured:
+                        mode = "llm"
+                        model = config.llm_model
+                        candidates = await OpenAICompatibleEngine(config).analyze(snapshot)
+                    else:
+                        snapshot.warnings.append("Repository ingested only. Configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL to analyze GitHub content. No findings were generated.")
+                    if not any(a.kind == "requirements" for a in snapshot.artifacts):
+                        snapshot.warnings.append("No requirements-named file is selected; requirement provenance may be unavailable.")
+                    result = Analysis(id=str(uuid4()), created_at=utc_now(), mode=mode, model=model, snapshot=snapshot, findings=[Finding(**c.model_dump(), id=str(uuid4())) for c in candidates])
+                    return app.state.store.save(result)
+            except IngestionError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            except AnalysisError as exc:
+                raise HTTPException(502, str(exc)) from exc
+            except (httpx.HTTPError, TimeoutError) as exc:
+                raise HTTPException(504, "Repository ingestion or analysis timed out or could not connect. Try a smaller scope.") from exc
+
+    @app.post("/api/analyses/{analysis_id}/findings/{finding_id}/decisions", response_model=Analysis, status_code=201)
+    def decide(analysis_id: str, finding_id: str, request: DecisionRequest):
+        result = app.state.store.decide(analysis_id, finding_id, request)
+        if result is None:
+            raise HTTPException(404, "Analysis or finding not found")
+        return result
+
+    return app
+
+
+app = create_app()
+
