@@ -7,13 +7,15 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from .analysis import AnalysisError, DemoEngine, OpenAICompatibleEngine
+from .analysis import AnalysisError, DemoEngine
 from .config import Settings
 from .ingestion import IngestionError, ingest_demo, ingest_github
 from .models import Analysis, AnalysisRequest, DecisionRequest, Finding
 from .persistence import Store, utc_now
 from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
 from .graph_algorithms import propagation_report, traverse
+from .pipeline import automatic_analysis
+from .benchmark_inputs import list_benchmarks, load_benchmark
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,6 +38,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def list_analyses():
         return app.state.store.list()
 
+    @app.get("/api/benchmarks")
+    def benchmarks():
+        return list_benchmarks()
+
     @app.get("/api/analyses/{analysis_id}", response_model=Analysis)
     def get_analysis(analysis_id: str):
         result = app.state.store.get(analysis_id)
@@ -51,7 +57,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with app.state.analysis_lock:
             try:
                 async with asyncio.timeout(150):
-                    snapshot = ingest_demo(request, config) if request.source == "demo" else await ingest_github(request, config)
+                    snapshot = ingest_demo(request, config) if request.source == "demo" else load_benchmark(request, config) if request.source == "benchmark" else await ingest_github(request, config)
+                    method = request.analysis_method
+                    if request.source == "benchmark" and method == "default":
+                        method = "static"
+                    if method != "default":
+                        return app.state.store.save(await automatic_analysis(snapshot, config, method))
                     mode = "unconfigured"
                     model = None
                     candidates = []
@@ -60,9 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         candidates = await DemoEngine().analyze(snapshot)
                         snapshot.warnings.append("Curated deterministic demo hypotheses; no LLM analysis was performed.")
                     elif config.llm_configured:
-                        mode = "llm"
-                        model = config.llm_model
-                        candidates = await OpenAICompatibleEngine(config).analyze(snapshot)
+                        return app.state.store.save(await automatic_analysis(snapshot, config, "hybrid"))
                     else:
                         snapshot.warnings.append("Repository ingested only. Configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL to analyze GitHub content. No findings were generated.")
                     if not any(a.kind == "requirements" for a in snapshot.artifacts):

@@ -1,5 +1,13 @@
 # Development roadmap
 
+## Milestone 03 status and next priorities
+
+Implemented automatic static/semantic relationship construction, a 12-scenario two-domain development benchmark, annotation isolation, prediction-first precision/recall/F1 scoring, optional direct LLM-only baseline, and existing-UI integration. See [EVALUATION.md](EVALUATION.md) for actual scores and skipped provider runs. Original milestone-02 scope below is retained as historical context.
+
+1. Independent annotation review and held-out, less templated cases, including claim-level adjudication and assertions that call code without enforcing the selected interpretation.
+2. Real configured LLM-only/hybrid evaluation with frozen model settings and graph/static-link ablations. Do not substitute mocks or static predictions for measured model performance.
+3. Improve implicit ambiguity, prose/code equivalence, tentative/example handling, and qualified/relative import resolution. Keep uncertainty and abstention explicit. Counterfactual execution, cross-revision approval transfer, risk scoring, and participant studies remain later work.
+
 ## Current bounded iteration
 
 - Preserve the original booking demo and explicit human review actions.

@@ -1,0 +1,10 @@
+{
+  "created_at": "2026-11-18T05:56:37.776505+00:00",
+  "method": "hybrid",
+  "discovery_version": 1,
+  "benchmark": "synthetic-development-v1",
+  "model": "",
+  "status": "skipped",
+  "reason": "LLM is not configured; no provider calls or substitute predictions were made.",
+  "metrics": null
+}

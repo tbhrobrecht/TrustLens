@@ -27,6 +27,8 @@ The booking demo is the first integration fixture. The shipping example (“Orde
 
 ## Evaluation plan, not results
 
+> Milestone 03 update: a 12-scenario, two-domain synthetic development benchmark and automatic static/semantic relationship pipeline are now implemented. Actual static metrics, annotation-isolation boundaries, known false positives/negatives, and skipped LLM comparisons are documented in [EVALUATION.md](EVALUATION.md). This is a single-author development set, not the independently reviewed or participant evaluation planned below. No counterfactual execution is implemented.
+
 Prepare approximately 15–20 manually annotated cases across two small domains with assumption labels, relationship labels, promotion positives/negatives, and controlled counterfactual outcomes. Compare conventional testing, LLM-only review, and LLM plus TrustLens graph analysis. Include an ablation without graph rules to separate deterministic contribution from LLM performance.
 
 Measure assumption and promotion precision/recall/F1, source/edge attribution accuracy, reproducible behavior differences, human decision correctness, review time/workload, and unnecessary clarifications. A study with at least five participants is planned, subject to course/sponsor agreement. Unit-test counts are not research accuracy metrics. Curated fixtures are integration examples, not an independent benchmark.

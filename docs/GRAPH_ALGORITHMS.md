@@ -1,5 +1,7 @@
 # Provenance graph contracts and algorithms · iteration 02
 
+> Milestone 03 extends this historical design: automatic expression-based IMPLEMENTS and import/assertion-based TESTS links, validated semantic proposals, `curated` provenance, a general discovered-relation promotion pattern, and builder version 2. [EVALUATION.md](EVALUATION.md) describes the current pipeline, complexity, persistence compatibility, measured metrics, and limits. The original fixture-only rule below remains for backwards-compatible demo reviews; it is never used to predict benchmark answers.
+
 ## Boundaries
 
 The core is independent of React, HTTP, and LLM calls: `ast_analysis.py`, `graph_builder.py`, `graph_validation.py`, and `graph_algorithms.py` operate on stored snapshot text and Pydantic models. SQLite adds relational `graph_snapshots`, `graph_nodes`, `graph_edges`, and `graph_edge_evidence`; endpoints and citation references have composite foreign keys scoped to an analysis. A dedicated graph database offers no concrete advantage for this bounded, local traversal workload.

@@ -6,7 +6,7 @@ from .graph_models import GraphEdge, GraphNode, KnowledgeGraph, SourceRef
 from .graph_validation import validate_graph
 from .models import Analysis, Evidence
 
-BUILDER_VERSION = 1
+BUILDER_VERSION = 2
 # Explicit research fixture annotations, not inferred runtime dependencies. Each
 # association is emitted only if all four exact source anchors exist in evidence.
 DEMO_CHAINS = {
@@ -82,7 +82,7 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
     for finding in analysis.findings:
         # Content-based key avoids random finding UUIDs changing graph identity on rerun.
         assumption = add_node("Assumption", finding.title + "\0" + "\0".join(f"{e.path}:{e.start_line}:{e.quote}" for e in finding.evidence), finding.title, finding_id=finding.id, review_status=finding.status, attributes={"mode": analysis.mode, "impact_kind": "predicted", "confidence": finding.confidence})
-        provenance = "llm_proposed" if analysis.mode == "llm" else "deterministic"
+        provenance = "llm_proposed" if analysis.mode in {"llm", "hybrid"} else "curated" if analysis.mode == "deterministic_demo" else "deterministic"
         citations = []
         spec_nodes = []
         supporting = []
@@ -90,7 +90,7 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
             anchor = cite(evidence.path, evidence.start_line, evidence.end_line, evidence.quote)
             citations.append(anchor)
             if evidence.role == "human_requirement":
-                requirement = add_node("Requirement", f"clause:{evidence.path}:{evidence.start_line}:{evidence.end_line}", evidence.quote, anchor.source, attributes={"authorship": "curated_demo" if analysis.mode == "deterministic_demo" else "llm_proposed"})
+                requirement = add_node("Requirement", f"clause:{evidence.path}:{evidence.start_line}:{evidence.end_line}", evidence.quote, anchor.source, attributes={"authorship": "curated_demo" if analysis.mode == "deterministic_demo" else "input_declaration_unverified" if analysis.mode == "static" else "llm_proposed"})
                 link("DERIVED_FROM", assumption, requirement, [anchor], "candidate_requirement_citation_v1", "The candidate cites this text as its human requirement; semantic interpretation and authorship remain reviewable.", provenance, confidence=finding.confidence)
             elif evidence.role == "generated_decision":
                 spec = add_node("SpecificationElement", f"clause:{evidence.path}:{evidence.start_line}:{evidence.end_line}", evidence.quote, anchor.source)
@@ -112,10 +112,10 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
                 code = next((entry for entry in supporting if entry[0].kind == "CodeArtifact" and entry[2].quote == code_quote and entry[2].path == "src/bookings.py"), None)
                 test = next((entry for entry in supporting if entry[0].kind == "TestArtifact" and entry[0].attributes.get("structure_kind") == "assertion" and entry[2].quote == test_quote and entry[2].path == "tests/test_bookings.py"), None)
                 if code:
-                    link("PROPAGATES_TO", spec, code[0], [spec_anchor, code[1]], "curated_demo_spec_code_v1", "Fixture annotation aligns this exact specification rule with this AST-located code anchor. Semantic correspondence remains a hypothesis.")
+                    link("PROPAGATES_TO", spec, code[0], [spec_anchor, code[1]], "curated_demo_spec_code_v1", "Fixture annotation aligns this exact specification rule with this AST-located code anchor. Semantic correspondence remains a hypothesis.", "curated")
                     edges.pop(identity("Edge", "PROPAGATES_TO", assumption.id, code[0].id, "candidate_supporting_citation_v1"), None)
                 if code and test:
-                    link("PROPAGATES_TO", code[0], test[0], [code[1], test[1]], "curated_demo_code_assertion_v1", "Fixture annotation identifies the same policy in code and a generated assertion. The test's helper is unresolved; no execution or real call relationship is claimed.")
+                    link("PROPAGATES_TO", code[0], test[0], [code[1], test[1]], "curated_demo_code_assertion_v1", "Fixture annotation identifies the same policy in code and a generated assertion. The test's helper is unresolved; no execution or real call relationship is claimed.", "curated")
                     edges.pop(identity("Edge", "PROPAGATES_TO", assumption.id, test[0].id, "candidate_supporting_citation_v1"), None)
         for decision in finding.decisions:
             decision_node = add_node("HumanDecision", decision.id, f"{decision.reviewer}: {decision.action}", finding_id=finding.id, attributes={"decision_id": decision.id, "action": decision.action, "reviewer": decision.reviewer, "note": decision.note, "created_at": decision.created_at, "revision": snapshot.revision})
@@ -123,5 +123,39 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
             if finding.status == "approved" and finding.decisions[-1].id == decision.id:
                 link("AUTHORIZED_BY", assumption, decision_node, citations, "latest_explicit_approval_v1", "The latest persisted human action explicitly approves this assumption for this analysis revision.", "human_confirmed", "human_confirmed")
 
+    if analysis.discovery_version:
+        from .discovery import validate_relationships
+        validate_relationships(analysis.relationships, snapshot)
+
+        def resolve(anchor, kind):
+            if kind == "SpecificationElement" or kind == "Requirement":
+                return add_node(kind, f"clause:{anchor.path}:{anchor.start_line}:{anchor.end_line}", anchor.quote, source(anchor.path, anchor.start_line, anchor.end_line))
+            matching = [n for n in structures_by_path[anchor.path] if n.kind == kind and n.source.start_line <= anchor.start_line and n.source.end_line >= anchor.end_line and n.attributes.get("structure_kind") == ("assertion" if kind == "TestArtifact" else "function")]
+            return min(matching, key=lambda n: n.source.end_line - n.source.start_line) if matching else file_nodes[anchor.path]
+
+        kinds = {"IMPLEMENTS": ("CodeArtifact", "SpecificationElement"), "TESTS": ("TestArtifact", "CodeArtifact")}
+        for relation in analysis.relationships:
+            left_kind, right_kind = kinds.get(relation.kind, (file_nodes[relation.source.path].kind, file_nodes[relation.target.path].kind))
+            if relation.kind == "IMPLEMENTS" and next(a.kind for a in snapshot.artifacts if a.path == relation.target.path) == "requirements":
+                right_kind = "Requirement"
+            left, right = resolve(relation.source, left_kind), resolve(relation.target, right_kind)
+            anchors = [cite(a.path, a.start_line, a.end_line, a.quote) for a in (relation.source, relation.target)]
+            link(relation.kind, left, right, anchors, relation.rule, relation.explanation, "llm_proposed" if relation.origin == "llm_inferred" else "deterministic", confidence=relation.confidence)
+        # Remove direct context shortcuts only when a discovered multi-hop chain
+        # actually reaches the same node from a candidate's specification.
+        flow = {}
+        for edge in edges.values():
+            if edge.kind in {"IMPLEMENTS", "TESTS"}:
+                flow.setdefault(edge.target, set()).add(edge.source)
+        for assumption in [n for n in nodes.values() if n.kind == "Assumption"]:
+            starts = [e.target for e in edges.values() if e.source == assumption.id and e.rule == "candidate_generated_decision_v1"]
+            reachable, stack = set(), list(starts)
+            while stack:
+                for target in flow.get(stack.pop(), set()):
+                    if target not in reachable:
+                        reachable.add(target); stack.append(target)
+            for key, edge in list(edges.items()):
+                if edge.source == assumption.id and edge.rule == "candidate_supporting_citation_v1" and edge.target in reachable:
+                    del edges[key]
     return validate_graph(KnowledgeGraph(analysis_id=analysis.id, revision=snapshot.revision, nodes=list(nodes.values()), edges=list(edges.values()), warnings=warnings), analysis)
 

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "shipping_basis",
+    "domain": "shipping"
+  },
+  {
+    "id": "shipping_authorized",
+    "domain": "shipping"
+  },
+  {
+    "id": "shipping_implicit",
+    "domain": "shipping"
+  },
+  {
+    "id": "shipping_mismatch",
+    "domain": "shipping"
+  },
+  {
+    "id": "shipping_no_assert",
+    "domain": "shipping"
+  },
+  {
+    "id": "shipping_other_module",
+    "domain": "shipping"
+  },
+  {
+    "id": "booking_deadline",
+    "domain": "booking"
+  },
+  {
+    "id": "booking_authorized",
+    "domain": "booking"
+  },
+  {
+    "id": "booking_channel",
+    "domain": "booking"
+  },
+  {
+    "id": "booking_prose",
+    "domain": "booking"
+  },
+  {
+    "id": "booking_unrelated_assert",
+    "domain": "booking"
+  },
+  {
+    "id": "booking_example",
+    "domain": "booking"
+  }
+]

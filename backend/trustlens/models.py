@@ -10,7 +10,9 @@ class StrictModel(BaseModel):
 
 
 class AnalysisRequest(StrictModel):
-    source: Literal["demo", "github"] = "demo"
+    source: Literal["demo", "github", "benchmark"] = "demo"
+    benchmark_id: str = Field(default="", max_length=100)
+    analysis_method: Literal["default", "static", "hybrid"] = "default"
     repository_url: str = Field(default="", max_length=300)
     branch: str = Field(default="main", min_length=1, max_length=200)
     scope: str = Field(default="", max_length=300)
@@ -36,7 +38,7 @@ class Snapshot(StrictModel):
     repository: str
     branch: str
     revision: str
-    source: Literal["demo", "github"]
+    source: Literal["demo", "github", "benchmark"]
     scope: str
     artifacts: list[Artifact]
     warnings: list[str]
@@ -62,8 +64,36 @@ class Candidate(StrictModel):
     evidence: list[Evidence] = Field(min_length=2, max_length=12)
 
 
+class SourceAnchor(StrictModel):
+    path: str = Field(min_length=1, max_length=500)
+    start_line: int = Field(ge=1)
+    end_line: int = Field(ge=1)
+    quote: str = Field(min_length=1, max_length=8000)
+
+
+class RelationshipProposal(StrictModel):
+    kind: Literal["IMPLEMENTS", "TESTS", "PROPAGATES_TO"]
+    source: SourceAnchor
+    target: SourceAnchor
+    explanation: str = Field(min_length=1, max_length=2000)
+    confidence: float = Field(ge=0, le=1)
+
+
+class DiscoveredRelationship(RelationshipProposal):
+    origin: Literal["deterministic", "llm_inferred"]
+    rule: str = Field(min_length=1)
+
+
+class PromotionProposal(StrictModel):
+    specification: SourceAnchor
+    test: SourceAnchor
+    explanation: str = Field(min_length=1, max_length=2000)
+
+
 class AnalysisOutput(StrictModel):
     findings: list[Candidate] = Field(max_length=20)
+    relationships: list[RelationshipProposal] = Field(default_factory=list, max_length=100)
+    promotions: list[PromotionProposal] = Field(default_factory=list, max_length=100)
 
 
 class DecisionRequest(StrictModel):
@@ -93,8 +123,11 @@ class Finding(Candidate):
 class Analysis(StrictModel):
     id: str
     created_at: str
-    mode: Literal["deterministic_demo", "llm", "unconfigured"]
+    mode: Literal["deterministic_demo", "llm", "unconfigured", "static", "hybrid"]
     model: str | None
     snapshot: Snapshot
     findings: list[Finding]
+    relationships: list[DiscoveredRelationship] = Field(default_factory=list, max_length=200)
+    discovery_version: int = 0
+    semantic_promotions: list[PromotionProposal] = Field(default_factory=list, max_length=100)
 

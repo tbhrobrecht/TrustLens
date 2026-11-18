@@ -27,5 +27,7 @@ The graph construction and algorithms must run without an LLM. A deterministic c
 
 ## Academic limits
 
+Milestone 03 adds independently implemented expression-to-function matching, conservative import/assertion resolution, automatic typed graph construction, and exact-match evaluation/scoring with prediction-first artifact persistence. No ground-truth labels enter detectors or prompts. [Measured development-set results](EVALUATION.md) include errors and abstentions; they do not establish held-out accuracy. LLM-only/hybrid runners exist but their real-provider comparison is explicitly skipped while credentials are absent. The original curated demo remains clearly separate from automatic predictions.
+
 This iteration is an implemented technical foundation, not proof of research novelty or detection accuracy. Do not count fixture annotations as independently discovered ground truth. Evaluation procedures, algorithm complexity, false-positive/negative examples, and integration limits are documented separately from test success.
 

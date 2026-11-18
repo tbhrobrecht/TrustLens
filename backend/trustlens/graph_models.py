@@ -7,7 +7,7 @@ from .models import ReviewStatus, StrictModel
 
 NodeKind = Literal["Requirement", "Assumption", "SpecificationElement", "CodeArtifact", "TestArtifact", "DocumentationArtifact", "Evidence", "HumanDecision", "VerificationResult"]
 EdgeKind = Literal["DERIVED_FROM", "INTRODUCES_ASSUMPTION", "IMPLEMENTS", "TESTS", "SUPPORTS", "CONTRADICTS", "DEPENDS_ON", "PROPAGATES_TO", "REFERENCES", "AUTHORIZED_BY"]
-Provenance = Literal["observed", "deterministic", "llm_proposed", "human_confirmed"]
+Provenance = Literal["observed", "deterministic", "curated", "llm_proposed", "human_confirmed"]
 
 
 class SourceRef(StrictModel):

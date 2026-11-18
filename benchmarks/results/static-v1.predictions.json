@@ -1,0 +1,248 @@
+{
+  "method": "static",
+  "predictions": [
+    {
+      "id": "shipping_basis",
+      "input_revision": "e3c64f3722a4f493569f8419aa9b5eb1f44f08d806e399a5a5f828afee20ea28",
+      "analysis_id": "f7828eb9-b1d7-4eff-9e8f-4e77906fa3f9",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "shipping_authorized",
+      "input_revision": "9c54f8f4ec8a83a91b3e29ea607314b9d9cbd1617591715af19cbba8d6f8401a",
+      "analysis_id": "b685965a-bde5-4793-bdc8-d62959ede440",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "shipping_implicit",
+      "input_revision": "056c2fffc8d866a0c03aa688df0ec8cd46e77b462bc277688db85c07659ad156",
+      "analysis_id": "e59fbfe6-9e6e-4280-8dcb-59125e3429f1",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "shipping_mismatch",
+      "input_revision": "0cb72cadf545c8ccb08ea813f5144718c027571ffc05df9d70d1b92ed14dcb56",
+      "analysis_id": "5b75b694-7922-444c-867d-9086a273a776",
+      "assumptions": [],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "shipping_no_assert",
+      "input_revision": "e2a0dfcc6f33145c18a1c80dd9aec5a336690185bf197638c917dc2ef171df2c",
+      "analysis_id": "8e006c8c-9420-4cba-8e19-d5e90e063570",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "shipping_other_module",
+      "input_revision": "6127428c70fc242db4489ea8574487a138f2694b40868d5f9ec834f1ace7b1c1",
+      "analysis_id": "901d3f85-6002-4269-a987-bd760515523d",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "other.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "booking_deadline",
+      "input_revision": "007a775b218d392926a6b56c450c0428f7542f5c5d5bc81dde3123af11d5c99d",
+      "analysis_id": "8332921a-055b-4967-99d8-b18d40c7c9bc",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "booking_authorized",
+      "input_revision": "e002f42720b45c0e9cc7164d19410cfc4eea8ef5045a902fe0d3a9b02a7ba48f",
+      "analysis_id": "d0ff4348-fb12-40be-ab96-c09c1c38a127",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "booking_channel",
+      "input_revision": "0d7a366069ba815e709579a6c765fc6cc9a53d17c020e7d352ee8386281dcc7b",
+      "analysis_id": "533f4887-5252-4e48-82e7-1051fd9cb90b",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "booking_prose",
+      "input_revision": "af45affad123a5ca2e810b74b4a31ce286468909b0da441eac2de1af73faded9",
+      "analysis_id": "8273ec6b-65e3-4284-9e75-6a1a1ed9a5c6",
+      "assumptions": [],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "booking_unrelated_assert",
+      "input_revision": "7f8c8c1486cf6a51f263fd9f7dc6b531690f2fe2c84ac0a5fac2e2d6709bc1aa",
+      "analysis_id": "201116c5-eac6-43a2-b168-79340242a426",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "booking_example",
+      "input_revision": "1603dc0ef0b013b7a718dc6b8b8355a18c3ce2d06ffa5ecb680b0291b11ca6d9",
+      "analysis_id": "0fd18508-56b8-493e-b69e-b69abdd9f5ad",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -2,7 +2,6 @@
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -11,10 +10,7 @@ from .graph_builder import BUILDER_VERSION, build_graph
 from .graph_models import GraphEdge, GraphNode, KnowledgeGraph
 from .graph_validation import validate_graph
 from .migrations import migrate
-
-
-def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+from .persistence_time import utc_now
 
 
 class Store:

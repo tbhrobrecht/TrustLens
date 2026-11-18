@@ -1,5 +1,7 @@
 # Architectural decisions · milestone 01
 
+> Milestone 03: [Automatic construction and evaluation](EVALUATION.md) adds a static/semantic discovery pipeline and isolated benchmark scorer. Stored analyses gain optional relationship/proposal fields with backwards-compatible defaults; graph rebuilding advances the builder version without changing SQLite table schema. Counterfactual execution remains deferred.
+
 > Historical baseline retained. Iteration 02 extends this architecture as described in [Graph algorithms and contracts](GRAPH_ALGORITHMS.md). The persisted provenance graph, additive migration, static Python parsing, and potential-promotion rule are now implemented; cross-commit tracking, controlled counterfactual execution, risk scoring, and authenticated team review remain deferred. See [project brief](PROJECT_BRIEF.md), [tutor feedback alignment](TUTOR_FEEDBACK_ALIGNMENT.md), and [roadmap](ROADMAP.md).
 
 ## A reviewable vertical slice

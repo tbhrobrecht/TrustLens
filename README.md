@@ -6,6 +6,8 @@ This first milestone provides a local, single-user workflow: ingest a bounded sn
 
 **Iteration 02 adds a persisted, typed provenance graph.** Choose **Trace provenance** on a finding or **Traceability graph** in navigation. Explore exact evidence, Python AST structures, downstream chains, and potential-promotion paths. Select a relationship to see its provenance, rule, and uncertainty. Semantic fixture links remain hypotheses; no repository tests or behavioral experiments are executed. [Research brief](docs/PROJECT_BRIEF.md) · [Tutor alignment](docs/TUTOR_FEEDBACK_ALIGNMENT.md) · [Graph design and algorithms](docs/GRAPH_ALGORITHMS.md) · [Roadmap](docs/ROADMAP.md).
 
+**Milestone 03 adds automatic discovery and a 12-scenario benchmark.** In **New review**, choose **Research benchmark** → `shipping_basis` to run the offline static detector and inspect automatically discovered IMPLEMENTS/TESTS links. **Analysis method** also offers configured LLM semantic + static discovery on selected inputs. Ground truth stays outside detector inputs and is never served to the UI. See [evaluation protocol, executed metrics, and known errors](docs/EVALUATION.md).
+
 ## Run locally
 
 Requirements: Python 3.11+ and Node.js 22+. Run commands from the repository root unless indicated. No credentials are needed for the demo.
@@ -39,9 +41,12 @@ Copy `.env.example` to `.env` and keep credentials server-side. Restart the back
 
 | Source / configuration | Behavior |
 | --- | --- |
-| Local demo | Explicitly labeled curated deterministic hypotheses from the fixture. No LLM calls, even if configured. |
-| Public GitHub, LLM unconfigured | Saves a browsable snapshot. **No analysis runs and no findings are generated.** |
-| Public GitHub, LLM configured | Sends selected text to an OpenAI-compatible endpoint, parses structured JSON, and validates evidence before saving. |
+| Local demo, default method | Original explicitly labeled curated hypotheses. No LLM calls, even if configured. |
+| Public GitHub, default method, LLM unconfigured | Saves a browsable snapshot. **No analysis runs and no findings are generated.** |
+| Public GitHub, default method, LLM configured | Semantic findings/relationships plus static discovery; structured output and evidence validated before saving. |
+| Any selected source, static method | Narrow offline automatic detector and Python relationship discovery. No LLM required; no code execution. |
+| Research benchmark, default method | Static automatic analysis of the selected synthetic input scenario, without annotations. |
+| Any selected source, hybrid method | Requires configured provider; failure is explicit and never silently replaced by static/demo findings. |
 
 Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` to enable GitHub analysis. The URL is the provider's API root, including `/v1` where required. The provider must support `response_format.type=json_schema`. Incompatibility, invalid JSON, unknown paths, or inexact line quotes fail the review; there is no silent fallback. Automated provider tests use mocked HTTP, not live credentials.
 
@@ -65,8 +70,15 @@ backend/trustlens/
   graph_validation.py # source, edge, and authorization consistency
   graph_algorithms.py # traversal, propagation, and promotion rule
   migrations.py     # additive SQLite schema versioning
+  discovery.py      # automatic static relationship/candidate discovery and validation
+  pipeline.py       # reusable static and semantic analysis orchestration
+  benchmark_inputs.py # bounded synthetic input loader, no ground truth
+  evaluation.py     # prediction-first exact-match scoring CLI
 backend/tests/       # application tests
 demo_repository/     # deliberately ambiguous, unexecuted analysis input
+benchmarks/inputs/   # 12 synthetic repository scenarios
+benchmarks/annotations/ # scorer-only labels, never detector input
+benchmarks/results/  # actual static report/predictions and skipped LLM status
 frontend/src/
   api.ts             # typed client and HTTP errors
   components/        # evidence, source browser, repository/review dialogs
@@ -79,6 +91,7 @@ docs/architecture.md # architectural decisions and unfinished features
 
 ```powershell
 .venv/Scripts/python.exe -m pytest backend/tests -q
+.venv/Scripts/python.exe -m trustlens.evaluation --output .local/evaluation-static.json
 cd frontend
 npm.cmd test
 npm.cmd run build
@@ -92,10 +105,10 @@ SQLite defaults to `.local/trustlens.sqlite3` and is ignored by Git. Settings lo
 
 This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, webhooks, or PR write-back. An additive, versioned migration introduces graph tables on startup; older snapshots backfill graphs on first access without changing analysis or decision payloads. Back up SQLite before upgrades. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process with a 150-second overall timeout. SQLite stores source text locally; deletion and cross-run matching are unfinished.
 
-Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The demo illustrates three curated assumptions and two annotated promotion chains, not general detection quality. AST extraction is Python-only. Generic GitHub semantic links are LLM-proposed and excluded from default traversal; opt in explicitly. Controlled counterfactual execution, semantic cross-commit matching, risk scoring, and VS Code integration are deferred. See [architectural decisions](docs/architecture.md).
+Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The original demo remains curated. Automatic static discovery requires explicit ambiguity cues and matching inline expressions; its documented misses/false positives remain in the benchmark report. AST extraction is Python-only. LLM-inferred links remain proposed and excluded from default traversal; opt in explicitly. Controlled counterfactual execution, semantic cross-commit matching, risk scoring, and VS Code integration are deferred. See [architectural decisions](docs/architecture.md).
 
 ## Next three development tasks
 
-1. Add user-declared authoritative requirements and artifact origins; build the shipping threshold fixture and a manually annotated two-domain evaluation set with LLM-only/graph ablations.
-2. Implement bounded counterfactual scenarios in a trusted fixture runner, persisting observed results separately from predictions.
-3. Extend graph analysis with cross-revision matching, explicit approval carry-forward, interpretable risk factors, and ambiguity-aware dependency resolution. See [roadmap](docs/ROADMAP.md).
+1. Independently review benchmark labels and add held-out cases, claim-level scoring, and stronger negative examples.
+2. Execute the configured LLM-only/hybrid comparison and graph/static-link ablations; current live-provider runs are skipped, not scored.
+3. Extend implicit-ambiguity, prose/code, import, and tentative-statement handling with explainable abstentions. Counterfactual execution remains later work. See [roadmap](docs/ROADMAP.md).

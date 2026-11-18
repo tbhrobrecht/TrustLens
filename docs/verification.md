@@ -41,3 +41,34 @@ Frontend tests cover real API-client calls through mocks, graph selection from a
 
 No measured behavioral experiment, research accuracy score, annotated 15–20-case dataset, participant study, real provider capability check, or cross-revision decision transfer is claimed. Curated graph annotations make the local integration reproducible; they are not independent evidence of general detector accuracy.
 
+## Milestone 03 · automatic discovery and evaluation (18 November 2026)
+
+The preceding sections remain historical records. Baseline checks were rerun before this milestone: 52 backend tests, 11 frontend tests, and the production build passed.
+
+| Executed check | Actual result |
+| --- | --- |
+| `.venv/Scripts/python.exe -m pytest -q` | **81 passed**, including the entire previous suite. One existing Starlette/httpx TestClient deprecation warning. Root pytest configuration restricts collection to application tests. |
+| `npm.cmd test` in `frontend` | **15 passed** across three files; original UI tests plus benchmark/method selection and graph behavior without candidate findings. |
+| `npm.cmd run build` in `frontend` | TypeScript and Vite production build **passed**. No dependencies or infrastructure added. |
+| Static benchmark CLI | **Completed**, 12 authored scenarios. Actual predictions, hashes, per-scenario errors, and micro metrics are in `benchmarks/results/static-v1.json` and `.predictions.json`. |
+| LLM-only and hybrid benchmark CLI | **Skipped**, no provider configured. Explicit status files contain no metrics or substitute predictions. |
+| Real HTTP smoke | **Passed** on localhost port 8002 with separate `.local/iteration03-smoke.sqlite3`. Benchmark list, static analysis, graph retrieval, propagation, approval/clarification, authorized negative, and original curated demo all succeeded. |
+| Automatic smoke graph | **16 nodes, 11 edges, one promotion path of depth 3**. No curated edges. Approval suppressed and clarification reopened the alert. |
+| SQLite | Smoke integrity/foreign-key checks passed. Tests verified stored discovered relationships, legacy JSON defaults, builder-version backfill, original payload preservation, and retained human authorization. |
+| Live GitHub / live LLM | Not executed. GitHub mocked regression tests and structured LLM transport tests passed; semantic relationship/promotions, invalid source evidence, and proposal provenance are covered with mocks. |
+| Browser visual / responsive QA | Not rerun in this milestone; remains unverified. Existing browser-access limitations are recorded above. Component tests are jsdom interaction checks, not browser layout verification. |
+
+Executed static micro metrics:
+
+| Task | TP / FP / FN | Precision | Recall | F1 |
+| --- | --- | ---: | ---: | ---: |
+| Assumption anchors | 6 / 1 / 3 | 0.8571 | 0.6667 | 0.7500 |
+| Relationship anchors | 20 / 0 / 1 | 1.0000 | 0.9524 | 0.9756 |
+| Promotion pairs | 3 / 1 / 2 | 0.7500 | 0.6000 | 0.6667 |
+
+These are exact-anchor results on a **single-author synthetic development set**, not independently reviewed/held-out research accuracy. The detector incorrectly flags the illustrative example and misses implicit ambiguity, prose-only linkage, and the unimplemented-spec assumption. These failures remain visible. No counterfactual code execution or observed behavioral-impact claim is made.
+
+Ground truth was excluded from detection and provider prompts. Tests forbid opening annotation paths during prediction, verify prediction artifacts precede label loading, check incorrect labels alter scores rather than predictions, and ensure failed scenarios are incomplete rather than scored as negatives. LLM-only promotion scoring uses direct semantic proposals, not graph-rule output.
+
+The user's workspace database was not used for smoke decisions. The temporary HTTP server was stopped after verification. See [evaluation protocol](EVALUATION.md) for reproducible commands, algorithm boundaries, baseline definitions, and next priorities.
+

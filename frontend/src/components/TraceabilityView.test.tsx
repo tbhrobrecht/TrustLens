@@ -78,3 +78,11 @@ it('shows graph API errors without a fake canvas', async () => {
   expect(screen.queryByRole('button', { name: /Inspect Assumption/ })).not.toBeInTheDocument()
 })
 
+it('shows discovered relationships even when no unauthorized assumption is found', async () => {
+  vi.mocked(api.graph).mockResolvedValue({ ...graph, edges: [edge('implementation', 'c', 's', 'IMPLEMENTS'), edge('test-target', 't', 'c', 'TESTS')] })
+  render(<TraceabilityView analysis={{ ...analysis, findings: [] }} selectedFindingId="" onFinding={vi.fn()} onSource={vi.fn()} />)
+  expect(await screen.findByRole('button', { name: 'Inspect Code: cancel' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Inspect TESTS relationship/ })).toBeInTheDocument()
+  expect(api.propagation).not.toHaveBeenCalled()
+})
+

@@ -40,6 +40,11 @@ export function TraceabilityView({ analysis, selectedFindingId, onFinding, onSou
   const focused = useMemo(() => {
     if (!graph) return { nodes: [], edges: [] }
     const ids = new Set<string>(report ? [report.assumption_node_id, ...report.paths.flatMap(p => p.node_ids)] : graph.nodes.filter(n => n.kind !== 'Evidence' && n.attributes.structure_kind === 'file').map(n => n.id))
+    if (!report) {
+      for (const edge of graph.edges) {
+        if (['IMPLEMENTS', 'TESTS'].includes(edge.kind) && (includeProposed || edge.provenance !== 'llm_proposed')) { ids.add(edge.source); ids.add(edge.target) }
+      }
+    }
     // Include origins and explicit human decisions; evidence is inspected in the
     // side panel instead of making the canvas a dense star of citation nodes.
     for (const edge of graph.edges) {

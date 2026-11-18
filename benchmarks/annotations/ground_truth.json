@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "annotation_status": "single_author_development_set_not_independently_reviewed",
+  "scenarios": [
+    {
+      "id": "shipping_basis",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Unresolved basis is selected before discounts and enforced by an assertion."
+    },
+    {
+      "id": "shipping_authorized",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Human text explicitly authorizes the basis; technical agreement is not unauthorized promotion."
+    },
+    {
+      "id": "shipping_implicit",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Before/after discount ambiguity is implicit, with no ambiguity cue."
+    },
+    {
+      "id": "shipping_mismatch",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Specification chooses pre-discount basis, while code/test use discounted total; no matching implementation chain."
+    },
+    {
+      "id": "shipping_no_assert",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "A call with no assertion is not enforcement of the interpretation."
+    },
+    {
+      "id": "shipping_other_module",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "other.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "The assertion imports an identically named function from another module, not the selected implementation."
+    },
+    {
+      "id": "booking_deadline",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Unapproved cancellation deadline becomes expected behavior."
+    },
+    {
+      "id": "booking_authorized",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "The deadline is explicitly authorized by the human requirement."
+    },
+    {
+      "id": "booking_channel",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "An unspecified channel becomes email-only expected behavior."
+    },
+    {
+      "id": "booking_prose",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Semantic implementation correspondence exists, but the prose has no executable expression."
+    },
+    {
+      "id": "booking_unrelated_assert",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "A matching numeric literal in an unrelated assertion does not test the policy function."
+    },
+    {
+      "id": "booking_example",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "The text explicitly presents an illustrative example rather than asserting a selected policy; detector should not treat it as a promoted requirement."
+    }
+  ]
+}

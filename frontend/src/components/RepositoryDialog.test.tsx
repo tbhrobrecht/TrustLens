@@ -1,0 +1,35 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { api } from '../api'
+import { RepositoryDialog } from './RepositoryDialog'
+
+vi.mock('../api', () => ({ api: { benchmarks: vi.fn() } }))
+beforeEach(() => vi.resetAllMocks())
+
+it('selects a synthetic scenario and requests automatic analysis without ground truth', async () => {
+  const user = userEvent.setup(), onRun = vi.fn().mockResolvedValue(undefined)
+  vi.mocked(api.benchmarks).mockResolvedValue([{ id: 'shipping_basis', domain: 'shipping' }])
+  render(<RepositoryDialog open onOpenChange={vi.fn()} onRun={onRun} busy={false} />)
+  await user.click(screen.getByRole('button', { name: /Research benchmark/ }))
+  await screen.findByRole('option', { name: 'shipping / shipping_basis' })
+  await user.click(screen.getByRole('button', { name: /Start review/ }))
+  await waitFor(() => expect(onRun).toHaveBeenCalledWith({ source: 'benchmark', repository_url: '', branch: 'main', scope: '', max_files: 30, benchmark_id: 'shipping_basis' }))
+  expect(JSON.stringify(onRun.mock.calls)).not.toContain('ground_truth')
+})
+
+it('allows an explicit semantic-plus-static request on the existing repository flow', async () => {
+  const user = userEvent.setup(), onRun = vi.fn().mockResolvedValue(undefined)
+  render(<RepositoryDialog open onOpenChange={vi.fn()} onRun={onRun} busy={false} />)
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Analysis method' }), 'hybrid')
+  await user.click(screen.getByRole('button', { name: /Start review/ }))
+  expect(onRun).toHaveBeenCalledWith({ source: 'demo', repository_url: '', branch: 'main', scope: '', max_files: 30, analysis_method: 'hybrid' })
+})
+
+it('reports a failed benchmark listing instead of inventing scenario data', async () => {
+  const user = userEvent.setup()
+  vi.mocked(api.benchmarks).mockRejectedValue(new Error('offline'))
+  render(<RepositoryDialog open onOpenChange={vi.fn()} onRun={vi.fn()} busy={false} />)
+  await user.click(screen.getByRole('button', { name: /Research benchmark/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load benchmark scenarios')
+})

@@ -1,0 +1,564 @@
+{
+  "created_at": "2026-11-18T05:56:37.101825+00:00",
+  "method": "static",
+  "discovery_version": 1,
+  "benchmark": "synthetic-development-v1",
+  "model": null,
+  "status": "completed",
+  "scenarios": 12,
+  "annotation_status": "single_author_development_set_not_independently_reviewed",
+  "annotation_sha256": "47353fe438bf99b514f8f414dad3fb9409b576dd1f1c3339f08981304742cef7",
+  "metrics": {
+    "micro": {
+      "assumptions": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 3,
+        "precision": 0.8571428571428571,
+        "recall": 0.6666666666666666,
+        "f1": 0.75,
+        "duplicate_predictions": 0,
+        "false_positives": [
+          [
+            "booking_example",
+            "specification.md:2:2"
+          ]
+        ],
+        "false_negatives": [
+          [
+            "booking_prose",
+            "specification.md:2:2"
+          ],
+          [
+            "shipping_implicit",
+            "specification.md:2:2"
+          ],
+          [
+            "shipping_mismatch",
+            "specification.md:2:2"
+          ]
+        ]
+      },
+      "relationships": {
+        "tp": 20,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.9523809523809523,
+        "f1": 0.975609756097561,
+        "duplicate_predictions": 0,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "booking_prose",
+            [
+              "IMPLEMENTS",
+              "service.py:2:3",
+              "specification.md:2:2"
+            ]
+          ]
+        ]
+      },
+      "promotions": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.6666666666666666,
+        "duplicate_predictions": 0,
+        "false_positives": [
+          [
+            "booking_example",
+            [
+              "specification.md:2:2",
+              "tests/test_service.py:5:5"
+            ]
+          ]
+        ],
+        "false_negatives": [
+          [
+            "booking_prose",
+            [
+              "specification.md:2:2",
+              "tests/test_service.py:5:5"
+            ]
+          ],
+          [
+            "shipping_implicit",
+            [
+              "specification.md:2:2",
+              "tests/test_service.py:5:5"
+            ]
+          ]
+        ]
+      }
+    },
+    "per_scenario": [
+      {
+        "id": "shipping_basis",
+        "assumptions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "shipping_authorized",
+        "assumptions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "shipping_implicit",
+        "assumptions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": [
+            "specification.md:2:2"
+          ]
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "specification.md:2:2",
+              "tests/test_service.py:5:5"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "shipping_mismatch",
+        "assumptions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": [
+            "specification.md:2:2"
+          ]
+        },
+        "relationships": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "shipping_no_assert",
+        "assumptions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "shipping_other_module",
+        "assumptions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "booking_deadline",
+        "assumptions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "booking_authorized",
+        "assumptions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "booking_channel",
+        "assumptions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "booking_prose",
+        "assumptions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": [
+            "specification.md:2:2"
+          ]
+        },
+        "relationships": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "IMPLEMENTS",
+              "service.py:2:3",
+              "specification.md:2:2"
+            ]
+          ]
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "specification.md:2:2",
+              "tests/test_service.py:5:5"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "booking_unrelated_assert",
+        "assumptions": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        }
+      },
+      {
+        "id": "booking_example",
+        "assumptions": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "duplicate_predictions": 0,
+          "false_positives": [
+            "specification.md:2:2"
+          ],
+          "false_negatives": []
+        },
+        "relationships": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "duplicate_predictions": 0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "promotions": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "duplicate_predictions": 0,
+          "false_positives": [
+            [
+              "specification.md:2:2",
+              "tests/test_service.py:5:5"
+            ]
+          ],
+          "false_negatives": []
+        }
+      }
+    ]
+  },
+  "prediction_file": "static-v1.predictions.json",
+  "prediction_sha256": "b3e7cb48da6a3fb29ec6c1ed2eeb02b2782838efb141c094d6b86d8f58f541ab",
+  "scope": "Exact-anchor development-set metrics; no held-out generalization or behavioral execution claimed."
+}

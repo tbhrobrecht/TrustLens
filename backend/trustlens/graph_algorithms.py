@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 
 from .graph_models import GraphPath, KnowledgeGraph, Promotion, PropagationReport, TraversalResult
 
-PROPAGATION_EDGES = {"PROPAGATES_TO"}
+PROPAGATION_EDGES = {"PROPAGATES_TO", "IMPLEMENTS", "TESTS"}
 DEPENDENCY_EDGES = {"PROPAGATES_TO", "DERIVED_FROM", "INTRODUCES_ASSUMPTION", "IMPLEMENTS", "TESTS", "DEPENDS_ON", "REFERENCES"}
 REVERSE_FLOW = {"DERIVED_FROM", "IMPLEMENTS", "TESTS", "DEPENDS_ON"}
 
@@ -46,7 +46,7 @@ def traverse(graph: KnowledgeGraph, start: str, direction: str = "downstream", m
     return TraversalResult(start=start, direction=direction, paths=paths, truncated=truncated)
 
 
-def promotion_patterns(graph: KnowledgeGraph, assumption_id: str) -> list[Promotion]:
+def promotion_patterns(graph: KnowledgeGraph, assumption_id: str, include_proposed: bool = False) -> list[Promotion]:
     """Match assumption → spec → code → asserting test, not arbitrary references.
 
     A generated assertion is expected behavior, never a measured passing test.
@@ -77,6 +77,32 @@ def promotion_patterns(graph: KnowledgeGraph, assumption_id: str) -> list[Promot
                 promotions.append(Promotion(rule="unresolved_policy_repeated_as_test_expectation_v1", finding_id=assumption.finding_id, path=path, evidence_ids=list(dict.fromkeys(eid for edge in (first, second, third) for eid in edge.evidence_ids)), explanation="An unresolved assumption is repeated in a specification, code anchor, and generated test assertion through explicit fixture annotations. This is potential promotion into expected behavior, not proof of human approval or a passing test."))
                 if len(promotions) == 100:
                     return promotions
+    # Automatic pattern uses discovered typed relations, not fixture text/rules:
+    # assumption -> spec <- IMPLEMENTS code <- TESTS assertion.
+    implementations, tests = defaultdict(list), defaultdict(list)
+    candidate_edges = []
+    for edge in graph.edges:
+        if edge.provenance == "llm_proposed" and not include_proposed:
+            continue
+        if edge.kind == "IMPLEMENTS":
+            implementations[edge.target].append(edge)
+        elif edge.kind == "TESTS":
+            tests[edge.target].append(edge)
+        elif edge.source == assumption_id and edge.rule == "candidate_generated_decision_v1":
+            candidate_edges.append(edge)
+    for first in candidate_edges:
+        if nodes[first.target].kind != "SpecificationElement":
+            continue
+        for implementation in implementations[first.target]:
+            for test_edge in tests[implementation.source]:
+                test = nodes[test_edge.source]
+                if test.kind != "TestArtifact" or test.attributes.get("structure_kind") != "assertion" or test.id in seen:
+                    continue
+                seen.add(test.id)
+                chain = (first, implementation, test_edge)
+                promotions.append(Promotion(rule="automatic_unresolved_spec_code_assertion_v1", finding_id=assumption.finding_id, path=GraphPath(node_ids=[assumption_id, first.target, implementation.source, test.id], edge_ids=[e.id for e in chain], depth=3, uncertain=True), evidence_ids=list(dict.fromkeys(eid for edge in chain for eid in edge.evidence_ids)), explanation="An unresolved candidate links to a generated specification, a discovered implementation relation, and a test assertion targeting that code. Relationships remain hypotheses; source/syntax validation establishes neither authorization nor a passing test."))
+                if len(promotions) >= 100:
+                    return promotions
     return promotions
 
 
@@ -87,5 +113,5 @@ def propagation_report(graph: KnowledgeGraph, finding_id: str, include_proposed:
     traversal = traverse(graph, assumption.id, include_proposed=include_proposed, edge_kinds=PROPAGATION_EDGES)
     nodes = {n.id: n for n in graph.nodes}
     artifacts = sorted({nodes[p.node_ids[-1]].source.path for p in traversal.paths if nodes[p.node_ids[-1]].source})
-    return PropagationReport(finding_id=finding_id, assumption_node_id=assumption.id, authorization=assumption.review_status, paths=traversal.paths, affected_artifacts=artifacts, max_depth=max((p.depth for p in traversal.paths), default=0), truncated=traversal.truncated, promotions=promotion_patterns(graph, assumption.id), clarification_question=f"Do you authorize this interpretation for revision {graph.revision[:12]}: {assumption.label}? If not, which alternative should replace it?")
+    return PropagationReport(finding_id=finding_id, assumption_node_id=assumption.id, authorization=assumption.review_status, paths=traversal.paths, affected_artifacts=artifacts, max_depth=max((p.depth for p in traversal.paths), default=0), truncated=traversal.truncated, promotions=promotion_patterns(graph, assumption.id, include_proposed), clarification_question=f"Do you authorize this interpretation for revision {graph.revision[:12]}: {assumption.label}? If not, which alternative should replace it?")
 
