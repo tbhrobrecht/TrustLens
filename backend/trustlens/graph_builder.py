@@ -6,7 +6,7 @@ from .graph_models import GraphEdge, GraphNode, KnowledgeGraph, SourceRef
 from .graph_validation import validate_graph
 from .models import Analysis, Evidence
 
-BUILDER_VERSION = 3
+BUILDER_VERSION = 4
 # Explicit research fixture annotations, not inferred runtime dependencies. Each
 # association is emitted only if all four exact source anchors exist in evidence.
 DEMO_CHAINS = {
@@ -49,9 +49,9 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
         key = f"{path}:{start}:{end}"
         return add_node("Evidence", key, f"{path}:L{start}–{end}", source(path, start, end), attributes={"quote": quote})
 
-    def link(kind, left, right, evidence, rule, explanation, provenance="deterministic", verification="hypothesis", confidence=None):
+    def link(kind, left, right, evidence, rule, explanation, provenance="deterministic", verification="hypothesis", confidence=None, value_expectation=None):
         edge_id = identity("Edge", kind, left.id, right.id, rule)
-        edges[edge_id] = GraphEdge(id=edge_id, kind=kind, source=left.id, target=right.id, evidence_ids=list(dict.fromkeys(e.id for e in evidence)), rule=rule, explanation=explanation, provenance=provenance, verification=verification, confidence=confidence)
+        edges[edge_id] = GraphEdge(id=edge_id, kind=kind, source=left.id, target=right.id, evidence_ids=list(dict.fromkeys(e.id for e in evidence)), rule=rule, explanation=explanation, provenance=provenance, verification=verification, confidence=confidence, value_expectation=value_expectation)
 
     total_structures = 0
     for artifact in snapshot.artifacts:
@@ -143,7 +143,19 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
                 right_kind = "Requirement"
             left, right = resolve(relation.source, left_kind), resolve(relation.target, right_kind)
             anchors = [cite(a.path, a.start_line, a.end_line, a.quote) for a in (relation.source, relation.target)]
-            link(relation.kind, left, right, anchors, relation.rule, relation.explanation, "llm_proposed" if relation.origin == "llm_inferred" else "deterministic", confidence=relation.confidence)
+            expectation = None
+            if relation.kind == "TESTS":
+                import ast
+                from .discovery import value_assertion
+                name = right.label
+                aliases = {name}
+                try:
+                    module = ast.parse(next(a.content for a in snapshot.artifacts if a.path == relation.source.path))
+                    aliases |= {alias.asname or alias.name for n in module.body if isinstance(n, ast.ImportFrom) for alias in n.names if alias.name == name}
+                except (SyntaxError, ValueError, RecursionError, MemoryError):
+                    pass
+                expectation = any(value_assertion(relation.source.quote, alias) for alias in aliases)
+            link(relation.kind, left, right, anchors, relation.rule, relation.explanation, "llm_proposed" if relation.origin == "llm_inferred" else "deterministic", confidence=relation.confidence, value_expectation=expectation)
         # Remove direct context shortcuts only when a discovered multi-hop chain
         # actually reaches the same node from a candidate's specification.
         flow = {}

@@ -96,7 +96,7 @@ def promotion_patterns(graph: KnowledgeGraph, assumption_id: str, include_propos
         for implementation in implementations[first.target]:
             for test_edge in tests[implementation.source]:
                 test = nodes[test_edge.source]
-                if test.kind != "TestArtifact" or test.attributes.get("structure_kind") != "assertion" or not test.attributes.get("value_expectation") or test.id in seen:
+                if test.kind != "TestArtifact" or test.attributes.get("structure_kind") != "assertion" or test_edge.value_expectation is not True or test.id in seen:
                     continue
                 seen.add(test.id)
                 chain = (first, implementation, test_edge)

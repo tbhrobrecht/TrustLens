@@ -44,6 +44,7 @@ class GraphEdge(StrictModel):
     rule: str = Field(min_length=1)
     explanation: str = Field(min_length=1)
     evidence_ids: list[str] = Field(min_length=1)
+    value_expectation: bool | None = None
 
 
 class KnowledgeGraph(StrictModel):

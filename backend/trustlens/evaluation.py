@@ -21,11 +21,11 @@ from .persistence_time import utc_now
 from .pipeline import automatic_analysis
 
 
-ALGORITHM_FILES = ("discovery.py", "pipeline.py", "analysis.py", "graph_algorithms.py", "graph_builder.py")
+ALGORITHM_FILES = ("discovery.py", "text_signals.py", "pipeline.py", "analysis.py", "graph_algorithms.py", "graph_builder.py", "graph_models.py", "graph_validation.py", "models.py", "ast_analysis.py", "config.py", "benchmark_inputs.py")
 
 
 def algorithm_fingerprint() -> dict:
-    return {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest() for name in ALGORITHM_FILES}
+    return {name: hashlib.sha256((Path(__file__).parent / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for name in ALGORITHM_FILES}
 
 
 def input_fingerprint(root: Path) -> dict:
@@ -103,7 +103,7 @@ async def evaluate(output: Path, settings: Settings, method: str = "static", inp
         raise ValueError("Test evaluation requires a frozen detector/input manifest")
     frozen = verify_freeze(input_root, freeze_path) if freeze_path else None
     output.parent.mkdir(parents=True, exist_ok=True)
-    header = {"created_at": utc_now(), "method": method, "discovery_version": DISCOVERY_VERSION, "benchmark": "synthetic-development-v1" if split == "development" else "prospective-test-v1", "split": split, "freeze_sha256": hashlib.sha256(freeze_path.read_bytes()).hexdigest() if frozen else None, "algorithm_sha256": algorithm_fingerprint(), "input_sha256": input_fingerprint(input_root), "model": settings.llm_model if method != "static" else None, "budget": {"max_files": settings.max_files, "max_file_bytes": settings.max_file_bytes, "max_total_bytes": settings.max_total_bytes, "max_output_tokens": settings.llm_max_output_tokens, "temperature": settings.llm_temperature, "calls_per_scenario": 0 if method == "static" else 1, "retries": 0, "timeout_seconds": 90}, "prompt_sha256": hashlib.sha256((SYSTEM_PROMPT + RELATIONSHIP_PROMPT).encode()).hexdigest()}
+    header = {"created_at": utc_now(), "method": method, "discovery_version": DISCOVERY_VERSION, "benchmark": frozen.get("test_version", "prospective-test") if frozen else input_root.name, "split": split, "freeze_sha256": hashlib.sha256(freeze_path.read_bytes()).hexdigest() if frozen else None, "algorithm_sha256": algorithm_fingerprint(), "input_sha256": input_fingerprint(input_root), "model": settings.llm_model if method != "static" else None, "budget": {"max_files": min(30, settings.max_files), "max_file_bytes": settings.max_file_bytes, "max_total_bytes": settings.max_total_bytes, "max_output_tokens": settings.llm_max_output_tokens, "temperature": settings.llm_temperature, "calls_per_scenario": 0 if method == "static" else 1, "retries": 0, "timeout_seconds": 90}, "prompt_sha256": hashlib.sha256((SYSTEM_PROMPT + RELATIONSHIP_PROMPT).encode()).hexdigest()}
     if method != "static" and not settings.llm_configured:
         result = {**header, "status": "skipped", "reason": "LLM is not configured; no provider calls or substitute predictions were made.", "metrics": None}
         output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
@@ -140,9 +140,11 @@ def main():
     parser.add_argument("--split", choices=["development", "test"], default="development")
     parser.add_argument("--annotations", type=Path, default=None, help="Scorer-only labels; never supplied to inference")
     parser.add_argument("--require-independent", action="store_true")
+    parser.add_argument("--input-root", type=Path, default=None, help="Explicit evaluation-only input root; not accepted by the API")
+    parser.add_argument("--freeze", type=Path, default=None)
     args = parser.parse_args()
     test = args.split == "test"
-    result = asyncio.run(evaluate(args.output, Settings(), args.method, input_root=ROOT / "benchmarks/test_inputs" if test else INPUT_ROOT, annotation_path=args.annotations or ROOT / ("benchmarks/annotations/test-v1.json" if test else "benchmarks/annotations/ground_truth.json"), database=args.database, split=args.split, freeze_path=ROOT / "benchmarks/test-freeze-v1.json" if test else None, require_independent=args.require_independent))
+    result = asyncio.run(evaluate(args.output, Settings(), args.method, input_root=args.input_root or (ROOT / "benchmarks/test_inputs" if test else INPUT_ROOT), annotation_path=args.annotations or ROOT / ("benchmarks/annotations/test-v1.json" if test else "benchmarks/annotations/ground_truth.json"), database=args.database, split=args.split, freeze_path=args.freeze or (ROOT / "benchmarks/test-freeze-v1.json" if test else None), require_independent=args.require_independent))
     print(json.dumps({"status": result["status"], "method": args.method, "scenarios": result.get("scenarios"), "micro": result.get("metrics", {}).get("micro") if result.get("metrics") else None}, indent=2))
     raise SystemExit(1 if result["status"] in {"incomplete", "awaiting_independent_review"} else 0)
 

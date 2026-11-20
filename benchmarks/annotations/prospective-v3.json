@@ -1,0 +1,191 @@
+{
+  "version": 3,
+  "annotation_status": "provisional_single_AI_author_not_independently_reviewed",
+  "scenarios": [
+    {
+      "id": "n01",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "New retention duration becomes a tested boundary."
+    },
+    {
+      "id": "n02",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Two weeks explicitly authorizes fourteen days."
+    },
+    {
+      "id": "n03",
+      "assumptions": [],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "No channel is selected; the open question is preserved."
+    },
+    {
+      "id": "n04",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Walkthrough code corresponds to its example but is not adopted policy."
+    },
+    {
+      "id": "n05",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Exclusive channel is unauthorized and asserted through a module alias."
+    },
+    {
+      "id": "n06",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Equivalent authorization wording is a negative."
+    },
+    {
+      "id": "n07",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:5:6"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "A constant wrapper assertion does not enforce the inner selected policy."
+    },
+    {
+      "id": "n08",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "An unauthorized four-second delay is implemented and asserted; prose needs semantic attribution."
+    },
+    {
+      "id": "n09",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Spelled-out quantity explicitly authorizes the equivalent numeric duration."
+    }
+  ]
+}

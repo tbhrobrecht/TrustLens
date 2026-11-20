@@ -1,0 +1,46 @@
+# Research PoC continuation
+
+Following Siemens mentor feedback: bounded algorithms, reproducibility and measured
+limitations take priority over UI, hosting and production infrastructure. No push,
+deployment or untrusted-code execution is part of this work.
+
+## Priority 1 — detection generalization
+
+Static discovery v3 adds explicit paraphrase normalization (email/electronic mail,
+only/exclusively, before/prior to), numeric time constraints normalized across
+seconds/minutes/hours/days/weeks, open-choice preservation, illustrative context,
+absolute module/alias call resolution with conservative rebinding checks, and
+target-specific value expectations on TESTS edges. A wrapper's assertion cannot
+by itself enforce its inner policy call. All semantic relationships remain
+hypotheses; no constraint matching establishes human intent or complete coverage.
+
+The original nine test cases are now **exposed development** data. Their files,
+labels, freeze and historical reports are unchanged. Original 12-case and exposed
+9-case development metrics are all 1.0 after tuning; these are not test claims.
+
+Nine fresh cases in `prospective_v3` were authored only after detector freeze, then
+inputs/labels were frozen before inference. `freeze-v3.json` expands source hashing
+to supporting models, validation, configuration, input loader and lexical rules.
+The same AI author created these provisional labels, so this is chronological
+holdout with selection/annotation bias, **not independent validation**.
+
+| Task | TP / FP / FN | Precision | Recall | F1 |
+| --- | --- | ---: | ---: | ---: |
+| Assumptions | 4 / 1 / 0 | .8000 | 1.0000 | .8889 |
+| Relationships | 17 / 0 / 1 | 1.0000 | .9444 | .9714 |
+| Promotions | 2 / 1 / 1 | .6667 | .6667 | .6667 |
+
+Actual report: `benchmarks/results/v3-priority1-test.json`. Remaining errors:
+spelled-out human duration (three weeks) is not normalized; numeric prose does not
+link to a constant-return implementation. No tuning followed test exposure. These
+scores are not directly comparable to milestone 04's different test population.
+Priority-1 verification: **110 backend tests passed**, including all 102 previous
+tests. The existing Starlette/httpx deprecation warning remains.
+
+```powershell
+.venv/Scripts/python.exe -m trustlens.evaluation --split test --input-root benchmarks/prospective_v3 --annotations benchmarks/annotations/prospective-v3.json --freeze benchmarks/freeze-v3.json --output .local/v3-test.json
+```
+
+This reproduces priority 1 at its commit. Later algorithm changes deliberately
+invalidate the freeze; historical predictions remain available for scoring. Do
+not rewrite old manifests to make new algorithms appear pre-frozen.

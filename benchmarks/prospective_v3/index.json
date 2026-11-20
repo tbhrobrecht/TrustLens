@@ -1,0 +1,38 @@
+[
+  {
+    "id": "n01",
+    "domain": "retention"
+  },
+  {
+    "id": "n02",
+    "domain": "retention"
+  },
+  {
+    "id": "n03",
+    "domain": "notifications"
+  },
+  {
+    "id": "n04",
+    "domain": "exports"
+  },
+  {
+    "id": "n05",
+    "domain": "notifications"
+  },
+  {
+    "id": "n06",
+    "domain": "notifications"
+  },
+  {
+    "id": "n07",
+    "domain": "exports"
+  },
+  {
+    "id": "n08",
+    "domain": "retries"
+  },
+  {
+    "id": "n09",
+    "domain": "retention"
+  }
+]

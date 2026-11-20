@@ -8,8 +8,9 @@ import re
 from dataclasses import dataclass
 
 from .models import Candidate, DiscoveredRelationship, Evidence, Snapshot, SourceAnchor
+from .text_signals import EXAMPLE, normalize, preserves_ambiguity, quantities
 
-DISCOVERY_VERSION = 2
+DISCOVERY_VERSION = 3
 AMBIGUITY = re.compile(r"\b(unspecified|undecided|unclear|tbd|open question|not specified|not decided)\b", re.I)
 NON_POLICY = re.compile(r"\b(example only|illustrative|not selected|not (?:a )?(?:chosen|approved|selected) policy|for illustration|hypothetical|could|might|e\.g\.)\b", re.I)
 QUALIFIER = re.compile(r"\b(?:before|after|only|exclusively|via)\b", re.I)
@@ -31,7 +32,7 @@ def tokens(text: str) -> set[str]:
     def stem(word):
         word = word.rstrip("s")
         return re.sub(r"(?:ication|ify)$", "if", word)
-    return {stem(part) for word in WORDS.findall(text.lower()) for part in word.split("_") if len(part) > 2 and part not in STOP}
+    return {stem(part) for word in WORDS.findall(normalize(text)) for part in word.split("_") if len(part) > 2 and part not in STOP}
 
 
 def prose_matches(spec: str, fn: Function) -> bool:
@@ -51,7 +52,7 @@ def prose_matches(spec: str, fn: Function) -> bool:
     return False
 
 
-def value_assertion(quote: str) -> bool:
+def value_assertion(quote: str, target_name: str | None = None) -> bool:
     """A direct policy-call value expectation, excluding type/existence checks.
 
     Still not proof that the assertion distinguishes competing interpretations.
@@ -64,13 +65,14 @@ def value_assertion(quote: str) -> bool:
     if len(tree.body) != 1 or not isinstance(tree.body[0], ast.Assert):
         return False
     test = tree.body[0].test
-    if isinstance(test, ast.Call) and isinstance(test.func, ast.Name):
-        return test.func.id not in {"isinstance", "hasattr", "callable", "all", "any", "bool"}
+    excluded = {"isinstance", "hasattr", "callable", "all", "any", "bool", "type", "len"}
+    def selected_call(node):
+        return isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)) and (node.func.id if isinstance(node.func, ast.Name) else node.func.attr) not in excluded and (target_name is None or (node.func.id if isinstance(node.func, ast.Name) else node.func.attr) == target_name)
+    if isinstance(test, ast.Call):
+        return selected_call(test)
     if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
-        return isinstance(test.operand, ast.Call) and isinstance(test.operand.func, ast.Name) and test.operand.func.id not in {"isinstance", "hasattr", "callable"}
-    if not isinstance(test, ast.Compare) or len(test.ops) != 1 or not isinstance(test.left, ast.Call) or not isinstance(test.left.func, ast.Name):
-        return False
-    if test.left.func.id in {"isinstance", "hasattr", "callable", "type", "len", "bool"}:
+        return selected_call(test.operand)
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1 or not selected_call(test.left):
         return False
     rhs = test.comparators[0]
     literal = isinstance(rhs, ast.Constant) and rhs.value is not None or isinstance(rhs, (ast.List, ast.Tuple)) and all(isinstance(n, ast.Constant) for n in rhs.elts)
@@ -168,33 +170,43 @@ def discover_relationships(snapshot: Snapshot) -> tuple[list[DiscoveredRelations
         if len(matching) == 1:
             relationships.append(DiscoveredRelationship(kind="IMPLEMENTS", source=matching[0].anchor, target=spec, origin="deterministic", rule=rule, confidence=0.8 if expressions else 0.6, explanation=explanation))
 
-    # Resolve direct, explicit imports only. Name rebinding is conservatively
-    # rejected across the entire module, including local stores and parameters.
+    # Resolve explicit absolute/module imports without importing any source.
     for path, tree in modules.items():
         if next(a.kind for a in snapshot.artifacts if a.path == path) != "test":
             continue
         imports = {}
         counts = {}
+        def bind(local, module_path, symbol=None):
+            counts[local] = counts.get(local, 0) + 1
+            for fn in functions:
+                if fn.path in {module_path + ".py", module_path + "/__init__.py"} and (symbol is None or fn.name == symbol):
+                    imports[local if symbol else local + "." + fn.name] = fn
         for statement in tree.body:
             if isinstance(statement, ast.ImportFrom) and statement.module and statement.level == 0:
                 module_path = statement.module.replace(".", "/")
                 for alias in statement.names:
                     local = alias.asname or alias.name
-                    counts[local] = counts.get(local, 0) + 1
                     targets = [f for f in functions if f.path in {module_path + ".py", module_path + "/__init__.py"} and f.name == alias.name]
                     if len(targets) == 1:
-                        imports[local] = targets[0]
+                        bind(local, module_path, alias.name)
+                    else:
+                        bind(local, module_path + "/" + alias.name)
+            elif isinstance(statement, ast.Import):
+                for alias in statement.names:
+                    bind(alias.asname or alias.name, alias.name.replace(".", "/"))
         rebound = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.arg for n in ast.walk(tree) if isinstance(n, ast.arg)} | {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
-        rebound |= {alias.asname or alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+        rebound |= {alias.asname or alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) and node not in tree.body for alias in node.names}
         rebound |= {alias.asname or alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node not in tree.body for alias in node.names}
         for statement in ast.walk(tree):
             if not isinstance(statement, ast.Assert):
                 continue
             for call in ast.walk(statement.test):
-                if isinstance(call, ast.Call) and isinstance(call.func, ast.Name):
-                    name = call.func.id
+                if isinstance(call, ast.Call):
+                    name = call_name(call.func)
                     target = imports.get(name)
-                    if target and name not in rebound and counts[name] == 1:
+                    binding = next((key for key in counts if name == key or name.startswith(key + ".")), "")
+                    mutated = any(isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store) and call_name(n) == name for n in ast.walk(tree))
+                    if target and name.split(".")[0] not in rebound and counts.get(binding) == 1 and not mutated:
                         try:
                             source = anchor_for(snapshot, path, statement.lineno, statement.end_lineno)
                         except ValueError:
@@ -204,6 +216,14 @@ def discover_relationships(snapshot: Snapshot) -> tuple[list[DiscoveredRelations
     if len(unique) > 100:
         warnings.append("Static relationship limit reached; results are partial.")
     return list(unique.values())[:100], warnings
+
+
+def call_name(node: ast.AST) -> str:
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    return ".".join([node.id, *reversed(parts)]) if isinstance(node, ast.Name) else ""
 
 
 def relationship_key(r: DiscoveredRelationship) -> tuple:
@@ -252,7 +272,7 @@ def discover_assumptions(snapshot: Snapshot, relationships: list[DiscoveredRelat
     requirements = list(markdown_lines(snapshot, "requirements"))
     candidates = []
     for spec in markdown_lines(snapshot, "specification"):
-        if NON_POLICY.search(spec.quote):
+        if NON_POLICY.search(spec.quote) or EXAMPLE.search(spec.quote) or preserves_ambiguity(spec.quote):
             continue
         scores = [(len(tokens(req.quote) & tokens(spec.quote)), req) for req in requirements]
         scores.sort(key=lambda x: -x[0])
@@ -264,13 +284,18 @@ def discover_assumptions(snapshot: Snapshot, relationships: list[DiscoveredRelat
         # domain-independent omission signal. Compare all relevant requirement
         # lines; a partial snapshot still cannot prove absence of authorization.
         relevant = [req for score, req in scores if score >= 2]
-        qualifiers = {m.group().lower() for m in QUALIFIER.finditer(spec.quote)}
-        introduced = qualifiers - {m.group().lower() for req in relevant for m in QUALIFIER.finditer(req.quote)}
-        if not explicit and not introduced:
+        qualifiers = {m.group().lower() for m in QUALIFIER.finditer(normalize(spec.quote))}
+        introduced = qualifiers - {m.group().lower() for req in relevant for m in QUALIFIER.finditer(normalize(req.quote))}
+        selected_quantities = quantities(spec.quote)
+        human_quantities = set().union(*(quantities(req.quote) for req in relevant))
+        novel_quantities = selected_quantities - human_quantities
+        if selected_quantities and not novel_quantities and not introduced:
+            continue
+        if not explicit and not introduced and not novel_quantities:
             continue
         implementations = [r.source for r in relationships if r.kind == "IMPLEMENTS" and r.target == spec]
         supporting = implementations + [r.source for r in relationships if r.kind == "TESTS" and r.target in implementations]
         evidence = [Evidence(**requirement.model_dump(), role="human_requirement"), Evidence(**spec.model_dump(), role="generated_decision"), *[Evidence(**a.model_dump(), role="supporting_context") for a in supporting[:10]]]
-        reason = "The linked requirement explicitly leaves a choice unresolved." if explicit else "Generated text introduces a restrictive qualifier absent from lexically related selected requirement lines: " + ", ".join(sorted(introduced)) + "."
+        reason = "The linked requirement explicitly leaves a choice unresolved." if explicit else "Generated text introduces constraints absent from lexically related selected requirement lines: " + ", ".join(sorted(introduced)) + ("; quantities=" + str(sorted(novel_quantities)) if novel_quantities else "") + "."
         candidates.append(Candidate(title=("Unresolved choice: " + spec.quote)[:160], category="behavior", severity="medium", rationale=reason + " This lexical rule raises a hypothesis; it does not establish absence of authorization elsewhere. Code agreement is not required to identify a specification decision.", alternatives=["Ask the requirement owner to authorize this exact interpretation.", "Select a different interpretation after clarifying the requirement."], affected_artifacts=list(dict.fromkeys(a.path for a in [spec, *supporting])), impact="The selected interpretation may constrain behavior differently from another choice; no experiment was executed.", confidence=0.65 if explicit else 0.5, evidence=evidence))
     return candidates[:20]
