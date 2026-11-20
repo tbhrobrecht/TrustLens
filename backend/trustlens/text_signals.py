@@ -8,6 +8,52 @@ PARAPHRASES = ((r"\belectronic[ -]mail\b|\be-mail\b", "email"), (r"\bexclusively
 UNITS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400, "week": 604800}
 EXAMPLE = re.compile(r"\b(?:for example|walkthrough|sample only|illustrative|example only|not (?:a )?(?:selected|approved|chosen) policy|not a policy decision|for illustration|hypothetical)\b", re.I)
 OPEN = re.compile(r"\b(?:remain\w*|still|left|not yet|to be)\b.*\b(?:unspecified|undecided|unclear|open|decided|determined)\b", re.I)
+SMALL = dict(zip("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(),range(20)))
+TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(),range(20,100,10)))
+UNIT_PATTERN = r"seconds?|minutes?|hours?|days?|weeks?|attempts?|retries|items?|bytes?"
+NUMBER_WORD = "|".join([*SMALL,*TENS,"hundred","and"])
+WORD_AMOUNT = re.compile(r"\b((?:"+NUMBER_WORD+r")(?:[ -]+(?:"+NUMBER_WORD+r")){0,6})\s+("+UNIT_PATTERN+r")\b",re.I)
+
+
+def word_number(text: str) -> int | None:
+    """Conventional nonnegative integer words through 999; unknown grammar abstains."""
+    words=text.lower().replace("-"," ").split()
+    hundreds=0
+    if len(words)>=2 and words[0] in SMALL and 1<=SMALL[words[0]]<=9 and words[1]=="hundred":
+        hundreds=100*SMALL[words[0]]
+        words=words[2:]
+        if words and words[0]=="and":
+            words=words[1:]
+            if not words:
+                return None
+    if not words:
+        return hundreds if hundreds else None
+    if len(words)==1 and words[0] in SMALL:
+        return hundreds+SMALL[words[0]]
+    if len(words)==1 and words[0] in TENS:
+        return hundreds+TENS[words[0]]
+    if len(words)==2 and words[0] in TENS and words[1] in SMALL and 1<=SMALL[words[1]]<=9:
+        return hundreds+TENS[words[0]]+SMALL[words[1]]
+    return None
+
+
+def normalize_amount_words(text: str) -> str:
+    def replace(match):
+        if re.search(r"\b(?:or|between|from|to|about|approximately|roughly)\s*$",text[:match.start()],re.I):
+            return match.group()
+        value=word_number(match.group(1))
+        return str(value)+" "+match.group(2) if value is not None else match.group()
+    return WORD_AMOUNT.sub(replace,text)
+
+
+def singular(word: str) -> str:
+    if len(word)>4 and word.endswith("ies"):
+        return word[:-3]+"y"
+    if word.endswith(("ches","shes","sses","xes","zes")):
+        return word[:-2]
+    if len(word)>3 and word.endswith("s") and not word.endswith(("ss","us","is")):
+        return word[:-1]
+    return word
 
 
 def normalize(text: str) -> str:
@@ -22,6 +68,7 @@ def quantities(text: str) -> set[tuple[str, str]]:
     Inline expressions can expose a unit in a variable suffix. No expression is
     evaluated. Naked numeric constants are excluded to avoid unrelated IDs.
     """
+    text=normalize_amount_words(text)
     found = set()
     def add(number, unit):
         unit = unit.lower().rstrip("s")

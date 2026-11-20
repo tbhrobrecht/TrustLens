@@ -29,14 +29,18 @@ def source_fingerprint():
     return {p.name: hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in sorted(Path(__file__).parent.glob("*.py"))}
 
 
+def frozen_budget(settings,include_llm=False):
+    return {"max_files":min(30,settings.max_files),"max_file_bytes":settings.max_file_bytes,"max_total_bytes":settings.max_total_bytes,"temperature":settings.llm_temperature,"max_output_tokens":settings.llm_max_output_tokens,"include_llm":include_llm,"model":settings.llm_model if include_llm else None,"provider_sha256":hashlib.sha256(settings.llm_base_url.rstrip("/").encode()).hexdigest() if include_llm else None,"timeout_seconds":90,"retries":0}
+
+
 def ablate(analysis, variant):
     graph = build_graph(analysis)
     relationships = list(analysis.relationships)
     if variant == "without_value_guard":
         graph.edges = [e.model_copy(update={"value_expectation": True}) if e.kind == "TESTS" else e for e in graph.edges]
     elif variant == "without_prose_links":
-        graph.edges = [e for e in graph.edges if e.rule != "prose_identifier_literal_v2"]
-        relationships = [r for r in relationships if r.rule != "prose_identifier_literal_v2"]
+        graph.edges = [e for e in graph.edges if not e.rule.startswith("prose_identifier_")]
+        relationships = [r for r in relationships if not r.rule.startswith("prose_identifier_")]
     assumptions = [anchor_key(e) for f in analysis.findings for e in f.evidence if e.role == "generated_decision"]
     if variant == "citation_only":
         files = {a.path: a for a in analysis.snapshot.artifacts}
@@ -99,6 +103,10 @@ async def run_study(root: Path, labels: Path, output: Path, settings: Settings, 
         frozen = json.loads(freeze.read_text(encoding="utf-8"))
         if frozen["source_sha256"] != source_fingerprint() or frozen["input_sha256"] != input_fingerprint(root):
             raise ValueError("Frozen study source/inputs changed; create a fresh evaluation version")
+        if "budget" in frozen and frozen["budget"]!=frozen_budget(settings,include_llm):
+            raise ValueError("Frozen selection/provider/model budgets changed")
+        if "planned_variants" in frozen and frozen["planned_variants"]!=[*STATIC_VARIANTS,"llm_only","hybrid"]:
+            raise ValueError("Frozen component comparison plan changed")
     output.parent.mkdir(parents=True, exist_ok=True)
     predictions, errors = await predict_study(root, settings, include_llm)
     data = (json.dumps({"predictions": predictions, "errors": errors}, indent=2) + "\n").encode()

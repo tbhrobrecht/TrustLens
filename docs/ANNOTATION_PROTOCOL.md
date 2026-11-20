@@ -77,7 +77,9 @@ a fake accuracy measure. Do not use titles or scenario IDs as predictions.
 The comparison validates IDs, input hashes/revisions, ranges, artifact kinds,
 rationales and resolved uncertainties. It returns exact-unit pairwise F1 and
 left/right disagreements, **not** independent ground truth, inter-rater accuracy,
-or Cohen's kappa (there is no enumerated negative unit universe). When both label
+or unit-level Cohen's kappa (there is no enumerated negative unit universe).
+Scenario-level presence kappa is reported separately with its finite universe.
+When both label
 sets are empty, agreement F1 is undefined/null. Keep unresolved initial notes in
 original review records; compare finalized copies after explicitly resolving them.
 

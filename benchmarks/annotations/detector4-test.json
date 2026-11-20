@@ -1,0 +1,206 @@
+{
+  "version": 5,
+  "annotation_status": "provisional_single_AI_author_chronological_holdout_not_independent",
+  "scenarios": [
+    {
+      "id": "q01",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "A new forty-eight-hour limit is selected and tested."
+    },
+    {
+      "id": "q02",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Two days explicitly authorizes the equivalent duration."
+    },
+    {
+      "id": "q03",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:4",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:4"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "The interval is selected without authorization and enforced through a module alias."
+    },
+    {
+      "id": "q04",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Equivalent minute/second wording is authorized."
+    },
+    {
+      "id": "q05",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:4"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "The spec makes an unauthorized choice, but code explicitly returns minutes rather than the specified hours; no semantic implementation or promotion chain."
+    },
+    {
+      "id": "q06",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Human requirements explicitly permit any choice in the range, including two days."
+    },
+    {
+      "id": "q07",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "A documentation sample is not an adopted choice."
+    },
+    {
+      "id": "q08",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "JSON is unauthorized but a reflexive check does not enforce that value."
+    },
+    {
+      "id": "q09",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Exclusive channel selection is unauthorized and explicitly asserted."
+    },
+    {
+      "id": "q10",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Authorized paraphrase is negative."
+    }
+  ]
+}

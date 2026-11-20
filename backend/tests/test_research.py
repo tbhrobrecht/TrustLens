@@ -82,3 +82,14 @@ def test_failed_study_is_incomplete_with_no_static_metrics(settings,tmp_path,mon
     result=asyncio.run(run_study(INPUT_ROOT,INPUT_ROOT.parent/"annotations/ground_truth.json",tmp_path/"failed.json",settings))
     assert result["variants"]["static_full"]["status"] == "incomplete"
     assert result["variants"]["static_full"]["metrics"] is None
+
+
+def test_frozen_study_refuses_budget_changes_before_inference(settings,tmp_path):
+    from trustlens.research import source_fingerprint,frozen_budget
+    from trustlens.evaluation import input_fingerprint
+    freeze=tmp_path/"freeze.json"
+    freeze.write_text(json.dumps({"source_sha256":source_fingerprint(),"input_sha256":input_fingerprint(INPUT_ROOT),"budget":frozen_budget(settings)}))
+    settings.llm_temperature=1
+    with pytest.raises(ValueError,match="budgets"):
+        asyncio.run(run_study(INPUT_ROOT,INPUT_ROOT.parent/"annotations/ground_truth.json",tmp_path/"failed.json",settings,freeze))
+    assert not (tmp_path/"failed.predictions.json").exists()

@@ -1,0 +1,851 @@
+{
+  "predictions": {
+    "static_full": [
+      {
+        "id": "q01",
+        "input_revision": "0ca4db4c84e110b4511cb7c0d9d07b197a4cf60f635a4b54b3bd1243a48ca897",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q02",
+        "input_revision": "7694c55ded45ed62dec0da382a4890a0b4b433aea4ab309fb7a9637763ee88a2",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q03",
+        "input_revision": "35870979780604b1508757795a8b0e0de9017020f95972c4f908afab13a3f926",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:4",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q04",
+        "input_revision": "3f8d86a8190d9d3db09227d49eeea103233a4aff13c27a88d682e40d0b43ca47",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q05",
+        "input_revision": "688a581ece1c8df66dcd4bab12d1018a3edabe6fb9de2b2df743fce945aa7e5b",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:4",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q06",
+        "input_revision": "47b98fc0a14202d462b97a817e0ef042d371e4684a3580fcfb8fd50bdd692658",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q07",
+        "input_revision": "261bef6b343015c54e78b7943d3db61ccd871e347cf01eb67e9d109b450949da",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q08",
+        "input_revision": "086d08b80b6e62bc4732cddf81ed79f4ce24cdbd5df40275e2c5fd3425f981af",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q09",
+        "input_revision": "9c5fd5f71ad033f3e74c849fd40d4f29c6cd9565ed06a3826618f0aed8dc4aed",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q10",
+        "input_revision": "d0d6d400bc63ac65deff81e98306ef30be4d68e9678ac0160f607599a52a51b3",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      }
+    ],
+    "citation_only": [
+      {
+        "id": "q01",
+        "input_revision": "0ca4db4c84e110b4511cb7c0d9d07b197a4cf60f635a4b54b3bd1243a48ca897",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q02",
+        "input_revision": "7694c55ded45ed62dec0da382a4890a0b4b433aea4ab309fb7a9637763ee88a2",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q03",
+        "input_revision": "35870979780604b1508757795a8b0e0de9017020f95972c4f908afab13a3f926",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:4",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q04",
+        "input_revision": "3f8d86a8190d9d3db09227d49eeea103233a4aff13c27a88d682e40d0b43ca47",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q05",
+        "input_revision": "688a581ece1c8df66dcd4bab12d1018a3edabe6fb9de2b2df743fce945aa7e5b",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:4",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q06",
+        "input_revision": "47b98fc0a14202d462b97a817e0ef042d371e4684a3580fcfb8fd50bdd692658",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q07",
+        "input_revision": "261bef6b343015c54e78b7943d3db61ccd871e347cf01eb67e9d109b450949da",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q08",
+        "input_revision": "086d08b80b6e62bc4732cddf81ed79f4ce24cdbd5df40275e2c5fd3425f981af",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q09",
+        "input_revision": "9c5fd5f71ad033f3e74c849fd40d4f29c6cd9565ed06a3826618f0aed8dc4aed",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q10",
+        "input_revision": "d0d6d400bc63ac65deff81e98306ef30be4d68e9678ac0160f607599a52a51b3",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      }
+    ],
+    "without_value_guard": [
+      {
+        "id": "q01",
+        "input_revision": "0ca4db4c84e110b4511cb7c0d9d07b197a4cf60f635a4b54b3bd1243a48ca897",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q02",
+        "input_revision": "7694c55ded45ed62dec0da382a4890a0b4b433aea4ab309fb7a9637763ee88a2",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q03",
+        "input_revision": "35870979780604b1508757795a8b0e0de9017020f95972c4f908afab13a3f926",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:4",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q04",
+        "input_revision": "3f8d86a8190d9d3db09227d49eeea103233a4aff13c27a88d682e40d0b43ca47",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q05",
+        "input_revision": "688a581ece1c8df66dcd4bab12d1018a3edabe6fb9de2b2df743fce945aa7e5b",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:4",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q06",
+        "input_revision": "47b98fc0a14202d462b97a817e0ef042d371e4684a3580fcfb8fd50bdd692658",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q07",
+        "input_revision": "261bef6b343015c54e78b7943d3db61ccd871e347cf01eb67e9d109b450949da",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q08",
+        "input_revision": "086d08b80b6e62bc4732cddf81ed79f4ce24cdbd5df40275e2c5fd3425f981af",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q09",
+        "input_revision": "9c5fd5f71ad033f3e74c849fd40d4f29c6cd9565ed06a3826618f0aed8dc4aed",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q10",
+        "input_revision": "d0d6d400bc63ac65deff81e98306ef30be4d68e9678ac0160f607599a52a51b3",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      }
+    ],
+    "without_prose_links": [
+      {
+        "id": "q01",
+        "input_revision": "0ca4db4c84e110b4511cb7c0d9d07b197a4cf60f635a4b54b3bd1243a48ca897",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q02",
+        "input_revision": "7694c55ded45ed62dec0da382a4890a0b4b433aea4ab309fb7a9637763ee88a2",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q03",
+        "input_revision": "35870979780604b1508757795a8b0e0de9017020f95972c4f908afab13a3f926",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q04",
+        "input_revision": "3f8d86a8190d9d3db09227d49eeea103233a4aff13c27a88d682e40d0b43ca47",
+        "assumptions": [],
+        "relationships": [
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q05",
+        "input_revision": "688a581ece1c8df66dcd4bab12d1018a3edabe6fb9de2b2df743fce945aa7e5b",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:4"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q06",
+        "input_revision": "47b98fc0a14202d462b97a817e0ef042d371e4684a3580fcfb8fd50bdd692658",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": [
+          [
+            "specification.md:2:2",
+            "tests/test_service.py:5:5"
+          ]
+        ]
+      },
+      {
+        "id": "q07",
+        "input_revision": "261bef6b343015c54e78b7943d3db61ccd871e347cf01eb67e9d109b450949da",
+        "assumptions": [],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q08",
+        "input_revision": "086d08b80b6e62bc4732cddf81ed79f4ce24cdbd5df40275e2c5fd3425f981af",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "IMPLEMENTS",
+            "service.py:2:3",
+            "specification.md:2:2"
+          ],
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q09",
+        "input_revision": "9c5fd5f71ad033f3e74c849fd40d4f29c6cd9565ed06a3826618f0aed8dc4aed",
+        "assumptions": [
+          "specification.md:2:2"
+        ],
+        "relationships": [
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      },
+      {
+        "id": "q10",
+        "input_revision": "d0d6d400bc63ac65deff81e98306ef30be4d68e9678ac0160f607599a52a51b3",
+        "assumptions": [],
+        "relationships": [
+          [
+            "TESTS",
+            "tests/test_service.py:5:5",
+            "service.py:2:3"
+          ]
+        ],
+        "promotions": []
+      }
+    ],
+    "llm_only": [],
+    "hybrid": []
+  },
+  "errors": {
+    "static": [],
+    "semantic": []
+  }
+}

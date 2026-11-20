@@ -1,6 +1,14 @@
 # TrustLens
 
-**Current continuation: five local research milestones.** Static v3 generalization,
+**Current: executable research workflows.** Strict annotation/adjudication checks,
+saved-prediction scoring, bounded resumable model repeats and counterbalanced
+participant collection are implemented. Discovery v4 also improves quantity words
+and numeric prose links. Fresh provisional synthetic F1 is **.909/.974/.750** for
+assumptions/relationships/promotions. Real model and human outcomes remain pending.
+[Current workflows and commands](docs/MILESTONE_06.md) ·
+[Actual study report](benchmarks/results/detector4-study-v5.md).
+
+**Milestone 05 delivered five research increments.** Static v3 generalization,
 audited semantic inference, persisted controlled observations, blinded adjudication
 and reproducible ablations are implemented. On 11 fresh provisional synthetic
 scenarios, assumption/relationship/promotion F1 is **.857/.977/.800**. Independent
@@ -113,7 +121,7 @@ docs/architecture.md # architectural decisions and unfinished features
 ```powershell
 .venv/Scripts/python.exe -m pytest backend/tests -q
 .venv/Scripts/python.exe -m trustlens.evaluation --output .local/evaluation-static.json
-.venv/Scripts/python.exe -m trustlens.research --input-root benchmarks/prospective_final --annotations benchmarks/annotations/prospective-final.json --freeze benchmarks/freeze-final-v4.json --include-llm --output .local/final-study.json
+.venv/Scripts/python.exe -m trustlens.research --input-root benchmarks/prospective_detector4 --annotations benchmarks/annotations/detector4-test.json --freeze benchmarks/freeze-detector4-v5.json --include-llm --output .local/detector4-study.json
 .venv/Scripts/python.exe -m trustlens.counterfactual --output .local/shipping-observed.json
 cd frontend
 npm.cmd test

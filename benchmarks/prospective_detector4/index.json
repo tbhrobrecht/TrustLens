@@ -1,0 +1,42 @@
+[
+  {
+    "id": "q01",
+    "domain": "retention"
+  },
+  {
+    "id": "q02",
+    "domain": "retention"
+  },
+  {
+    "id": "q03",
+    "domain": "retries"
+  },
+  {
+    "id": "q04",
+    "domain": "retries"
+  },
+  {
+    "id": "q05",
+    "domain": "retries"
+  },
+  {
+    "id": "q06",
+    "domain": "retention"
+  },
+  {
+    "id": "q07",
+    "domain": "exports"
+  },
+  {
+    "id": "q08",
+    "domain": "exports"
+  },
+  {
+    "id": "q09",
+    "domain": "notifications"
+  },
+  {
+    "id": "q10",
+    "domain": "notifications"
+  }
+]

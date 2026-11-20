@@ -8,9 +8,9 @@ import re
 from dataclasses import dataclass
 
 from .models import Candidate, DiscoveredRelationship, Evidence, Snapshot, SourceAnchor
-from .text_signals import EXAMPLE, normalize, preserves_ambiguity, quantities
+from .text_signals import EXAMPLE, normalize, normalize_amount_words, preserves_ambiguity, quantities, singular
 
-DISCOVERY_VERSION = 3
+DISCOVERY_VERSION = 4
 AMBIGUITY = re.compile(r"\b(unspecified|undecided|unclear|tbd|open question|not specified|not decided)\b", re.I)
 NON_POLICY = re.compile(r"\b(example only|illustrative|not selected|not (?:a )?(?:chosen|approved|selected) policy|for illustration|hypothetical|could|might|e\.g\.)\b", re.I)
 QUALIFIER = re.compile(r"\b(?:before|after|only|exclusively|via)\b", re.I)
@@ -30,25 +30,34 @@ class Function:
 def tokens(text: str) -> set[str]:
     # Small morphological normalization, not a domain/benchmark lookup table.
     def stem(word):
-        word = word.rstrip("s")
+        word = singular(word)
         return re.sub(r"(?:ication|ify)$", "if", word)
     return {stem(part) for word in WORDS.findall(normalize(text)) for part in word.split("_") if len(part) > 2 and part not in STOP}
 
 
 def prose_matches(spec: str, fn: Function) -> bool:
-    """Conservative prose/constant correspondence; never semantic equivalence.
+    """Conservative prose/literal correspondence; never semantic equivalence.
 
     Require shared identifier vocabulary AND a literal return value in prose.
     No arbitrary expressions are evaluated, including constant expressions.
     """
     if not tokens(spec) & tokens(fn.name):
         return False
-    returns = [n.value for n in fn.node.body if isinstance(n, ast.Return)]
-    if len(fn.node.body) != 1 or len(returns) != 1:
+    body=list(fn.node.body)
+    if body and isinstance(body[0],ast.Expr) and isinstance(body[0].value,ast.Constant) and isinstance(body[0].value.value,str):
+        body=body[1:]
+    returns = [n.value for n in body if isinstance(n, ast.Return)]
+    if len(body) != 1 or len(returns) != 1:
         return False
     value = returns[0]
     if isinstance(value, ast.Constant) and isinstance(value.value, str):
-        return bool(re.search(r"(?<!\w)" + re.escape(value.value) + r"(?!\w)", spec, re.I)) and bool(re.search(r"\b(?:use|uses|only|via|channel|return|returns)\b", spec, re.I))
+        return bool(value.value.strip()) and bool(re.search(r"(?<!\w)" + re.escape(value.value) + r"(?!\w)", spec, re.I)) and bool(re.search(r"\b(?:use|uses|only|via|channel|return|returns)\b", spec, re.I))
+    if isinstance(value,ast.Constant) and type(value.value) in {int,float}:
+        # Exact literal correspondence plus two identifier words, never runtime
+        # equivalence or proof of units. Spec quantities remain original evidence.
+        numbers=re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])",normalize_amount_words(spec))
+        from decimal import Decimal
+        return bool(quantities(spec)) and len(tokens(spec)&tokens(fn.name))>=2 and any(Decimal(number)==Decimal(str(value.value)) for number in numbers)
     return False
 
 
@@ -168,6 +177,9 @@ def discover_relationships(snapshot: Snapshot) -> tuple[list[DiscoveredRelations
         if len(matching) > 1:
             warnings.append(f"{spec.path}:L{spec.start_line}: ambiguous expression-to-function match; no implementation link emitted.")
         if len(matching) == 1:
+            if not expressions and any(isinstance(n,ast.Return) and isinstance(n.value,ast.Constant) and type(n.value.value) in {int,float} for n in matching[0].node.body):
+                rule="prose_identifier_numeric_v4"
+                explanation="Specification prose and a unique literal-return function share at least two identifier words and an identical numeric literal. Units, intent, and runtime behavior remain unverified hypotheses."
             relationships.append(DiscoveredRelationship(kind="IMPLEMENTS", source=matching[0].anchor, target=spec, origin="deterministic", rule=rule, confidence=0.8 if expressions else 0.6, explanation=explanation))
 
     # Resolve explicit absolute/module imports without importing any source.

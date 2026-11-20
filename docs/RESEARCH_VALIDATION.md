@@ -1,5 +1,11 @@
 # Research validation protocol and evidence boundaries
 
+> [MILESTONE_06.md](MILESTONE_06.md) implements local participant material
+> preparation, balanced assignment, explicit consent records, timed collection,
+> withdrawal and analysis, plus repeated model comparisons and saved-prediction
+> scoring. Human studies and independent annotation remain unperformed. The design
+> below describes the protocol supported by that software.
+
 TrustLens is a feasibility PoC, following Siemens mentor feedback. Implemented
 algorithms, ablations, retained errors and observed outcomes are in
 [MILESTONE_05.md](MILESTONE_05.md). Human studies below are **planned, not run**.
@@ -55,10 +61,10 @@ is exploratory, not population-level validation.
    report failures. Do not infer participant outcomes from detector confidence,
    passing tests, fixture differences or mocked reviewers.
 
-Existing graph and observation APIs can supply facilitated local materials without
-new UI, hosting or participant infrastructure. Consent/data-collection tooling is
-not implemented. Human correctness/time/workload remain **unmeasured** and no
-synthetic participant outcomes are generated.
+The participant-study CLI now supplies facilitated local materials and collection
+without new UI/hosting. Consent records support the protocol; actual consent and
+data-handling agreement still require the facilitator and participant. Human
+correctness/time/workload remain **unmeasured**, with no synthetic outcomes generated.
 
 Real credentials are required for model comparison/variance/cost. Independent
 reviewers are required for independent labels; participants for human utility.

@@ -122,3 +122,50 @@ condition isolation, identical common evidence, no label access, material tamper
 consent/order enforcement, timing, immutable submission, withdrawal, missingness,
 and independent-label gating. Artificial test respondents exist only in temporary
 test databases, never in reported research data. No application DB was changed.
+
+## Continued development: quantity/prose generalization
+
+After completing the three workflows, development continued on the detector's
+documented missed authorization/prose cases. Discovery v4 normalizes conventional
+English quantity words through 999 adjacent to supported units, exact time-unit
+equivalences, common plural forms, and uniquely attributed numeric prose/literal
+returns (including functions with docstrings). Numeric prose links require two
+shared identifier words and a supported quantity; naked shared IDs do not link.
+Empty string returns do not establish prose correspondence. These are bounded,
+uncalibrated correspondence hypotheses, not unit/intent/runtime verification.
+
+All prose rules now participate in the prose-link ablation. New study freezes also
+pin selection/provider/model/token settings so changed budgets cannot silently
+reuse a frozen protocol. Exposed v4 cases were explicitly used as development data
+and now score 1.0 on all tasks. That tuned result is not a held-out claim.
+
+After source, variants and budgets were frozen, **10 fresh** scenarios were
+authored/frozen/scored. Labels remain provisional and single-AI-author; source/input
+hashes and chronology do not remove selection/annotation bias. Historical frozen
+sets, labels and reports are unchanged. Actual [detector4-study-v5.md](../benchmarks/results/detector4-study-v5.md):
+
+| Task | TP / FP / FN | Precision | Recall | F1 |
+| --- | --- | ---: | ---: | ---: |
+| Assumptions | 5 / 1 / 0 | .8333 | 1.0000 | .9091 |
+| Relationships | 19 / 1 / 0 | .9500 | 1.0000 | .9744 |
+| Promotions | 3 / 2 / 0 | .6000 | 1.0000 | .7500 |
+
+Citation-only promotion F1 is also .7500; without the assertion guard .6667;
+without prose links .4000. Paired intervals include zero; no general improvement
+or independent effectiveness claim follows. Results on different test populations
+must not be presented as controlled before/after gains.
+
+Retained errors: q05 numerically matches despite minutes/hours conflicting in code
+documentation/specification; q06 incorrectly flags a choice inside an explicitly
+authorized range. Neither error was tuned away after exposure. Observations remain
+separate (shipping 2/6, cancellation 3/6, retention 2/5), and LLM methods are skipped.
+
+```powershell
+.venv/Scripts/python.exe -m trustlens.research --input-root benchmarks/prospective_detector4 --annotations benchmarks/annotations/detector4-test.json --freeze benchmarks/freeze-detector4-v5.json --include-llm --output .local/detector4-study.json
+```
+
+At this checkpoint **151 backend tests**, **15 frontend tests**, and production
+TypeScript/Vite build passed. Existing deprecation warning remains. No new
+dependencies, UI redesign, external communication or untrusted execution occurred.
+Actual model comparisons, independently reviewed labels and human outcomes still
+require provider configuration and real participants/reviewers.
