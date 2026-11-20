@@ -1,0 +1,46 @@
+[
+  {
+    "id": "r01",
+    "domain": "cancellation"
+  },
+  {
+    "id": "r02",
+    "domain": "cancellation"
+  },
+  {
+    "id": "r03",
+    "domain": "retention"
+  },
+  {
+    "id": "r04",
+    "domain": "retention"
+  },
+  {
+    "id": "r05",
+    "domain": "shipping"
+  },
+  {
+    "id": "r06",
+    "domain": "exports"
+  },
+  {
+    "id": "r07",
+    "domain": "notifications"
+  },
+  {
+    "id": "r08",
+    "domain": "retries"
+  },
+  {
+    "id": "r09",
+    "domain": "notifications"
+  },
+  {
+    "id": "r10",
+    "domain": "exports"
+  },
+  {
+    "id": "r11",
+    "domain": "notifications"
+  }
+]

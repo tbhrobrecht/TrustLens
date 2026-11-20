@@ -1,5 +1,12 @@
 # Synthetic development benchmark v1
 
+> Current [study](results/final-study-v4.md): 11 fresh `prospective_final` cases,
+> all backend source/input/variant hashes frozen in `freeze-final-v4.json` before
+> inference. `prospective_v3` is the archived priority-1 evaluation; `test_inputs`
+> is now exposed development data. Never edit old test files/freezes or call
+> exposed cases unseen. All labels remain provisional single-AI-author judgments,
+> not independent evidence. [MILESTONE_05.md](../docs/MILESTONE_05.md).
+
 > Milestone 04 keeps these 12 cases as development data and adds nine prospective
 > cases in `test_inputs/`, frozen after detector tuning and before first test
 > inference. Labels in `annotations/test-v1.json` are provisional and single-author.

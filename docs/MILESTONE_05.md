@@ -140,3 +140,90 @@ Synthetic unit-test reviewers are only regression inputs, never research data.
 Verification: **123 backend tests passed**, including incomplete/tampered audit,
 same reviewer, packet overwrite prevention and a known kappa calculation. No
 reviewers were contacted. Independent review remains an external-input limitation.
+
+## Priority 5 — reproducible component study
+
+`trustlens.research` runs prediction-first paired ablations and generates JSON,
+prediction artifacts and a Markdown report. The final freeze covers **all backend
+module** hashes, inputs, planned variants, resampling count and seed. One validated
+semantic response can be paired as direct LLM-only promotions versus hybrid graph
+joins with identical input/prompt/budget and no additional model calls. Real
+semantic evidence/usage is retained; absent credentials yield skipped/null results.
+
+Static ablations hold findings and candidate context fixed: citation-only promotion,
+no target-specific value guard, and no prose implementation links. Citation-only
+context already used relationship discovery, so it is **not** a fully graph-free
+detector. Weakened research graphs are never persisted to the app. Assumption F1
+is identical across these ablations by design; they test promotion/linkage
+contributions, not end-to-end candidate discovery causality.
+
+After all source changes, the study code/plan were frozen before **11 fresh**
+`prospective_final` cases were authored, frozen and first scored. The same AI author
+knew previous failures: provisional synthetic labels carry selection/annotation
+bias. No code/test case was tuned after exposure. Original milestone-04 inputs,
+labels and freeze are byte-unchanged from the starting Git revision.
+
+Actual [final-study-v4.md](../benchmarks/results/final-study-v4.md) includes full
+metrics/errors; neighboring JSON/prediction files retain hashes and raw evidence.
+
+| Full static task | TP / FP / FN | Precision | Recall | F1 |
+| --- | --- | ---: | ---: | ---: |
+| Assumptions | 6 / 1 / 1 | .8571 | .8571 | .8571 |
+| Relationships | 21 / 0 / 1 | 1.0000 | .9545 | .9767 |
+| Promotions | 4 / 1 / 1 | .8000 | .8000 | .8000 |
+
+| Promotion variant | F1 | Delta vs full | Paired 95% bootstrap delta interval |
+| --- | ---: | ---: | --- |
+| Full static graph | .8000 | — | — |
+| Citation-only | .7273 | -.0727 | [-.2571, .0000] |
+| Without value guard | .6667 | -.1333 | [-.3556, .0000] |
+| Without prose links | .6667 | -.1333 | [-.5000, .0000] |
+| LLM-only / hybrid | not measured | — | skipped: no credentials |
+
+Intervals resample paired scenarios 2000 times, seed 0. **All include zero**.
+This small set supports component inspection, not a significant, general,
+independently validated or causal effectiveness claim. Comparing this .8 promotion
+F1 with milestone-04's .333 would mix different test populations.
+
+Retained errors: r02's spelled-out one-day authorization is incorrectly flagged
+despite equivalent 24-hour behavior; r08's delivery/retry prose misses lexical
+requirement alignment and its numeric prose implementation link. No post-test fix
+was made. Duplicates, undefined denominators and errors remain explicit; failed
+variants have no aggregate score.
+
+The study separately reruns three controlled experiments (17 inputs, 7 differing
+cases). Observations are **not** detector inputs or predicted labels. No accuracy
+gain is attributed to them. Human correctness, time and workload remain unmeasured
+without participants. See [RESEARCH_VALIDATION.md](RESEARCH_VALIDATION.md).
+
+```powershell
+.venv/Scripts/python.exe -m trustlens.research --input-root benchmarks/prospective_final --annotations benchmarks/annotations/prospective-final.json --freeze benchmarks/freeze-final-v4.json --include-llm --output .local/final-study.json
+.venv/Scripts/python.exe -m trustlens.benchmark_review --input-root benchmarks/prospective_final --output .local/new-blinded-packet
+.venv/Scripts/python.exe -m pytest -q
+```
+
+`--include-llm` makes one real call per case only when configured. A frozen source/
+input mismatch fails closed; use new versions after future detector changes.
+Share packets without reports or labels. Runtime versions are in
+`benchmarks/results/runtime-v4.json`; existing lockfiles remain unchanged.
+
+Final verification: **128 backend tests**, **15 frontend tests**, production build
+passed. Regressions cover label isolation, prediction-before-scoring, meaningful
+ablation negatives, bootstrap math, paired-response orchestration (mocked only in
+tests), skips and incomplete variants. One existing Starlette/httpx warning remains.
+No live GitHub/provider/browser check is claimed, no dependency was added, and no
+user workspace database was modified.
+
+## Remaining priorities and external limits
+
+1. Obtain independent blinded annotations/adjudication and an independent author
+   for less templated, claim-level next-version inputs. Existing tests are exposed.
+2. Supply real server-side provider credentials and run paired semantic/graph
+   comparisons, usage reporting and repeated runs. No model metrics exist yet.
+3. Run the planned participant comparison of source-only, graph, and graph plus
+   controlled observations. Behavioral sensitivity alone is not proof of human
+   decision support.
+
+Feasible implementation work for all five priorities is complete in five local
+commits. Actual independent annotations, participant outcomes and unavailable model
+results remain external-input limitations rather than substituted evidence.

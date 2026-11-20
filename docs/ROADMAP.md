@@ -1,5 +1,11 @@
 # Development roadmap
 
+> The five-priority continuation is locally implemented and verified; see
+> [MILESTONE_05.md](MILESTONE_05.md). Next empirical work requires independent
+> reviewers, real provider configuration and participants, with new frozen inputs
+> for detector tuning. [RESEARCH_VALIDATION.md](RESEARCH_VALIDATION.md) distinguishes
+> implemented measurements from the planned study. Older roadmaps are historical.
+
 ## Milestone 04: feasibility and validation first
 
 Following Siemens mentor Matthias's direction, prioritize technically feasible,

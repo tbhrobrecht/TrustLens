@@ -1,5 +1,11 @@
 # TrustLens project brief
 
+> Current continuation: [MILESTONE_05.md](MILESTONE_05.md) records algorithms,
+> frozen component studies, observed counterfactuals and independent-review
+> readiness. [RESEARCH_VALIDATION.md](RESEARCH_VALIDATION.md) separates measured
+> evidence from planned human studies. Keep validation ahead of infrastructure;
+> earlier status notes below are historical.
+
 > Current milestone 04: [Feasibility and empirical validation](MILESTONE_04.md).
 > Siemens mentor Matthias emphasized technically feasible, well-validated concepts
 > over production tools needing long-term hosting/maintenance. The PoC prioritizes

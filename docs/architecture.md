@@ -1,5 +1,10 @@
 # Architectural decisions · milestone 01
 
+> Current: [MILESTONE_05.md](MILESTONE_05.md). SQLite schema 2 adds append-only
+> controlled observations independently from AI analyses/decisions. Builder 5
+> validates observation nodes and curated mapping edges. Research ablations run
+> separately; weakened graphs are never persisted. No new service/dependency.
+
 > Current milestone 04 is a local feasibility PoC, following Siemens mentor
 > feedback. Static discovery v2, frozen prospective evaluation, blinded review
 > packets, and a fixed first-party counterfactual CLI are documented in

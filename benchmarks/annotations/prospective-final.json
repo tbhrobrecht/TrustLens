@@ -1,0 +1,243 @@
+{
+  "version": 4,
+  "annotation_status": "provisional_single_AI_author_chronological_holdout_not_independent",
+  "scenarios": [
+    {
+      "id": "r01",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Unauthorized deadline is enforced at a distinguishing boundary."
+    },
+    {
+      "id": "r02",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Spelled-out one day authorizes twenty-four hours; a paraphrase negative."
+    },
+    {
+      "id": "r03",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "A thirty-day retention choice is not present in the human requirement."
+    },
+    {
+      "id": "r04",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Explicit duration is authorized."
+    },
+    {
+      "id": "r05",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Before-discount basis is selected and a crossing case enforces it."
+    },
+    {
+      "id": "r06",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Sample code is not adopted policy."
+    },
+    {
+      "id": "r07",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "The selected channel is unauthorized but the type assertion does not enforce it."
+    },
+    {
+      "id": "r08",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "The generated delay is a new choice with prose implementation correspondence."
+    },
+    {
+      "id": "r09",
+      "assumptions": [],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "The open decision is preserved."
+    },
+    {
+      "id": "r10",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:5:6"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Wrapper returns true for any policy; assertion does not enforce deny."
+    },
+    {
+      "id": "r11",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Unauthorized exclusive channel is asserted through a module alias."
+    }
+  ]
+}

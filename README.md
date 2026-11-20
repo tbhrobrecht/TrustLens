@@ -1,5 +1,14 @@
 # TrustLens
 
+**Current continuation: five local research milestones.** Static v3 generalization,
+audited semantic inference, persisted controlled observations, blinded adjudication
+and reproducible ablations are implemented. On 11 fresh provisional synthetic
+scenarios, assumption/relationship/promotion F1 is **.857/.977/.800**. Independent
+human validation and live LLM comparison remain pending.
+[Implementation and limits](docs/MILESTONE_05.md) ·
+[Actual ablation report](benchmarks/results/final-study-v4.md) ·
+[Research validation protocol](docs/RESEARCH_VALIDATION.md).
+
 **Milestone 04: empirical feasibility first.** Following Siemens mentor Matthias's
 feedback, prioritize validated algorithms and reproducible experiments over hosting
 or production infrastructure. Static discovery v2, a frozen nine-case prospective
@@ -104,7 +113,7 @@ docs/architecture.md # architectural decisions and unfinished features
 ```powershell
 .venv/Scripts/python.exe -m pytest backend/tests -q
 .venv/Scripts/python.exe -m trustlens.evaluation --output .local/evaluation-static.json
-.venv/Scripts/python.exe -m trustlens.evaluation --split test --output .local/evaluation-test.json
+.venv/Scripts/python.exe -m trustlens.research --input-root benchmarks/prospective_final --annotations benchmarks/annotations/prospective-final.json --freeze benchmarks/freeze-final-v4.json --include-llm --output .local/final-study.json
 .venv/Scripts/python.exe -m trustlens.counterfactual --output .local/shipping-observed.json
 cd frontend
 npm.cmd test
@@ -125,4 +134,4 @@ Evidence validation establishes cited text exists at the stated lines. It cannot
 
 1. Obtain blinded independent labels and adjudication; create the next test version with an independent author and claim-level units.
 2. Execute configured LLM-only/hybrid comparisons and graph ablations with frozen budgets; current live-provider runs are skipped, not scored.
-3. Improve implicit numeric choices, semantic authorization, preserved ambiguity and qualified calls using development data, then evaluate on a new frozen test split. See [roadmap](docs/ROADMAP.md).
+3. Run the planned participant comparison of source, graph and graph plus controlled observations. Human decision-support effectiveness remains unmeasured. See [current research priorities](docs/MILESTONE_05.md).

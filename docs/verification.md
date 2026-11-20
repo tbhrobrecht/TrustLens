@@ -102,3 +102,31 @@ authorization and preserved ambiguity, and misses an implicit retention choice a
 module-qualified test linkage. Perfect development scores do not establish broad
 effectiveness; prospective promotion F1 of .3333 is an important unresolved limit.
 
+## Five-priority research continuation (20 November 2026)
+
+All feasible priorities were implemented in sequence with a verified local commit
+per priority. No push, deployment, new dependency or UI redesign occurred.
+
+| Executed check | Result |
+| --- | --- |
+| Backend regression | **128 passed**, all original tests retained. Migration assertions now cover supported schema 2 and refuse future schema 3. One existing Starlette/httpx deprecation warning. |
+| Frontend regression | **15 passed**, three files. Production TypeScript/Vite build passed. API types extended; UI unchanged. |
+| Priority-1 prospective study | Nine new cases, frozen before inference: assumption/relationship/promotion F1 **.8889/.9714/.6667**. Single-AI-author provisional labels. Archived at the priority-1 commit; later algorithm changes intentionally invalidate that source freeze. |
+| Final prospective component study | Eleven fresh cases authored after final backend/variant freeze: full-static TP/FP/FN **6/1/1**, **21/0/1**, **4/1/1**; F1 **.8571/.9767/.8000**. Full P/R/F1 and errors in `benchmarks/results/final-study-v4.md`. |
+| Paired promotion ablations | Citation-only F1 **.7273**; without target-value guard **.6667**; without prose links **.6667**. Candidates/context held fixed. This is not an end-to-end graph-free baseline or causal generalization result. |
+| Uncertainty | 2000 paired scenario resamples, seed 0. Every promotion F1 difference interval includes zero. No significance or independent-effectiveness claim. |
+| Reproduction | Repeated frozen study passed source/input checks and produced **byte-identical prediction artifacts**; SHA-256 `a4b909eeca720b2aad3eaee2f450c50f411176e4fcfdeed94f469f6a3f2e5773`. Report timestamps and experiment run IDs vary. |
+| Original freeze preservation | Git comparison against starting revision `f992d6b` showed no changes to milestone-04 test inputs, annotations or freeze. No detector/test tuning followed final study exposure. |
+| Semantic variants | LLM-only/hybrid explicitly **skipped**, null metrics; credentials absent. Mocked tests cover shared budgets, response provenance/usage, refusals, truncation and one-response paired orchestration, not model accuracy. |
+| Controlled observations | Actual fixed first-party runs: shipping **2/6**, cancellation **3/6**, retention **2/5** differing cases. No ingested repository execution. Observations persist independently and map to graphs through curated hypothesis edges. |
+| Persistence/API | Tests cover observation API, unknown/extra execution requests, revision/finding binding, schema-1 upgrade, graph-cache rebuild, retained approval, unchanged AI payload, atomic rollback, SQLite integrity and FK checks. User workspace database not modified. |
+| Independent review | Blinded empty packets generated; audited adjudication and agreement tooling tested. **No human labels, actual agreement scores or participant outcomes**. Human utility/time/workload unmeasured. |
+| Live integrations/browser | No live provider/GitHub or visual browser check claimed. Existing mocked and component regressions pass. |
+| Diff hygiene | `git diff --check` passed; existing text line-ending notices only. |
+
+See [MILESTONE_05.md](MILESTONE_05.md) and [RESEARCH_VALIDATION.md](RESEARCH_VALIDATION.md).
+Final errors remain visible: spelled-out authorization false positive and retry
+lexical/prose attribution miss. Results on different test populations must not be
+presented as a controlled before/after accuracy gain. Real credentials, independent
+reviewers and participants are the remaining external evidence requirements.
+

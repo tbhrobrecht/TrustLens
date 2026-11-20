@@ -1,0 +1,15 @@
+{
+  "python": "3.12.2",
+  "packages": {
+    "fastapi": "0.163.2",
+    "pydantic": "2.14.3",
+    "httpx": "0.28.1",
+    "pytest": "9.2.0",
+    "pydantic-settings": "2.16.3"
+  },
+  "lockfiles": [
+    "backend/requirements.lock",
+    "frontend/package-lock.json"
+  ],
+  "note": "Actual verification environment, not model/effectiveness evidence"
+}

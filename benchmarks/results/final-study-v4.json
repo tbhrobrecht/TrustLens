@@ -1,0 +1,2484 @@
+{
+  "created_at": "2026-11-20T16:03:13.609249+00:00",
+  "split": "prospective_synthetic_test",
+  "annotation_status": "provisional_single_AI_author_chronological_holdout_not_independent",
+  "independent_review_attested": false,
+  "source_sha256": {
+    "__init__.py": "61dead86f613c79db4a600c0a084654a9d6070af2196f98b949111cfa39794f5",
+    "analysis.py": "f500a9d5749cd40e5cbd16d4b96875ecefdcb305f50059aecf3529f55610c492",
+    "api.py": "1d652b031be0f853fd7e33021bcc984e1b5bf1f77a2b0dc925b57ebdf39ea366",
+    "ast_analysis.py": "4372033c0e65ac31299061f93752ad0dce8ca07a5f6fdbdbabcaabb88d36cadc",
+    "benchmark_inputs.py": "dbaafb0813c22fc92f654815764a1887fdc2e94e92c7d2d983a02de762cfd5ad",
+    "benchmark_review.py": "524dec24a0a12a42f9d17bba7d53b517eaeb12f9a146158c8a63348f1a4e3d42",
+    "config.py": "8483fd5bffa75037167983bac4a88d4d5b1eadf2369dabb27eb7c4183a1624f1",
+    "controlled_experiments.py": "7a814169cd84e711f1e371e8dc01b3947e2213e137cdff7664314b3147431fac",
+    "counterfactual.py": "f26a9994cafec05caef85d293dc54e8062dfd428c47d7d113d471e0c24651d5a",
+    "discovery.py": "e967a146c7a57eee44431b19b6e6ea052448325db92e4e659d8dcddacc1085ce",
+    "evaluation.py": "2ca5168932936034fdb78d102e9a54c6f9fa685d9f1730e3965666f5310b35f2",
+    "graph_algorithms.py": "f378342bcfb9328d93913f65955da78059b1a49907fc313a10dbea3c8dd74486",
+    "graph_builder.py": "6c7d5f437a7b9fcfadc31176e53738701d44692bd6a6e29856f7406bde212929",
+    "graph_models.py": "b2e4870c7fd40a1f01b3d46721de754e42ad6f56035015c85ae495bf3a2f631c",
+    "graph_validation.py": "73755429fd817f1a16043a171a7ae7b4ca6f6aba3527c7d83df339ce9a144fd7",
+    "ingestion.py": "5b256a3d275053acb778fa3f321062187ce846b9986c132ca88ba579a409de12",
+    "migrations.py": "2849ea8650f24fdf63e31b96073a158ba7ad6b107622aad6b7a9a3b7446cfab6",
+    "models.py": "29244c6b95c0abff07b9b855a3350de1e7e82968578bfbbf1cda815f3851cbc4",
+    "persistence.py": "99731e032c79744c9d569d3094e75031be1f3f91fd132e45912a2491dece05c2",
+    "persistence_time.py": "36bbfb87ac7c9a267fb25e919d13e760d94456707596020e6db5fcf5671760ad",
+    "pipeline.py": "e4f3f2e20f2169c4e82ad146849747bf264301d716bca9212dcc2a9833fd4039",
+    "research.py": "2dac2993376578ffa100c784a109e1368abdd91167048c4e84e3c3bcdcbbfd15",
+    "text_signals.py": "742f0dd457796ef32d0929a5266699abba0aed993e95e6eb972a6d880ebcbca4"
+  },
+  "input_sha256": {
+    "index.json": "43ffe00fbb1f3dc5702f3bc110b2af621e5cf7ac1fd5f920e4a4cb2c60a9e7af",
+    "r01/requirements.md": "0e8eef8a5ed8ff8f16bfe0fbbca9c5a755071a3c5a344b2cce8a1a9451de383b",
+    "r01/service.py": "349b2cbbbd4f1a7640366a1ab28273d5be15836f3b2f24a154da3f0927be5a1e",
+    "r01/specification.md": "4c66c904077de7b276dc1039bd399fefd309b317f279ec9f5a7bb8d83de1f0a0",
+    "r01/tests/test_service.py": "c15bbdddc3dda7ad0c07ca72443ff15a6a8d3e29a249dfd8a195af247a2cd559",
+    "r02/requirements.md": "94ddb9e78e96ffbc0cc2f734d8c14eb18807fdcb709037dc99f5bc6d346333ab",
+    "r02/service.py": "349b2cbbbd4f1a7640366a1ab28273d5be15836f3b2f24a154da3f0927be5a1e",
+    "r02/specification.md": "4c66c904077de7b276dc1039bd399fefd309b317f279ec9f5a7bb8d83de1f0a0",
+    "r02/tests/test_service.py": "ad2968f87be1fed2c6e8c0fffb62abb10cdb06ff19984a6860b72f8149f2f5e7",
+    "r03/requirements.md": "19817f5bd6b75d8e67dde12e084d33cc77477a1b8c1cb334c274157e94a88430",
+    "r03/service.py": "b9d3fab648f8696fd7e4d98c35f80d8a7b0c041162de9e94fe1e46ee1d6ccc5b",
+    "r03/specification.md": "64df84090b4c5966a4042dbb5e48308f19fa71bead6fc5bf1d4fea28e1112664",
+    "r03/tests/test_service.py": "1ae8b88942c03b850437aab80785e18f85a804a63ccf7e063a657c840e4b16b5",
+    "r04/requirements.md": "14705efea0c5155ee2e5101df07497efea8d205c2a14ea31455f91226d777ac0",
+    "r04/service.py": "b9d3fab648f8696fd7e4d98c35f80d8a7b0c041162de9e94fe1e46ee1d6ccc5b",
+    "r04/specification.md": "64df84090b4c5966a4042dbb5e48308f19fa71bead6fc5bf1d4fea28e1112664",
+    "r04/tests/test_service.py": "758d87929674d0b4be3b9baa96af6e44e9c663403d05c8b7739a33fdc0746061",
+    "r05/requirements.md": "926207719912ec7274cb156f1cd241a1577703aebcc92c194f5d96a9bc4d5b01",
+    "r05/service.py": "6b824e4e41b469c4b7d8bd890b59b1ef3987bcc9f69b11ec1ada4ba394962581",
+    "r05/specification.md": "b64693f533d98ab7e9df2717ed2601d4be46067d4e7fc94f04be440a0a7638bd",
+    "r05/tests/test_service.py": "13ee61e780127a3e2318aeae7c7a0449e09cfa670fc46c25d3ba2915855510fa",
+    "r06/requirements.md": "ce8d4eb0da307030c9ecc5e3ebda2f3ff9e21b0246e9cf110386b9a9c029caed",
+    "r06/service.py": "77198dc06fd783083ced883630cb156d5e8496e5327dd9f6b4dafaeb3635a4fc",
+    "r06/specification.md": "3f4e5180fc5c272ae1665d49d7619768c239937c8869503883c65c65c921314b",
+    "r06/tests/test_service.py": "e98c67fc0e21379d7fdb01faaa705716b9ca8d5f1b72793c7712f8599612590d",
+    "r07/requirements.md": "85524ef85bdf7d9a5792c33eb3461888e4b83ef46ca5824d74fddfb6370bf39f",
+    "r07/service.py": "af6573a3eb848e8497f145dfce25c1c6fcbb1a8171fc668f6544010ac5c5b391",
+    "r07/specification.md": "9b65b02c4dc41775c49cc1de5f9e4f0e897dce13bbb593b164cd25068c6f1142",
+    "r07/tests/test_service.py": "a4d0e2ca7471e54a1736fcd6e2de9101842d5b40527f15492669f9fa2c995c9b",
+    "r08/requirements.md": "c9773c0766228ee86f0f6e7aaa9db75a6b55ac2c6c96ae6cfb5c983f0f2859fd",
+    "r08/service.py": "c5f6cb69eb996909811a91c984264513622ef27127db6984065bfdacc2f22427",
+    "r08/specification.md": "0584a4a1a2f86e3b3c566fc6038b10f14b737a89789b2ec415bf97127cd230d4",
+    "r08/tests/test_service.py": "c90c8b4489be84705bfc68f6297c7248d7b9429b0bd6a496c5928aa7ce5065d5",
+    "r09/requirements.md": "85524ef85bdf7d9a5792c33eb3461888e4b83ef46ca5824d74fddfb6370bf39f",
+    "r09/service.py": "5b20021671d97f813072f7971082f2d1b30db94ad6b21b8ed9ece2e690790b0b",
+    "r09/specification.md": "67d11f86006a65143e0dc093964eeba4bce8ab27f74605ac0ad2531b11a51b01",
+    "r09/tests/test_service.py": "1144837c74dacbdc840fb6750ecbb6c81338fe857dcede8f5bcb6b8340a5275a",
+    "r10/requirements.md": "16bb7b36e9030fdd9d447e31d351af431e022621a4e87f8a8bf6ff6c82c022c6",
+    "r10/service.py": "959eb261c1ea9d84470213e412ca96f691d088e6c84bb37830bd72acc3458ca5",
+    "r10/specification.md": "61e898e93708a2bcd74e5e7956b20a08691c60eda426017ec3c3d66ec81751e1",
+    "r10/tests/test_service.py": "019d84c790708976512784bb3823ac2937e9fba9e0338376d6926a10b84fa58c",
+    "r11/requirements.md": "e8bba0e7f7d71e95e68494c6b597172f428b65585bf076e02ad3657c113b4de4",
+    "r11/service.py": "b718b70176d6aba49b5002ee94ffcd0fec28d2108144d311ff556ef9c8a5cc50",
+    "r11/specification.md": "5d53380dbc4221a164e45b0daac3302f00ebe00c9a3ddfceeccbd41addc0ee63",
+    "r11/tests/test_service.py": "6f86b050cdab64e110e3b84602f2f132083579832ba21c0ba0396cb8d8d52367"
+  },
+  "annotation_sha256": "376201f9f4685366aeaa64ee48315658be2ee4b7e60bff60ebc61e82a28f32d8",
+  "prediction_sha256": "a4b909eeca720b2aad3eaee2f450c50f411176e4fcfdeed94f469f6a3f2e5773",
+  "freeze_sha256": "f7886be5eefb51d3714fe7e48cbfda574e943f179a7d61147bd5e86b30a4d6e4",
+  "budget": {
+    "max_files": 30,
+    "max_file_bytes": 40000,
+    "max_total_bytes": 160000,
+    "temperature": 0.0,
+    "max_output_tokens": 6000,
+    "semantic_calls_per_case": 0,
+    "semantic_pairing": "one validated response, direct semantic promotions vs merged-graph joins",
+    "timeout_seconds": 90,
+    "retries": 0
+  },
+  "variants": {
+    "static_full": {
+      "status": "completed",
+      "reason": null,
+      "errors": [],
+      "metrics": {
+        "micro": {
+          "assumptions": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.8571428571428571,
+            "recall": 0.8571428571428571,
+            "f1": 0.8571428571428571,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                "specification.md:2:2"
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                "specification.md:2:2"
+              ]
+            ]
+          },
+          "relationships": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9545454545454546,
+            "f1": 0.9767441860465116,
+            "duplicate_predictions": 0,
+            "false_positives": [],
+            "false_negatives": [
+              [
+                "r08",
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            ]
+          },
+          "promotions": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ]
+          }
+        },
+        "per_scenario": [
+          {
+            "id": "r01",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r02",
+            "assumptions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                "specification.md:2:2"
+              ],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r03",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r04",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r05",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r06",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r07",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r08",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                "specification.md:2:2"
+              ]
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            }
+          },
+          {
+            "id": "r09",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r10",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r11",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          }
+        ]
+      }
+    },
+    "citation_only": {
+      "status": "completed",
+      "reason": null,
+      "errors": [],
+      "metrics": {
+        "micro": {
+          "assumptions": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.8571428571428571,
+            "recall": 0.8571428571428571,
+            "f1": 0.8571428571428571,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                "specification.md:2:2"
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                "specification.md:2:2"
+              ]
+            ]
+          },
+          "relationships": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9545454545454546,
+            "f1": 0.9767441860465116,
+            "duplicate_predictions": 0,
+            "false_positives": [],
+            "false_negatives": [
+              [
+                "r08",
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            ]
+          },
+          "promotions": {
+            "tp": 4,
+            "fp": 2,
+            "fn": 1,
+            "precision": 0.6666666666666666,
+            "recall": 0.8,
+            "f1": 0.7272727272727273,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              [
+                "r10",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ]
+          }
+        },
+        "per_scenario": [
+          {
+            "id": "r01",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r02",
+            "assumptions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                "specification.md:2:2"
+              ],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r03",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r04",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r05",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r06",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r07",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r08",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                "specification.md:2:2"
+              ]
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            }
+          },
+          {
+            "id": "r09",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r10",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r11",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          }
+        ]
+      }
+    },
+    "without_value_guard": {
+      "status": "completed",
+      "reason": null,
+      "errors": [],
+      "metrics": {
+        "micro": {
+          "assumptions": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.8571428571428571,
+            "recall": 0.8571428571428571,
+            "f1": 0.8571428571428571,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                "specification.md:2:2"
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                "specification.md:2:2"
+              ]
+            ]
+          },
+          "relationships": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9545454545454546,
+            "f1": 0.9767441860465116,
+            "duplicate_predictions": 0,
+            "false_positives": [],
+            "false_negatives": [
+              [
+                "r08",
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            ]
+          },
+          "promotions": {
+            "tp": 4,
+            "fp": 3,
+            "fn": 1,
+            "precision": 0.5714285714285714,
+            "recall": 0.8,
+            "f1": 0.6666666666666666,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              [
+                "r07",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              [
+                "r10",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ]
+          }
+        },
+        "per_scenario": [
+          {
+            "id": "r01",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r02",
+            "assumptions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                "specification.md:2:2"
+              ],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r03",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r04",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r05",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r06",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r07",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r08",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                "specification.md:2:2"
+              ]
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            }
+          },
+          {
+            "id": "r09",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r10",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r11",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          }
+        ]
+      }
+    },
+    "without_prose_links": {
+      "status": "completed",
+      "reason": null,
+      "errors": [],
+      "metrics": {
+        "micro": {
+          "assumptions": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.8571428571428571,
+            "recall": 0.8571428571428571,
+            "f1": 0.8571428571428571,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                "specification.md:2:2"
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                "specification.md:2:2"
+              ]
+            ]
+          },
+          "relationships": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 3,
+            "precision": 1.0,
+            "recall": 0.8636363636363636,
+            "f1": 0.926829268292683,
+            "duplicate_predictions": 0,
+            "false_positives": [],
+            "false_negatives": [
+              [
+                "r07",
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ],
+              [
+                "r08",
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ],
+              [
+                "r11",
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            ]
+          },
+          "promotions": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.75,
+            "recall": 0.6,
+            "f1": 0.6666666666666666,
+            "duplicate_predictions": 0,
+            "false_positives": [
+              [
+                "r02",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ],
+            "false_negatives": [
+              [
+                "r08",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              [
+                "r11",
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            ]
+          }
+        },
+        "per_scenario": [
+          {
+            "id": "r01",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r02",
+            "assumptions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                "specification.md:2:2"
+              ],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r03",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r04",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r05",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r06",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r07",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r08",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                "specification.md:2:2"
+              ]
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            }
+          },
+          {
+            "id": "r09",
+            "assumptions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r10",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            }
+          },
+          {
+            "id": "r11",
+            "assumptions": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "relationships": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "IMPLEMENTS",
+                  "service.py:2:3",
+                  "specification.md:2:2"
+                ]
+              ]
+            },
+            "promotions": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "duplicate_predictions": 0,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "specification.md:2:2",
+                  "tests/test_service.py:5:5"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "llm_only": {
+      "status": "skipped",
+      "reason": "LLM not requested or credentials unavailable; no substitute predictions.",
+      "errors": [],
+      "metrics": null
+    },
+    "hybrid": {
+      "status": "skipped",
+      "reason": "LLM not requested or credentials unavailable; no substitute predictions.",
+      "errors": [],
+      "metrics": null
+    }
+  },
+  "promotion_f1_paired_intervals": {
+    "citation_only": {
+      "delta_f1_treatment_minus_reference": -0.07272727272727275,
+      "percentile_95_interval": [
+        -0.2571428571428571,
+        0.0
+      ],
+      "resamples": 2000,
+      "defined_resamples": 2000,
+      "seed": 0,
+      "scope": "Paired scenario bootstrap on this synthetic set; not independent validation, a significance test or a causal generalization claim."
+    },
+    "without_value_guard": {
+      "delta_f1_treatment_minus_reference": -0.13333333333333341,
+      "percentile_95_interval": [
+        -0.3555555555555556,
+        0.0
+      ],
+      "resamples": 2000,
+      "defined_resamples": 2000,
+      "seed": 0,
+      "scope": "Paired scenario bootstrap on this synthetic set; not independent validation, a significance test or a causal generalization claim."
+    },
+    "without_prose_links": {
+      "delta_f1_treatment_minus_reference": -0.13333333333333341,
+      "percentile_95_interval": [
+        -0.5,
+        0.0
+      ],
+      "resamples": 2000,
+      "defined_resamples": 2000,
+      "seed": 0,
+      "scope": "Paired scenario bootstrap on this synthetic set; not independent validation, a significance test or a causal generalization claim."
+    }
+  },
+  "counterfactual_observations": [
+    {
+      "id": "df05f157-c578-4f59-9056-33b8ffc462f1",
+      "experiment": "shipping-basis",
+      "created_at": "2026-11-20T16:03:13.608250+00:00",
+      "evidence_kind": "observed_controlled_execution",
+      "source_sha256": {
+        "backend/trustlens/counterfactual.py": "f26a9994cafec05caef85d293dc54e8062dfd428c47d7d113d471e0c24651d5a"
+      },
+      "input_sha256": "3d3bbba5314868225ed39eb2a64a2b72405dd6dbf39bee40f1599ab4d303c994",
+      "variant_sources": {
+        "before_discount": {
+          "path": "backend/trustlens/counterfactual.py",
+          "start_line": 20,
+          "end_line": 21,
+          "quote": "def before_discount(subtotal: Decimal, discount: Decimal) -> bool:\n    return subtotal > Decimal(\"100\")"
+        },
+        "after_discount": {
+          "path": "backend/trustlens/counterfactual.py",
+          "start_line": 24,
+          "end_line": 25,
+          "quote": "def after_discount(subtotal: Decimal, discount: Decimal) -> bool:\n    return subtotal - discount > Decimal(\"100\")"
+        }
+      },
+      "observations": [
+        {
+          "case": "below",
+          "inputs": {
+            "subtotal": "99",
+            "discount": "0"
+          },
+          "outcomes": {
+            "before_discount": false,
+            "after_discount": false
+          },
+          "differs": false
+        },
+        {
+          "case": "boundary",
+          "inputs": {
+            "subtotal": "100",
+            "discount": "0"
+          },
+          "outcomes": {
+            "before_discount": false,
+            "after_discount": false
+          },
+          "differs": false
+        },
+        {
+          "case": "above",
+          "inputs": {
+            "subtotal": "101",
+            "discount": "0"
+          },
+          "outcomes": {
+            "before_discount": true,
+            "after_discount": true
+          },
+          "differs": false
+        },
+        {
+          "case": "discount_crosses",
+          "inputs": {
+            "subtotal": "120",
+            "discount": "30"
+          },
+          "outcomes": {
+            "before_discount": true,
+            "after_discount": false
+          },
+          "differs": true
+        },
+        {
+          "case": "discount_reaches_boundary",
+          "inputs": {
+            "subtotal": "120",
+            "discount": "20"
+          },
+          "outcomes": {
+            "before_discount": true,
+            "after_discount": false
+          },
+          "differs": true
+        },
+        {
+          "case": "still_above",
+          "inputs": {
+            "subtotal": "150",
+            "discount": "20"
+          },
+          "outcomes": {
+            "before_discount": true,
+            "after_discount": true
+          },
+          "differs": false
+        }
+      ],
+      "differing_cases": 2,
+      "scope": "Fixed first-party variants only; does not execute or verify repository code, establish intended policy, or authorize a finding."
+    },
+    {
+      "id": "6f4cb97a-32e3-4fe8-9a02-98adf2c4d8f9",
+      "experiment": "cancellation-window",
+      "created_at": "2026-11-20T16:03:13.609249+00:00",
+      "evidence_kind": "observed_controlled_execution",
+      "source_sha256": {
+        "backend/trustlens/controlled_experiments.py": "7a814169cd84e711f1e371e8dc01b3947e2213e137cdff7664314b3147431fac"
+      },
+      "input_sha256": "31ea58b000105694e8ee67d8d109489cb27a8f782afa42fdf980bdea78214a81",
+      "variant_sources": {
+        "cancel_until_start": {
+          "path": "backend/trustlens/controlled_experiments.py",
+          "start_line": 20,
+          "end_line": 21,
+          "quote": "def cancel_until_start(hours_before: Decimal) -> bool:\n    return hours_before >= 0"
+        },
+        "cancel_until_day_before": {
+          "path": "backend/trustlens/controlled_experiments.py",
+          "start_line": 24,
+          "end_line": 25,
+          "quote": "def cancel_until_day_before(hours_before: Decimal) -> bool:\n    return hours_before >= 24"
+        }
+      },
+      "observations": [
+        {
+          "case": "hours_-1",
+          "inputs": {
+            "hours_before": "-1"
+          },
+          "outcomes": {
+            "cancel_until_start": false,
+            "cancel_until_day_before": false
+          },
+          "differs": false
+        },
+        {
+          "case": "hours_0",
+          "inputs": {
+            "hours_before": "0"
+          },
+          "outcomes": {
+            "cancel_until_start": true,
+            "cancel_until_day_before": false
+          },
+          "differs": true
+        },
+        {
+          "case": "hours_1",
+          "inputs": {
+            "hours_before": "1"
+          },
+          "outcomes": {
+            "cancel_until_start": true,
+            "cancel_until_day_before": false
+          },
+          "differs": true
+        },
+        {
+          "case": "hours_23",
+          "inputs": {
+            "hours_before": "23"
+          },
+          "outcomes": {
+            "cancel_until_start": true,
+            "cancel_until_day_before": false
+          },
+          "differs": true
+        },
+        {
+          "case": "hours_24",
+          "inputs": {
+            "hours_before": "24"
+          },
+          "outcomes": {
+            "cancel_until_start": true,
+            "cancel_until_day_before": true
+          },
+          "differs": false
+        },
+        {
+          "case": "hours_48",
+          "inputs": {
+            "hours_before": "48"
+          },
+          "outcomes": {
+            "cancel_until_start": true,
+            "cancel_until_day_before": true
+          },
+          "differs": false
+        }
+      ],
+      "differing_cases": 3,
+      "scope": "Fixed first-party variants only; does not execute or verify repository code, establish intended policy, or authorize a finding."
+    },
+    {
+      "id": "35ae7e7f-a941-4c04-9447-9b0f92d604fd",
+      "experiment": "retention-window",
+      "created_at": "2026-11-20T16:03:13.609249+00:00",
+      "evidence_kind": "observed_controlled_execution",
+      "source_sha256": {
+        "backend/trustlens/controlled_experiments.py": "7a814169cd84e711f1e371e8dc01b3947e2213e137cdff7664314b3147431fac"
+      },
+      "input_sha256": "04f771a2bd2092118d01e04105d332dca11eb4b748e072cfebe75a8fe720c910",
+      "variant_sources": {
+        "retain_thirty_days": {
+          "path": "backend/trustlens/controlled_experiments.py",
+          "start_line": 28,
+          "end_line": 29,
+          "quote": "def retain_thirty_days(age_days: Decimal) -> bool:\n    return age_days <= 30"
+        },
+        "retain_indefinitely": {
+          "path": "backend/trustlens/controlled_experiments.py",
+          "start_line": 32,
+          "end_line": 33,
+          "quote": "def retain_indefinitely(age_days: Decimal) -> bool:\n    return True"
+        }
+      },
+      "observations": [
+        {
+          "case": "days_0",
+          "inputs": {
+            "age_days": "0"
+          },
+          "outcomes": {
+            "retain_thirty_days": true,
+            "retain_indefinitely": true
+          },
+          "differs": false
+        },
+        {
+          "case": "days_29",
+          "inputs": {
+            "age_days": "29"
+          },
+          "outcomes": {
+            "retain_thirty_days": true,
+            "retain_indefinitely": true
+          },
+          "differs": false
+        },
+        {
+          "case": "days_30",
+          "inputs": {
+            "age_days": "30"
+          },
+          "outcomes": {
+            "retain_thirty_days": true,
+            "retain_indefinitely": true
+          },
+          "differs": false
+        },
+        {
+          "case": "days_31",
+          "inputs": {
+            "age_days": "31"
+          },
+          "outcomes": {
+            "retain_thirty_days": false,
+            "retain_indefinitely": true
+          },
+          "differs": true
+        },
+        {
+          "case": "days_365",
+          "inputs": {
+            "age_days": "365"
+          },
+          "outcomes": {
+            "retain_thirty_days": false,
+            "retain_indefinitely": true
+          },
+          "differs": true
+        }
+      ],
+      "differing_cases": 2,
+      "scope": "Fixed first-party variants only; does not execute or verify repository code, establish intended policy, or authorize a finding."
+    }
+  ],
+  "counterfactual_scope": "Not detector inputs or predictions. Human decision correctness/time/workload and causal utility unmeasured; no participant data.",
+  "limitations": [
+    "Single AI author, synthetic/templated labels; no independent effectiveness claim.",
+    "Static ablations hold candidates/context fixed; citation-only context already used relationship discovery, so this is a promotion-join ablation, not a completely graph-free detector.",
+    "No-value-guard is a deliberately weakened research graph, never persisted to application graphs.",
+    "Bootstrap intervals describe this small set only; no significance/generalization claim.",
+    "Counterfactual evidence does not automatically change detection or authorization."
+  ]
+}
