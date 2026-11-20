@@ -68,3 +68,43 @@ Actual LLM-only/hybrid attempts are `skipped`, metrics null, in
 claimed. Semantic regression uses explicitly mocked HTTP, not research evidence.
 Verification: **116 backend tests**, **15 frontend tests**, production TypeScript/
 Vite build passed. The frontend change only extends API types; no UI redesign.
+
+## Priority 3 — observed counterfactuals connected to provenance
+
+`python -m trustlens.controlled_experiments --experiment <name> --output <path>`
+runs only fixed first-party functions and compiled-in inputs. The original shipping
+CLI is preserved. Registry entries accept no repository, source, expression or
+dynamic import. Decimal inputs are fixed, CPU work is tiny and bounded.
+
+| Experiment | Observed differing cases / inputs | Interpretations |
+| --- | --- | --- |
+| shipping-basis | 2 / 6 | Eligibility before vs after discounts |
+| cancellation-window | 3 / 6 | Until start vs minimum 24 hours before start |
+| retention-window | 2 / 5 | Keep through 30 days vs indefinitely |
+
+Actual artifacts: `shipping-observed-v2.json`, `cancellation-observed-v1.json`,
+`retention-observed-v1.json` in benchmark results. Reports retain inputs, outcomes,
+source hashes and exact first-party variant line quotes. These are observations
+of alternative trusted fixtures, **not repository-code execution or LLM results**.
+
+POST `/api/analyses/{analysis_id}/findings/{finding_id}/verifications` accepts only
+`experiment` (one registry name) and nonempty `mapping_note`. The server runs the
+fixed experiment; it never accepts uploaded observed outcomes. GET on the same path
+returns independent records. Example body:
+
+```json
+{"experiment":"shipping-basis","mapping_note":"Compare the before/after-discount interpretations cited in this synthetic finding; not a claim about repository execution."}
+```
+
+Additive SQLite schema 2 stores append-only verification records independently of
+immutable analysis JSON and human decision events. Observation and graph write are
+atomic. Builder 5 adds VerificationResult nodes, with exact stored attachment data,
+and curated SUPPORTS mapping edges that remain hypotheses. It does not mark a
+semantic relationship observed, change detection scores, or authorize a finding.
+Records survive restart, lazy graph rebuilding and subsequent human decisions.
+Invalid provenance or unsupported execution requests are rejected.
+
+Verification: **121 backend tests passed**. Tests cover fixed boundaries, unknown
+registry entries, extra code fields, whitespace mapping, persistence/reopen,
+approval independence, original payload retention, FK/integrity and rollback.
+The workspace user's database was not modified; tests use temporary databases.

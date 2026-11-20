@@ -1,0 +1,100 @@
+{
+  "id": "4fc51fd0-ef5f-4787-ad9b-3989bb93f3ea",
+  "experiment": "shipping-basis",
+  "created_at": "2026-11-20T15:55:14.597140+00:00",
+  "evidence_kind": "observed_controlled_execution",
+  "source_sha256": {
+    "backend/trustlens/counterfactual.py": "f26a9994cafec05caef85d293dc54e8062dfd428c47d7d113d471e0c24651d5a"
+  },
+  "input_sha256": "3d3bbba5314868225ed39eb2a64a2b72405dd6dbf39bee40f1599ab4d303c994",
+  "variant_sources": {
+    "before_discount": {
+      "path": "backend/trustlens/counterfactual.py",
+      "start_line": 20,
+      "end_line": 21,
+      "quote": "def before_discount(subtotal: Decimal, discount: Decimal) -> bool:\n    return subtotal > Decimal(\"100\")"
+    },
+    "after_discount": {
+      "path": "backend/trustlens/counterfactual.py",
+      "start_line": 24,
+      "end_line": 25,
+      "quote": "def after_discount(subtotal: Decimal, discount: Decimal) -> bool:\n    return subtotal - discount > Decimal(\"100\")"
+    }
+  },
+  "observations": [
+    {
+      "case": "below",
+      "inputs": {
+        "subtotal": "99",
+        "discount": "0"
+      },
+      "outcomes": {
+        "before_discount": false,
+        "after_discount": false
+      },
+      "differs": false
+    },
+    {
+      "case": "boundary",
+      "inputs": {
+        "subtotal": "100",
+        "discount": "0"
+      },
+      "outcomes": {
+        "before_discount": false,
+        "after_discount": false
+      },
+      "differs": false
+    },
+    {
+      "case": "above",
+      "inputs": {
+        "subtotal": "101",
+        "discount": "0"
+      },
+      "outcomes": {
+        "before_discount": true,
+        "after_discount": true
+      },
+      "differs": false
+    },
+    {
+      "case": "discount_crosses",
+      "inputs": {
+        "subtotal": "120",
+        "discount": "30"
+      },
+      "outcomes": {
+        "before_discount": true,
+        "after_discount": false
+      },
+      "differs": true
+    },
+    {
+      "case": "discount_reaches_boundary",
+      "inputs": {
+        "subtotal": "120",
+        "discount": "20"
+      },
+      "outcomes": {
+        "before_discount": true,
+        "after_discount": false
+      },
+      "differs": true
+    },
+    {
+      "case": "still_above",
+      "inputs": {
+        "subtotal": "150",
+        "discount": "20"
+      },
+      "outcomes": {
+        "before_discount": true,
+        "after_discount": true
+      },
+      "differs": false
+    }
+  ],
+  "differing_cases": 2,
+  "scope": "Fixed first-party variants only; does not execute or verify repository code, establish intended policy, or authorize a finding."
+}

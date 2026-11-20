@@ -16,6 +16,7 @@ from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
 from .graph_algorithms import propagation_report, traverse
 from .pipeline import automatic_analysis
 from .benchmark_inputs import list_benchmarks, load_benchmark
+from .controlled_experiments import VerificationRequest, VerificationAttachment
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -112,6 +113,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/analyses/{analysis_id}/findings/{finding_id}/decisions", response_model=Analysis, status_code=201)
     def decide(analysis_id: str, finding_id: str, request: DecisionRequest):
         result = app.state.store.decide(analysis_id, finding_id, request)
+        if result is None:
+            raise HTTPException(404, "Analysis or finding not found")
+        return result
+
+    @app.get("/api/analyses/{analysis_id}/findings/{finding_id}/verifications", response_model=list[VerificationAttachment])
+    def observations(analysis_id: str, finding_id: str):
+        analysis = app.state.store.get(analysis_id)
+        if analysis is None or not any(f.id == finding_id for f in analysis.findings):
+            raise HTTPException(404, "Analysis or finding not found")
+        return app.state.store.verifications(analysis_id, finding_id)
+
+    @app.post("/api/analyses/{analysis_id}/findings/{finding_id}/verifications", response_model=VerificationAttachment, status_code=201)
+    def verify(analysis_id: str, finding_id: str, request: VerificationRequest):
+        if not request.mapping_note.strip():
+            raise HTTPException(422, "Explain the fixture correspondence")
+        result = app.state.store.run_verification(analysis_id, finding_id, request)
         if result is None:
             raise HTTPException(404, "Analysis or finding not found")
         return result

@@ -5,8 +5,9 @@ from .ast_analysis import extract_python
 from .graph_models import GraphEdge, GraphNode, KnowledgeGraph, SourceRef
 from .graph_validation import validate_graph
 from .models import Analysis, Evidence
+from .controlled_experiments import VerificationAttachment
 
-BUILDER_VERSION = 4
+BUILDER_VERSION = 5
 # Explicit research fixture annotations, not inferred runtime dependencies. Each
 # association is emitted only if all four exact source anchors exist in evidence.
 DEMO_CHAINS = {
@@ -25,7 +26,7 @@ DEMO_CHAINS = {
 }
 
 
-def build_graph(analysis: Analysis) -> KnowledgeGraph:
+def build_graph(analysis: Analysis, verifications: list[VerificationAttachment] | None = None) -> KnowledgeGraph:
     snapshot = analysis.snapshot
     nodes: dict[str, GraphNode] = {}
     edges: dict[str, GraphEdge] = {}
@@ -172,5 +173,13 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
             for key, edge in list(edges.items()):
                 if edge.source == assumption.id and edge.rule == "candidate_supporting_citation_v1" and edge.target in reachable:
                     del edges[key]
-    return validate_graph(KnowledgeGraph(analysis_id=analysis.id, revision=snapshot.revision, nodes=list(nodes.values()), edges=list(edges.values()), warnings=warnings), analysis)
+    for record in verifications or []:
+        assumption = next((n for n in nodes.values() if n.kind == "Assumption" and n.finding_id == record.finding_id), None)
+        if assumption is None or record.analysis_id != analysis.id or record.revision != snapshot.revision:
+            raise ValueError("Verification attachment does not match analysis/finding/revision")
+        observed = add_node("VerificationResult", record.result.id, record.result.experiment + ": controlled observations", finding_id=record.finding_id, attributes={"attachment": record.model_dump(mode="json"), "evidence_kind": "observed_controlled_execution", "mapping_provenance": "curated_fixture_correspondence"})
+        finding = next(f for f in analysis.findings if f.id == record.finding_id)
+        anchors = [cite(e.path, e.start_line, e.end_line, e.quote) for e in finding.evidence]
+        link("SUPPORTS", observed, assumption, anchors, "controlled_fixture_correspondence_v1", "Observed differences in fixed first-party variants support investigating this explicitly mapped choice. The mapping is curated; neither repository behavior nor authorization is verified.", "curated")
+    return validate_graph(KnowledgeGraph(analysis_id=analysis.id, revision=snapshot.revision, nodes=list(nodes.values()), edges=list(edges.values()), warnings=warnings), analysis, verifications)
 

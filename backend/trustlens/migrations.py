@@ -34,11 +34,14 @@ def migrate(db: sqlite3.Connection):
     db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, description TEXT NOT NULL)")
     db.execute("BEGIN IMMEDIATE")
     version = db.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()[0]
-    if version > 1:
+    if version > 2:
         raise ValueError("Database schema is newer than this application; refusing to modify it")
     if version == 0:
         for statement in GRAPH_SCHEMA.split(";"):
             if statement.strip():
                 db.execute(statement)
         db.execute("INSERT INTO schema_migrations VALUES (1, 'Add typed provenance graph tables')")
+    if version < 2:
+        db.execute("CREATE TABLE verification_results (result_id TEXT PRIMARY KEY, analysis_id TEXT NOT NULL REFERENCES analyses(id), finding_id TEXT NOT NULL, payload TEXT NOT NULL)")
+        db.execute("INSERT INTO schema_migrations VALUES (2, 'Add independent controlled verification observations')")
 

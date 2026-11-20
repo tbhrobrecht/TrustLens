@@ -203,7 +203,7 @@ def test_legacy_migration_is_additive_idempotent_and_backfills_lazily(tmp_path, 
     with sqlite3.connect(database) as db:
         original = db.execute("SELECT payload FROM analyses").fetchone()[0]
         assert db.execute("SELECT COUNT(*) FROM graph_snapshots").fetchone()[0] == 0
-        assert db.execute("SELECT version FROM schema_migrations").fetchall() == [(1,)]
+        assert db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,)]
     graph = store.get_graph(analysis.id)
     assert any(e.kind == "AUTHORIZED_BY" for e in graph.edges)
     assert propagation_report(graph, analysis.findings[0].id).promotions == []
@@ -256,7 +256,7 @@ def test_newer_database_schema_is_not_modified(tmp_path):
     database = str(tmp_path / "future.sqlite3")
     store = Store(database)
     with store.connect() as db:
-        db.execute("INSERT INTO schema_migrations VALUES (2, 'Future schema')")
+        db.execute("INSERT INTO schema_migrations VALUES (3, 'Future schema')")
     with pytest.raises(ValueError, match="newer"):
         Store(database)
 

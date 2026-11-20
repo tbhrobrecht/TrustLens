@@ -1,5 +1,12 @@
 # Provenance graph contracts and algorithms · iteration 02
 
+> Current research continuation: [MILESTONE_05.md](MILESTONE_05.md). Builder 5
+> includes target-specific TESTS value expectations and persisted controlled
+> VerificationResult nodes. SQLite schema 2 adds independent observation records.
+> Curated fixture-to-finding correspondence remains a hypothesis and confers no
+> authorization or claim of executing the repository. Older notes below are
+> historical designs.
+
 > Milestone 04 advances graph builder version to 3. Assertions gain an observed
 > `value_expectation` syntax attribute, and automatic promotion excludes type,
 > existence and reflexive checks. A new deterministic `prose_identifier_literal_v2`

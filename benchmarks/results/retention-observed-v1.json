@@ -1,0 +1,83 @@
+{
+  "id": "4ae0f568-3729-459c-96f0-e25c3e195047",
+  "experiment": "retention-window",
+  "created_at": "2026-11-20T15:55:15.641356+00:00",
+  "evidence_kind": "observed_controlled_execution",
+  "source_sha256": {
+    "backend/trustlens/controlled_experiments.py": "7a814169cd84e711f1e371e8dc01b3947e2213e137cdff7664314b3147431fac"
+  },
+  "input_sha256": "04f771a2bd2092118d01e04105d332dca11eb4b748e072cfebe75a8fe720c910",
+  "variant_sources": {
+    "retain_thirty_days": {
+      "path": "backend/trustlens/controlled_experiments.py",
+      "start_line": 28,
+      "end_line": 29,
+      "quote": "def retain_thirty_days(age_days: Decimal) -> bool:\n    return age_days <= 30"
+    },
+    "retain_indefinitely": {
+      "path": "backend/trustlens/controlled_experiments.py",
+      "start_line": 32,
+      "end_line": 33,
+      "quote": "def retain_indefinitely(age_days: Decimal) -> bool:\n    return True"
+    }
+  },
+  "observations": [
+    {
+      "case": "days_0",
+      "inputs": {
+        "age_days": "0"
+      },
+      "outcomes": {
+        "retain_thirty_days": true,
+        "retain_indefinitely": true
+      },
+      "differs": false
+    },
+    {
+      "case": "days_29",
+      "inputs": {
+        "age_days": "29"
+      },
+      "outcomes": {
+        "retain_thirty_days": true,
+        "retain_indefinitely": true
+      },
+      "differs": false
+    },
+    {
+      "case": "days_30",
+      "inputs": {
+        "age_days": "30"
+      },
+      "outcomes": {
+        "retain_thirty_days": true,
+        "retain_indefinitely": true
+      },
+      "differs": false
+    },
+    {
+      "case": "days_31",
+      "inputs": {
+        "age_days": "31"
+      },
+      "outcomes": {
+        "retain_thirty_days": false,
+        "retain_indefinitely": true
+      },
+      "differs": true
+    },
+    {
+      "case": "days_365",
+      "inputs": {
+        "age_days": "365"
+      },
+      "outcomes": {
+        "retain_thirty_days": false,
+        "retain_indefinitely": true
+      },
+      "differs": true
+    }
+  ],
+  "differing_cases": 2,
+  "scope": "Fixed first-party variants only; does not execute or verify repository code, establish intended policy, or authorize a finding."
+}

@@ -11,6 +11,7 @@ from .graph_models import GraphEdge, GraphNode, KnowledgeGraph
 from .graph_validation import validate_graph
 from .migrations import migrate
 from .persistence_time import utc_now
+from .controlled_experiments import VerificationAttachment, VerificationRequest, run_controlled
 
 
 class Store:
@@ -85,7 +86,7 @@ class Store:
                 return None
             db.execute("INSERT INTO decisions (id, analysis_id, finding_id, created_at, payload) VALUES (?, ?, ?, ?, ?)", (decision.id, analysis_id, finding_id, decision.created_at, decision.model_dump_json()))
             result = self._read_analysis(db, analysis_id)
-            self._write_graph(db, build_graph(result))
+            self._write_graph(db, build_graph(result, self._read_verifications(db, analysis_id)))
             return result
 
     @staticmethod
@@ -105,11 +106,33 @@ class Store:
             analysis = self._read_analysis(db, analysis_id)
             if analysis is None:
                 return None
+            observations = self._read_verifications(db, analysis_id)
             row = db.execute("SELECT * FROM graph_snapshots WHERE analysis_id = ?", (analysis_id,)).fetchone()
             if row is None or row["builder_version"] != BUILDER_VERSION:
-                graph = build_graph(analysis)
+                graph = build_graph(analysis, observations)
                 self._write_graph(db, graph)
                 return graph
             nodes = [GraphNode.model_validate_json(r[0]) for r in db.execute("SELECT payload FROM graph_nodes WHERE analysis_id = ? ORDER BY node_id", (analysis_id,))]
             edges = [GraphEdge.model_validate_json(r[0]) for r in db.execute("SELECT payload FROM graph_edges WHERE analysis_id = ? ORDER BY edge_id", (analysis_id,))]
-            return validate_graph(KnowledgeGraph(analysis_id=analysis_id, revision=row["revision"], nodes=nodes, edges=edges, warnings=json.loads(row["warnings"])), analysis)
+            return validate_graph(KnowledgeGraph(analysis_id=analysis_id, revision=row["revision"], nodes=nodes, edges=edges, warnings=json.loads(row["warnings"])), analysis, observations)
+
+    @staticmethod
+    def _read_verifications(db, analysis_id):
+        return [VerificationAttachment.model_validate_json(row[0]) for row in db.execute("SELECT payload FROM verification_results WHERE analysis_id=? ORDER BY rowid", (analysis_id,))]
+
+    def verifications(self, analysis_id: str, finding_id: str):
+        with self.connect() as db:
+            return [r for r in self._read_verifications(db, analysis_id) if r.finding_id == finding_id]
+
+    def run_verification(self, analysis_id: str, finding_id: str, request: VerificationRequest):
+        if not request.mapping_note.strip():
+            raise ValueError("A non-empty fixture correspondence explanation is required")
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            analysis = self._read_analysis(db, analysis_id)
+            if analysis is None or not any(f.id == finding_id for f in analysis.findings):
+                return None
+            record = VerificationAttachment(analysis_id=analysis_id, finding_id=finding_id, revision=analysis.snapshot.revision, mapping_note=request.mapping_note.strip(), result=run_controlled(request.experiment))
+            db.execute("INSERT INTO verification_results VALUES (?, ?, ?, ?)", (record.result.id, analysis_id, finding_id, record.model_dump_json()))
+            self._write_graph(db, build_graph(analysis, self._read_verifications(db, analysis_id)))
+            return record

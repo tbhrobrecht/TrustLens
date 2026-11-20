@@ -18,12 +18,13 @@ ALLOWED = {
 }
 
 
-def validate_graph(graph: KnowledgeGraph, analysis: Analysis) -> KnowledgeGraph:
+def validate_graph(graph: KnowledgeGraph, analysis: Analysis, verifications=None) -> KnowledgeGraph:
     if graph.analysis_id != analysis.id or graph.revision != analysis.snapshot.revision:
         raise ValueError("Graph must belong to the analysis revision")
     nodes = {n.id: n for n in graph.nodes}
     findings = {f.id: f for f in analysis.findings}
     files = {a.path: a.content.splitlines() for a in analysis.snapshot.artifacts}
+    observed = {r.result.id: r for r in verifications or []}
     if len(nodes) != len(graph.nodes) or len({e.id for e in graph.edges}) != len(graph.edges):
         raise ValueError("Duplicate graph identity")
     for node in graph.nodes:
@@ -43,6 +44,11 @@ def validate_graph(graph: KnowledgeGraph, analysis: Analysis) -> KnowledgeGraph:
             decision = next((d for f in analysis.findings if f.id == node.finding_id for d in f.decisions if d.id == node.attributes.get("decision_id")), None)
             if decision is None or any(node.attributes.get(key) != value for key, value in {"action": decision.action, "reviewer": decision.reviewer, "note": decision.note, "created_at": decision.created_at, "revision": graph.revision}.items()):
                 raise ValueError("Human decision must originate in persisted decision history")
+        if node.kind == "VerificationResult":
+            payload = node.attributes.get("attachment", {})
+            record = observed.get(payload.get("result", {}).get("id"))
+            if record is None or record.analysis_id != analysis.id or record.revision != graph.revision or record.finding_id != node.finding_id or payload != record.model_dump(mode="json") or node.source is not None:
+                raise ValueError("Observed verification must originate in independent stored experiment results")
     for edge in graph.edges:
         if edge.source not in nodes or edge.target not in nodes:
             raise ValueError("Graph edge has a dangling endpoint")
@@ -50,6 +56,8 @@ def validate_graph(graph: KnowledgeGraph, analysis: Analysis) -> KnowledgeGraph:
         source_kinds, target_kinds = ALLOWED[edge.kind]
         if left.kind not in source_kinds or right.kind not in target_kinds:
             raise ValueError(f"Invalid {edge.kind} endpoint types")
+        if left.kind == "VerificationResult" and (edge.kind != "SUPPORTS" or right.kind != "Assumption" or left.finding_id != right.finding_id or edge.provenance != "curated" or edge.verification != "hypothesis"):
+            raise ValueError("Controlled observations cannot verify repository semantics or authorize findings")
         if any(e not in nodes or nodes[e].kind != "Evidence" for e in edge.evidence_ids):
             raise ValueError("Every relationship must cite existing Evidence nodes")
         anchors = [nodes[e].source for e in edge.evidence_ids]
