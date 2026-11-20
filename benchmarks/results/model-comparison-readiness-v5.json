@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-11-20T16:23:18.735299+00:00",
+  "status": "awaiting_provider_configuration",
+  "key_present": false,
+  "default_model_present": false,
+  "real_model_metrics": null,
+  "scope": "Configuration inspection only; no provider request or model identity invented."
+}
