@@ -65,3 +65,60 @@ and model, zero provider calls, null real model metrics. No model ID was invente
 for a reported run. HTTP/model substitutes exist only in temporary unit tests.
 Verification: **133 backend tests passed**; targeted checks additionally passed
 after adding revision/usage validation. Real effectiveness remains unmeasured.
+
+## Participant workflow: implemented, no participants simulated
+
+`trustlens.participant_study` prepares a bounded, counterbalanced three-condition
+study: source/candidate evidence, graph, and graph plus controlled observations.
+Planned slots occur in groups of three (3–30), with at most 300 trials. Each slot
+sees each case once; every case has equal allocation across conditions. Task order
+is seeded. Common source/candidate content is identical across conditions. Only
+the corresponding condition receives graph/observation data. Fixture correspondence
+requires a coordinator-supplied source anchor and explanation, never a gold label.
+
+Preparation reads no annotations. Readable Markdown provides numbered source,
+relationship tables and actual fixed-variant outcome tables; matching JSON is
+retained for audit. Both formats are integrity-checked. Only assigned participant
+folders may be shared; the coordinator plan, labels and reports stay private.
+Software cannot authenticate people or enforce actual blinding. Facilitation and
+consent/data-handling agreement with tutor/sponsor are still required.
+
+The local collection database is separate from application reviews. Explicit
+consent precedes tasks; starts preserve their original time, assigned order is
+enforced, submitted responses cannot be overwritten, and withdrawals stop further
+collection. Raw withdrawn records remain auditable but are excluded from analysis.
+Timing is wall-clock, not measured attention. The fixed protocol excludes responses
+over 3600 seconds from timing summaries only; their decisions remain retained.
+Workload uses 1–7 and confidence 0–1; blank rationales/invalid values are rejected.
+
+Research assessments are `request_clarification`, `no_clarification` or
+`insufficient_context`; none authorizes an application finding. Missing responses
+are never scored as incorrect. Correctness requires completed independent labels:
+an independently labeled choice implies clarification; an independently labeled
+negative implies no clarification. Abstention is reported and counts incorrect in
+that binary assessment. Descriptive participant-paired differences are reported
+only when actual responses and independent labels exist; no causal claim is made.
+
+An actual preparation run created **6 planned slots, 30 tasks (10 per condition)**
+under `.local/participant-study-v2`. Actual consent count and response count are
+**zero**; all human accuracy/time/workload metrics remain null. Current readiness
+is `participant-study-readiness-v2.json`. The v1 readiness artifact archives the
+earlier empty prototype before readable-material hashes were added. No humans
+were recruited/contacted or represented by synthetic outcomes.
+
+```powershell
+.venv/Scripts/python.exe -m trustlens.participant_study prepare --input-root benchmarks/prospective_final --mappings benchmarks/participant-mappings-v1.json --slots 6 --seed 42 --output .local/new-study
+.venv/Scripts/python.exe -m trustlens.participant_study tasks --workspace .local/new-study --participant P001
+# The following are for a real facilitated participant session only:
+.venv/Scripts/python.exe -m trustlens.participant_study consent --workspace .local/new-study --participant P001 --confirm
+.venv/Scripts/python.exe -m trustlens.participant_study start --workspace .local/new-study --participant P001 --task TASK_ID
+.venv/Scripts/python.exe -m trustlens.participant_study submit --workspace .local/new-study --participant P001 --task TASK_ID --assessment request_clarification --rationale "PARTICIPANT_RATIONALE" --confidence 0.7 --workload 3
+.venv/Scripts/python.exe -m trustlens.participant_study analyze --workspace .local/new-study --input-root benchmarks/prospective_final --annotations .local/adjudicated-labels.json --output .local/human-study-results.json
+.venv/Scripts/python.exe -m trustlens.participant_study export --workspace .local/new-study --output .local/raw-study-audit.json
+```
+
+Verification: **137 backend tests passed**. Tests cover balanced allocation,
+condition isolation, identical common evidence, no label access, material tampering,
+consent/order enforcement, timing, immutable submission, withdrawal, missingness,
+and independent-label gating. Artificial test respondents exist only in temporary
+test databases, never in reported research data. No application DB was changed.

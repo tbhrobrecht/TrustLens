@@ -1,0 +1,52 @@
+{
+  "r01": {
+    "experiment": "cancellation-window",
+    "specification": {
+      "path": "specification.md",
+      "start_line": 2,
+      "end_line": 2,
+      "quote": "Function `can_cancel` allows reservation cancellation at least 24 hours before start when `hours_before >= 24`."
+    },
+    "mapping_note": "Research-coordinator curated correspondence to the policy dimension in this specification. Compare only the fixed first-party variant outcomes; this does not execute the repository, establish authorization, or supply a participant answer."
+  },
+  "r02": {
+    "experiment": "cancellation-window",
+    "specification": {
+      "path": "specification.md",
+      "start_line": 2,
+      "end_line": 2,
+      "quote": "Function `can_cancel` allows reservation cancellation at least 24 hours before start when `hours_before >= 24`."
+    },
+    "mapping_note": "Research-coordinator curated correspondence to the policy dimension in this specification. Compare only the fixed first-party variant outcomes; this does not execute the repository, establish authorization, or supply a participant answer."
+  },
+  "r03": {
+    "experiment": "retention-window",
+    "specification": {
+      "path": "specification.md",
+      "start_line": 2,
+      "end_line": 2,
+      "quote": "Function `retain_record` retains diagnostic records for 30 days when `age_days <= 30`."
+    },
+    "mapping_note": "Research-coordinator curated correspondence to the policy dimension in this specification. Compare only the fixed first-party variant outcomes; this does not execute the repository, establish authorization, or supply a participant answer."
+  },
+  "r04": {
+    "experiment": "retention-window",
+    "specification": {
+      "path": "specification.md",
+      "start_line": 2,
+      "end_line": 2,
+      "quote": "Function `retain_record` retains diagnostic records for 30 days when `age_days <= 30`."
+    },
+    "mapping_note": "Research-coordinator curated correspondence to the policy dimension in this specification. Compare only the fixed first-party variant outcomes; this does not execute the repository, establish authorization, or supply a participant answer."
+  },
+  "r05": {
+    "experiment": "shipping-basis",
+    "specification": {
+      "path": "specification.md",
+      "start_line": 2,
+      "end_line": 2,
+      "quote": "Function `free_shipping` qualifies orders for free shipping before discounts when `subtotal > 100`."
+    },
+    "mapping_note": "Research-coordinator curated correspondence to the policy dimension in this specification. Compare only the fixed first-party variant outcomes; this does not execute the repository, establish authorization, or supply a participant answer."
+  }
+}

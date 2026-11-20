@@ -1,0 +1,55 @@
+{
+  "status": "awaiting_participants",
+  "plan_sha256": "1d4c8def63ac4b907d496a8fca8cfd5e659f8a6856819a773e8c036810a8fd62",
+  "planned_slots": 6,
+  "consented_slots": 0,
+  "withdrawn_slots": 0,
+  "observed_active_responses": 0,
+  "unanswered_active_trials": 30,
+  "independent_review_attested": false,
+  "annotation_sha256": null,
+  "groups": {
+    "source": {
+      "assigned_trials": 10,
+      "observed_responses": 0,
+      "abstentions": 0,
+      "accuracy": null,
+      "mean_wall_seconds": null,
+      "timing_exclusions": 0,
+      "mean_workload": null
+    },
+    "graph": {
+      "assigned_trials": 10,
+      "observed_responses": 0,
+      "abstentions": 0,
+      "accuracy": null,
+      "mean_wall_seconds": null,
+      "timing_exclusions": 0,
+      "mean_workload": null
+    },
+    "graph_observations": {
+      "assigned_trials": 10,
+      "observed_responses": 0,
+      "abstentions": 0,
+      "accuracy": null,
+      "mean_wall_seconds": null,
+      "timing_exclusions": 0,
+      "mean_workload": null
+    }
+  },
+  "participant_paired_differences": [
+    {
+      "reference": "source",
+      "treatment": "graph",
+      "paired_participants": 0,
+      "mean_accuracy_difference": null
+    },
+    {
+      "reference": "source",
+      "treatment": "graph_observations",
+      "paired_participants": 0,
+      "mean_accuracy_difference": null
+    }
+  ],
+  "scope": "Research assessment only, never application approval. Missing responses are not incorrect answers. Abstentions count as incorrect only with independent labels. Timing is wall clock; prespecified >3600-second responses are excluded from timing summaries, retained for decisions. Withdrawn responses are retained in raw audit and excluded from summaries. No inferential/generalization claim."
+}
