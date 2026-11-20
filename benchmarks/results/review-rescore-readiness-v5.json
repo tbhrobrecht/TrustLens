@@ -1,0 +1,80 @@
+{
+  "prediction_sha256": "a4b909eeca720b2aad3eaee2f450c50f411176e4fcfdeed94f469f6a3f2e5773",
+  "input_sha256": {
+    "index.json": "43ffe00fbb1f3dc5702f3bc110b2af621e5cf7ac1fd5f920e4a4cb2c60a9e7af",
+    "r01/requirements.md": "0e8eef8a5ed8ff8f16bfe0fbbca9c5a755071a3c5a344b2cce8a1a9451de383b",
+    "r01/service.py": "349b2cbbbd4f1a7640366a1ab28273d5be15836f3b2f24a154da3f0927be5a1e",
+    "r01/specification.md": "4c66c904077de7b276dc1039bd399fefd309b317f279ec9f5a7bb8d83de1f0a0",
+    "r01/tests/test_service.py": "c15bbdddc3dda7ad0c07ca72443ff15a6a8d3e29a249dfd8a195af247a2cd559",
+    "r02/requirements.md": "94ddb9e78e96ffbc0cc2f734d8c14eb18807fdcb709037dc99f5bc6d346333ab",
+    "r02/service.py": "349b2cbbbd4f1a7640366a1ab28273d5be15836f3b2f24a154da3f0927be5a1e",
+    "r02/specification.md": "4c66c904077de7b276dc1039bd399fefd309b317f279ec9f5a7bb8d83de1f0a0",
+    "r02/tests/test_service.py": "ad2968f87be1fed2c6e8c0fffb62abb10cdb06ff19984a6860b72f8149f2f5e7",
+    "r03/requirements.md": "19817f5bd6b75d8e67dde12e084d33cc77477a1b8c1cb334c274157e94a88430",
+    "r03/service.py": "b9d3fab648f8696fd7e4d98c35f80d8a7b0c041162de9e94fe1e46ee1d6ccc5b",
+    "r03/specification.md": "64df84090b4c5966a4042dbb5e48308f19fa71bead6fc5bf1d4fea28e1112664",
+    "r03/tests/test_service.py": "1ae8b88942c03b850437aab80785e18f85a804a63ccf7e063a657c840e4b16b5",
+    "r04/requirements.md": "14705efea0c5155ee2e5101df07497efea8d205c2a14ea31455f91226d777ac0",
+    "r04/service.py": "b9d3fab648f8696fd7e4d98c35f80d8a7b0c041162de9e94fe1e46ee1d6ccc5b",
+    "r04/specification.md": "64df84090b4c5966a4042dbb5e48308f19fa71bead6fc5bf1d4fea28e1112664",
+    "r04/tests/test_service.py": "758d87929674d0b4be3b9baa96af6e44e9c663403d05c8b7739a33fdc0746061",
+    "r05/requirements.md": "926207719912ec7274cb156f1cd241a1577703aebcc92c194f5d96a9bc4d5b01",
+    "r05/service.py": "6b824e4e41b469c4b7d8bd890b59b1ef3987bcc9f69b11ec1ada4ba394962581",
+    "r05/specification.md": "b64693f533d98ab7e9df2717ed2601d4be46067d4e7fc94f04be440a0a7638bd",
+    "r05/tests/test_service.py": "13ee61e780127a3e2318aeae7c7a0449e09cfa670fc46c25d3ba2915855510fa",
+    "r06/requirements.md": "ce8d4eb0da307030c9ecc5e3ebda2f3ff9e21b0246e9cf110386b9a9c029caed",
+    "r06/service.py": "77198dc06fd783083ced883630cb156d5e8496e5327dd9f6b4dafaeb3635a4fc",
+    "r06/specification.md": "3f4e5180fc5c272ae1665d49d7619768c239937c8869503883c65c65c921314b",
+    "r06/tests/test_service.py": "e98c67fc0e21379d7fdb01faaa705716b9ca8d5f1b72793c7712f8599612590d",
+    "r07/requirements.md": "85524ef85bdf7d9a5792c33eb3461888e4b83ef46ca5824d74fddfb6370bf39f",
+    "r07/service.py": "af6573a3eb848e8497f145dfce25c1c6fcbb1a8171fc668f6544010ac5c5b391",
+    "r07/specification.md": "9b65b02c4dc41775c49cc1de5f9e4f0e897dce13bbb593b164cd25068c6f1142",
+    "r07/tests/test_service.py": "a4d0e2ca7471e54a1736fcd6e2de9101842d5b40527f15492669f9fa2c995c9b",
+    "r08/requirements.md": "c9773c0766228ee86f0f6e7aaa9db75a6b55ac2c6c96ae6cfb5c983f0f2859fd",
+    "r08/service.py": "c5f6cb69eb996909811a91c984264513622ef27127db6984065bfdacc2f22427",
+    "r08/specification.md": "0584a4a1a2f86e3b3c566fc6038b10f14b737a89789b2ec415bf97127cd230d4",
+    "r08/tests/test_service.py": "c90c8b4489be84705bfc68f6297c7248d7b9429b0bd6a496c5928aa7ce5065d5",
+    "r09/requirements.md": "85524ef85bdf7d9a5792c33eb3461888e4b83ef46ca5824d74fddfb6370bf39f",
+    "r09/service.py": "5b20021671d97f813072f7971082f2d1b30db94ad6b21b8ed9ece2e690790b0b",
+    "r09/specification.md": "67d11f86006a65143e0dc093964eeba4bce8ab27f74605ac0ad2531b11a51b01",
+    "r09/tests/test_service.py": "1144837c74dacbdc840fb6750ecbb6c81338fe857dcede8f5bcb6b8340a5275a",
+    "r10/requirements.md": "16bb7b36e9030fdd9d447e31d351af431e022621a4e87f8a8bf6ff6c82c022c6",
+    "r10/service.py": "959eb261c1ea9d84470213e412ca96f691d088e6c84bb37830bd72acc3458ca5",
+    "r10/specification.md": "61e898e93708a2bcd74e5e7956b20a08691c60eda426017ec3c3d66ec81751e1",
+    "r10/tests/test_service.py": "019d84c790708976512784bb3823ac2937e9fba9e0338376d6926a10b84fa58c",
+    "r11/requirements.md": "e8bba0e7f7d71e95e68494c6b597172f428b65585bf076e02ad3657c113b4de4",
+    "r11/service.py": "b718b70176d6aba49b5002ee94ffcd0fec28d2108144d311ff556ef9c8a5cc50",
+    "r11/specification.md": "5d53380dbc4221a164e45b0daac3302f00ebe00c9a3ddfceeccbd41addc0ee63",
+    "r11/tests/test_service.py": "6f86b050cdab64e110e3b84602f2f132083579832ba21c0ba0396cb8d8d52367"
+  },
+  "annotation_sha256": "376201f9f4685366aeaa64ee48315658be2ee4b7e60bff60ebc61e82a28f32d8",
+  "independent_review_attested": false,
+  "annotation_status": "provisional_single_AI_author_chronological_holdout_not_independent",
+  "inference_rerun": false,
+  "variants": {
+    "static_full": {
+      "status": "awaiting_independent_review",
+      "metrics": null
+    },
+    "citation_only": {
+      "status": "awaiting_independent_review",
+      "metrics": null
+    },
+    "without_value_guard": {
+      "status": "awaiting_independent_review",
+      "metrics": null
+    },
+    "without_prose_links": {
+      "status": "awaiting_independent_review",
+      "metrics": null
+    },
+    "llm_only": {
+      "status": "skipped_no_predictions",
+      "metrics": null
+    },
+    "hybrid": {
+      "status": "skipped_no_predictions",
+      "metrics": null
+    }
+  }
+}

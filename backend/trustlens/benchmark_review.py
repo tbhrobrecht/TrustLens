@@ -6,12 +6,42 @@ must work independently before seeing model output or provisional labels.
 import argparse
 import json
 import hashlib
+import ast
 from pathlib import Path
+from typing import Literal
+
+from pydantic import StrictBool
+from .models import StrictModel
 
 from .benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
 from .config import ROOT, Settings
 from .evaluation import input_fingerprint, metrics
 from .models import AnalysisRequest
+
+
+class ReviewIdentity(StrictModel):
+    reviewer: str
+    independent_of_detector_author: StrictBool
+    completed: StrictBool
+
+
+class ReviewRow(StrictModel):
+    id: str
+    input_revision: str
+    assumptions: list[str]
+    relationships: list[tuple[Literal["IMPLEMENTS", "TESTS", "PROPAGATES_TO"], str, str]]
+    promotions: list[tuple[str, str]]
+    rationale: str
+    uncertainties: list[str]
+
+
+class AnnotationReview(StrictModel):
+    version: int
+    annotation_status: str
+    input_sha256: dict[str, str]
+    review: ReviewIdentity
+    scenarios: list[ReviewRow]
+    adjudication: dict | None = None
 
 
 def make_packet(root: Path, output: Path, settings: Settings) -> dict:
@@ -33,6 +63,7 @@ def make_packet(root: Path, output: Path, settings: Settings) -> dict:
 
 def validate_review(labels: dict, root: Path):
     """Check review completeness, revision binding and source ranges, not truth."""
+    AnnotationReview.model_validate(labels)
     expected = {entry["id"] for entry in list_benchmarks(root)}
     rows = labels["scenarios"]
     if {r["id"] for r in rows} != expected or len(rows) != len(expected):
@@ -49,26 +80,41 @@ def validate_review(labels: dict, root: Path):
         for task in ("assumptions", "relationships", "promotions"):
             if len({json.dumps(unit, sort_keys=True) for unit in row[task]}) != len(row[task]):
                 raise ValueError("Review label units must not be duplicated")
-        def anchor(value, kinds):
-            path, start, end = value.rsplit(":", 2)
+        def anchor(value, kinds, syntax=None):
+            try:
+                path, start, end = value.rsplit(":", 2)
+                start, end = int(start), int(end)
+            except (ValueError, AttributeError) as exc:
+                raise ValueError("Review anchor must be path:start:end") from exc
             artifact = files.get(path)
-            if artifact is None or artifact.kind not in kinds or not 1 <= int(start) <= int(end) <= len(artifact.content.splitlines()):
+            if artifact is None or artifact.kind not in kinds or not 1 <= start <= end <= len(artifact.content.splitlines()):
                 raise ValueError("Review anchor has invalid range or artifact kind")
+            if syntax and path.endswith(".py"):
+                try:
+                    tree = ast.parse(artifact.content)
+                except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
+                    raise ValueError("Review syntax anchor cannot be parsed") from exc
+                if not any(isinstance(node, syntax) and node.lineno == start and node.end_lineno == end for node in ast.walk(tree)):
+                    raise ValueError("Review anchor must cover a complete function/assertion")
         for value in row["assumptions"]:
             anchor(value, {"specification"})
         for kind, left, right in row["relationships"]:
             if kind not in {"IMPLEMENTS", "TESTS", "PROPAGATES_TO"}:
                 raise ValueError("Unknown relationship type")
-            anchor(left, {"code"} if kind == "IMPLEMENTS" else {"test"} if kind == "TESTS" else {"code", "specification"})
-            anchor(right, {"requirements", "specification"} if kind == "IMPLEMENTS" else {"code"} if kind == "TESTS" else {"code", "test", "other"})
+            anchor(left, {"code"} if kind == "IMPLEMENTS" else {"test"} if kind == "TESTS" else {"code", "specification"}, (ast.FunctionDef, ast.AsyncFunctionDef) if kind == "IMPLEMENTS" else ast.Assert if kind == "TESTS" else None)
+            anchor(right, {"requirements", "specification"} if kind == "IMPLEMENTS" else {"code"} if kind == "TESTS" else {"code", "test", "other"}, (ast.FunctionDef, ast.AsyncFunctionDef) if kind == "TESTS" else None)
         for spec, test in row["promotions"]:
             anchor(spec, {"specification"})
-            anchor(test, {"test"})
+            anchor(test, {"test"}, ast.Assert)
+            implementations = {left for kind, left, right in row["relationships"] if kind == "IMPLEMENTS" and right == spec}
+            tested = {right for kind, left, right in row["relationships"] if kind == "TESTS" and left == test}
+            if spec not in row["assumptions"] or not implementations & tested:
+                raise ValueError("Promotion labels require a labeled assumption and spec/function/assertion witness chain")
 
 
 def compare_reviews(left: dict, right: dict) -> dict:
     a, b = ({r["id"]: r for r in labels["scenarios"]} for labels in (left, right))
-    if set(a) != set(b) or left.get("input_sha256") != right.get("input_sha256"):
+    if len(a) != len(left["scenarios"]) or len(b) != len(right["scenarios"]) or set(a) != set(b) or left.get("input_sha256") != right.get("input_sha256"):
         raise ValueError("Review inputs must match")
     result = {"scope": "Symmetric exact-unit pairwise F1, not accuracy or adjudicated ground truth", "tasks": {}}
     for task in ("assumptions", "relationships", "promotions"):
@@ -89,7 +135,7 @@ def review_hash(labels: dict) -> str:
 
 def attested(labels: dict) -> bool:
     review = labels.get("review", {})
-    return review.get("independent_of_detector_author") is True and review.get("completed") is True and bool(review.get("reviewer", "").strip())
+    return isinstance(review, dict) and review.get("independent_of_detector_author") is True and review.get("completed") is True and isinstance(review.get("reviewer"), str) and bool(review["reviewer"].strip())
 
 
 def prepare_adjudication(left: dict, right: dict, root: Path) -> dict:
@@ -119,6 +165,8 @@ def finalize_adjudication(package: dict, root: Path) -> dict:
         raise ValueError("Every disagreement must be resolved exactly once")
     if any(type(row["include"]) is not bool or not row["reason"].strip() for row in package["decisions"]):
         raise ValueError("Each disagreement requires an explicit include/exclude and reason")
+    if set(package["case_rationales"]) != set(expected["case_rationales"]):
+        raise ValueError("Adjudication rationale IDs must match the reviewed cases")
     output = json.loads(json.dumps(left))
     right_rows = {r["id"]: r for r in right["scenarios"]}
     for row in output["scenarios"]:
@@ -128,6 +176,7 @@ def finalize_adjudication(package: dict, root: Path) -> dict:
             row[task] = [v for v in row[task] if json.dumps(v, sort_keys=True) in rhs]
             row[task].extend(d["unit"] for d in package["decisions"] if d["id"] == row["id"] and d["task"] == task and d["include"])
     output.update({"review": package["adjudicator"], "annotation_status": "independent_adjudication_attested", "adjudication": package})
+    output = json.loads(json.dumps(output))
     validate_review(output, root)
     return output
 
