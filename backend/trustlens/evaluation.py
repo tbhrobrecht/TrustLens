@@ -7,16 +7,36 @@ import asyncio
 import hashlib
 import json
 from pathlib import Path
+from time import perf_counter
 
 from .benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
 from .config import ROOT, Settings
 from .discovery import DISCOVERY_VERSION
+from .analysis import SYSTEM_PROMPT, RELATIONSHIP_PROMPT
 from .graph_algorithms import propagation_report
 from .graph_builder import build_graph
 from .models import AnalysisRequest
 from .persistence import Store
 from .persistence_time import utc_now
 from .pipeline import automatic_analysis
+
+
+ALGORITHM_FILES = ("discovery.py", "pipeline.py", "analysis.py", "graph_algorithms.py", "graph_builder.py")
+
+
+def algorithm_fingerprint() -> dict:
+    return {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest() for name in ALGORITHM_FILES}
+
+
+def input_fingerprint(root: Path) -> dict:
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def verify_freeze(root: Path, manifest: Path):
+    frozen = json.loads(manifest.read_text(encoding="utf-8"))
+    if frozen["algorithm_sha256"] != algorithm_fingerprint() or frozen["input_sha256"] != input_fingerprint(root):
+        raise ValueError("Frozen test inputs or detector changed. Do not retune on exposed test results; create a new prospective test version.")
+    return frozen
 
 
 def anchor_key(anchor) -> str:
@@ -56,6 +76,7 @@ async def predict_inputs(settings: Settings, method: str, root: Path = INPUT_ROO
     store = Store(database) if database else None
     for entry in list_benchmarks(root):
         try:
+            started = perf_counter()
             snapshot = load_benchmark(AnalysisRequest(source="benchmark", benchmark_id=entry["id"]), settings, root)
             analysis = await automatic_analysis(snapshot, settings, method)
             graph = build_graph(analysis)
@@ -68,16 +89,21 @@ async def predict_inputs(settings: Settings, method: str, root: Path = INPUT_ROO
             else:
                 nodes = {n.id: n for n in graph.nodes}
                 promotions = [[anchor_key(nodes[p.path.node_ids[1]].source), anchor_key(nodes[p.path.node_ids[-1]].source)] for finding in analysis.findings for p in propagation_report(graph, finding.id, include_proposed=method == "hybrid").promotions]
-            predictions.append({"id": entry["id"], "input_revision": snapshot.revision, "analysis_id": analysis.id, "assumptions": assumptions, "relationships": relationships, "promotions": promotions})
+            predictions.append({"id": entry["id"], "input_revision": snapshot.revision, "analysis_id": analysis.id, "elapsed_seconds": round(perf_counter() - started, 6), "selected_files": len(snapshot.artifacts), "selected_bytes": sum(a.size_bytes for a in snapshot.artifacts), "warnings": snapshot.warnings, "assumptions": assumptions, "relationships": relationships, "promotions": promotions})
         except Exception as exc:
             # No response bodies, secrets, source text, or guessed negative label.
             errors.append({"id": entry["id"], "error_type": type(exc).__name__})
     return predictions, errors
 
 
-async def evaluate(output: Path, settings: Settings, method: str = "static", input_root: Path = INPUT_ROOT, annotation_path: Path = ROOT / "benchmarks/annotations/ground_truth.json", database: str | None = None) -> dict:
+async def evaluate(output: Path, settings: Settings, method: str = "static", input_root: Path = INPUT_ROOT, annotation_path: Path = ROOT / "benchmarks/annotations/ground_truth.json", database: str | None = None, split: str = "development", freeze_path: Path | None = None, require_independent: bool = False) -> dict:
+    if method not in {"static", "hybrid", "llm_only"} or split not in {"development", "test"}:
+        raise ValueError("Unknown evaluation method or split")
+    if split == "test" and freeze_path is None:
+        raise ValueError("Test evaluation requires a frozen detector/input manifest")
+    frozen = verify_freeze(input_root, freeze_path) if freeze_path else None
     output.parent.mkdir(parents=True, exist_ok=True)
-    header = {"created_at": utc_now(), "method": method, "discovery_version": DISCOVERY_VERSION, "benchmark": "synthetic-development-v1", "model": settings.llm_model if method != "static" else None}
+    header = {"created_at": utc_now(), "method": method, "discovery_version": DISCOVERY_VERSION, "benchmark": "synthetic-development-v1" if split == "development" else "prospective-test-v1", "split": split, "freeze_sha256": hashlib.sha256(freeze_path.read_bytes()).hexdigest() if frozen else None, "algorithm_sha256": algorithm_fingerprint(), "input_sha256": input_fingerprint(input_root), "model": settings.llm_model if method != "static" else None, "budget": {"max_files": settings.max_files, "max_file_bytes": settings.max_file_bytes, "max_total_bytes": settings.max_total_bytes, "max_output_tokens": settings.llm_max_output_tokens, "temperature": settings.llm_temperature, "calls_per_scenario": 0 if method == "static" else 1, "retries": 0, "timeout_seconds": 90}, "prompt_sha256": hashlib.sha256((SYSTEM_PROMPT + RELATIONSHIP_PROMPT).encode()).hexdigest()}
     if method != "static" and not settings.llm_configured:
         result = {**header, "status": "skipped", "reason": "LLM is not configured; no provider calls or substitute predictions were made.", "metrics": None}
         output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
@@ -93,8 +119,15 @@ async def evaluate(output: Path, settings: Settings, method: str = "static", inp
     else:
         raw_labels = annotation_path.read_bytes()
         labels = json.loads(raw_labels)
-        result = {**header, "status": "completed", "scenarios": len(predictions), "annotation_status": labels["annotation_status"], "annotation_sha256": hashlib.sha256(raw_labels).hexdigest(), "metrics": score_predictions(predictions, labels)}
-    result.update({"prediction_file": prediction_path.name, "prediction_sha256": hashlib.sha256(prediction_bytes).hexdigest(), "scope": "Exact-anchor development-set metrics; no held-out generalization or behavioral execution claimed."})
+        independent = bool(labels.get("review", {}).get("independent_of_detector_author") is True and labels.get("review", {}).get("reviewer", "").strip() and labels.get("review", {}).get("completed") is True)
+        if independent:
+            from .benchmark_review import validate_review
+            validate_review(labels, input_root)
+        if require_independent and not independent:
+            result = {**header, "status": "awaiting_independent_review", "reason": "Labels lack a completed, explicitly independent reviewer attestation. Predictions retained; no independent scores claimed.", "annotation_status": labels["annotation_status"], "annotation_sha256": hashlib.sha256(raw_labels).hexdigest(), "metrics": None}
+        else:
+            result = {**header, "status": "completed", "scenarios": len(predictions), "annotation_status": labels["annotation_status"], "independent_review_attested": independent, "annotation_sha256": hashlib.sha256(raw_labels).hexdigest(), "metrics": score_predictions(predictions, labels)}
+    result.update({"prediction_file": prediction_path.name, "prediction_sha256": hashlib.sha256(prediction_bytes).hexdigest(), "scope": "Exact-anchor " + split + " metrics. Synthetic, single-author unless independently reviewed; no generalization or behavioral execution implied."})
     output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
 
@@ -104,10 +137,14 @@ def main():
     parser.add_argument("--method", choices=["static", "hybrid", "llm_only"], default="static")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--database", default=None)
+    parser.add_argument("--split", choices=["development", "test"], default="development")
+    parser.add_argument("--annotations", type=Path, default=None, help="Scorer-only labels; never supplied to inference")
+    parser.add_argument("--require-independent", action="store_true")
     args = parser.parse_args()
-    result = asyncio.run(evaluate(args.output, Settings(), args.method, database=args.database))
+    test = args.split == "test"
+    result = asyncio.run(evaluate(args.output, Settings(), args.method, input_root=ROOT / "benchmarks/test_inputs" if test else INPUT_ROOT, annotation_path=args.annotations or ROOT / ("benchmarks/annotations/test-v1.json" if test else "benchmarks/annotations/ground_truth.json"), database=args.database, split=args.split, freeze_path=ROOT / "benchmarks/test-freeze-v1.json" if test else None, require_independent=args.require_independent))
     print(json.dumps({"status": result["status"], "method": args.method, "scenarios": result.get("scenarios"), "micro": result.get("metrics", {}).get("micro") if result.get("metrics") else None}, indent=2))
-    raise SystemExit(1 if result["status"] == "incomplete" else 0)
+    raise SystemExit(1 if result["status"] in {"incomplete", "awaiting_independent_review"} else 0)
 
 
 if __name__ == "__main__":

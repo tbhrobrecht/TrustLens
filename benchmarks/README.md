@@ -1,5 +1,13 @@
 # Synthetic development benchmark v1
 
+> Milestone 04 keeps these 12 cases as development data and adds nine prospective
+> cases in `test_inputs/`, frozen after detector tuning and before first test
+> inference. Labels in `annotations/test-v1.json` are provisional and single-author.
+> They are not independent ground truth. `test-freeze-v1.json` guards core detector
+> and canonical input hashes; never retune on exposed test results and call the
+> same version unseen. [Current results and commands](../docs/MILESTONE_04.md) ·
+> [Blinded annotation protocol](../docs/ANNOTATION_PROTOCOL.md).
+
 Twelve authored scenarios across shipping and workspace booking. **This is a development set, not a held-out or independently annotated research benchmark.** Inputs and labels were authored for this milestone; a second human annotator has not reviewed them.
 
 `inputs/` contains only repository text and an ID/domain index. Detector loaders and prompts receive those files only. `annotations/` contains ground truth and explanations, read only by the scorer **after** prediction artifacts are written. No runtime detector imports annotations. Never execute the fixture code/tests: they are static analysis input.

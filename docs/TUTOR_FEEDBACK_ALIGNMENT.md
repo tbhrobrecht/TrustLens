@@ -1,5 +1,18 @@
 # Tutor feedback alignment
 
+## Siemens mentor direction · milestone 04
+
+Matthias emphasized that feasible, well-validated concepts matter more than
+production-ready tools requiring long-term hosting and maintenance. We therefore
+prioritize bounded algorithms, independent review readiness, frozen prospective
+test inputs, reproducibility, and honest error reporting. No UI redesign, new
+infrastructure, hosting or integrations were added. [Milestone 04](MILESTONE_04.md)
+records actual development/test metrics, the missing independent human review and
+provider credentials, and a six-input fixed shipping experiment. Test F1 of .667
+for assumptions and .333 for promotions does not support a broad effectiveness
+claim. Perfect tuned development scores are not independent validation. The
+historical technical response below remains relevant to the implemented graph.
+
 The concept was approved with a critical condition: demonstrate substantial independent technical work beyond LLM API orchestration. A polished UI and generated findings alone are insufficient.
 
 ## Audit before this iteration

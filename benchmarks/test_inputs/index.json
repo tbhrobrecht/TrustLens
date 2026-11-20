@@ -1,0 +1,38 @@
+[
+  {
+    "id": "t01",
+    "domain": "retention"
+  },
+  {
+    "id": "t02",
+    "domain": "exports"
+  },
+  {
+    "id": "t03",
+    "domain": "exports"
+  },
+  {
+    "id": "t04",
+    "domain": "exports"
+  },
+  {
+    "id": "t05",
+    "domain": "shipping"
+  },
+  {
+    "id": "t06",
+    "domain": "notifications"
+  },
+  {
+    "id": "t07",
+    "domain": "notifications"
+  },
+  {
+    "id": "t08",
+    "domain": "notifications"
+  },
+  {
+    "id": "t09",
+    "domain": "notifications"
+  }
+]

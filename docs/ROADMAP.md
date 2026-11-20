@@ -1,5 +1,25 @@
 # Development roadmap
 
+## Milestone 04: feasibility and validation first
+
+Following Siemens mentor Matthias's direction, prioritize technically feasible,
+well-validated concepts over an enterprise product with hosting/maintenance needs.
+Implemented static v2 gap/prose/example improvements, a frozen nine-case prospective
+split, blinded independent-review packets/gate, identical LLM request budgets and
+a fixed six-input first-party shipping counterfactual. See [actual measurements
+and limitations](MILESTONE_04.md). Independent human validation and live provider
+comparison remain pending. The exposed test set must not be reused as unseen data.
+
+1. Obtain independent blinded labels/adjudication and independently authored next
+   test inputs, with claim-level scoring and less templated repository contexts.
+2. Run configured LLM-only/hybrid comparisons and graph ablations with recorded
+   budgets, repeated runs and model/provider details. Current runs are skipped.
+3. Improve implicit numeric gaps, synonym authorization, preserved ambiguity and
+   qualified calls using development data; score only on a new frozen test split.
+
+No UI redesign, hosting, enterprise infrastructure or new integrations are planned
+for the current PoC. The earlier roadmap sections below are historical milestones.
+
 ## Milestone 03 status and next priorities
 
 Implemented automatic static/semantic relationship construction, a 12-scenario two-domain development benchmark, annotation isolation, prediction-first precision/recall/F1 scoring, optional direct LLM-only baseline, and existing-UI integration. See [EVALUATION.md](EVALUATION.md) for actual scores and skipped provider runs. Original milestone-02 scope below is retained as historical context.

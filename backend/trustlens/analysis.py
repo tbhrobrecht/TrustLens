@@ -99,6 +99,8 @@ class OpenAICompatibleEngine:
         files = [{"path": a.path, "lines": [{"number": i, "text": line} for i, line in enumerate(a.content.splitlines(), 1)]} for a in snapshot.artifacts]
         payload = {
             "model": settings.llm_model,
+            "temperature": settings.llm_temperature,
+            "max_tokens": settings.llm_max_output_tokens,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT + RELATIONSHIP_PROMPT}, {"role": "user", "content": json.dumps({"untrusted_repository_files": files})}],
             "response_format": {"type": "json_schema", "json_schema": {"name": "assumption_analysis", "schema": AnalysisOutput.model_json_schema()}},
         }

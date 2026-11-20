@@ -1,0 +1,334 @@
+{
+  "method": "static",
+  "predictions": [
+    {
+      "id": "shipping_basis",
+      "input_revision": "68d41c447038b3cfe6d3344bd242054b6d73e81e04ae41a4a6308dfd691f0dc4",
+      "analysis_id": "843066d7-0b73-4e60-ba1d-35b66d2d1a86",
+      "elapsed_seconds": 0.007094,
+      "selected_files": 4,
+      "selected_bytes": 547,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "shipping_authorized",
+      "input_revision": "3bd2d94c88cc6ccfc42823f633af280896bdb65ed192ed34b26494e6291c14cd",
+      "analysis_id": "4d85079d-b2f9-4775-8383-5a4455daac17",
+      "elapsed_seconds": 0.004261,
+      "selected_files": 4,
+      "selected_bytes": 563,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "shipping_implicit",
+      "input_revision": "211f678dd4e22185a014076b95dbdde8670ec23a132768e8e54b429b8189a1bd",
+      "analysis_id": "88b0c451-5829-4c36-abb9-b35dd50d3152",
+      "elapsed_seconds": 0.004195,
+      "selected_files": 4,
+      "selected_bytes": 501,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "shipping_mismatch",
+      "input_revision": "8d453011a9a49ab40f55366727c243d98fcce89a0eb41274d3f94a981e06b0e1",
+      "analysis_id": "ccff2049-0d78-4d97-8afd-b59fd28b164e",
+      "elapsed_seconds": 0.004226,
+      "selected_files": 4,
+      "selected_bytes": 545,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "shipping_no_assert",
+      "input_revision": "3624472dda81a0e49e4218a53df077a1bfeba29ecb518da6e4a1f0dbf160e4e0",
+      "analysis_id": "40888d13-ad8b-4bdf-bcef-df7fd67252c8",
+      "elapsed_seconds": 0.004047,
+      "selected_files": 4,
+      "selected_bytes": 541,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "shipping_other_module",
+      "input_revision": "03eed094fcd13d36402e3ce6f6dc7470feb58d5ec67cba72eeccb7b2aebee538",
+      "analysis_id": "6514f536-8c4f-4c3e-82eb-af0cd3524b3b",
+      "elapsed_seconds": 0.004869,
+      "selected_files": 5,
+      "selected_bytes": 653,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "other.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "booking_deadline",
+      "input_revision": "94b6e146cf7e3411e8e86b4addeab18c7ae8f3f584f8b8d1c3414fd333498df8",
+      "analysis_id": "022c9ba0-5148-423c-b681-062cc3982fc6",
+      "elapsed_seconds": 0.004252,
+      "selected_files": 4,
+      "selected_bytes": 509,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "booking_authorized",
+      "input_revision": "c07276d9d1a7f245e2c5511c087cdfd39de72627f0e54e1d184dacedd8587d9e",
+      "analysis_id": "45a5d373-e209-4ba8-a87e-bb96f626c27f",
+      "elapsed_seconds": 0.004407,
+      "selected_files": 4,
+      "selected_bytes": 525,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "booking_channel",
+      "input_revision": "ceb6c3bf204f6a3316b3e0a0b85f69b5fdccc512ba6f3e80a20b8aec9048c97a",
+      "analysis_id": "2b276173-08fb-42cf-a2b7-6e2fa53abe59",
+      "elapsed_seconds": 0.004217,
+      "selected_files": 4,
+      "selected_bytes": 516,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "booking_prose",
+      "input_revision": "cd57db535d6691dcae81c224656d36c8d0490c3e428e1afe7082dc80df239595",
+      "analysis_id": "55321eab-406d-45f6-9cf9-0fa5af893f33",
+      "elapsed_seconds": 0.004237,
+      "selected_files": 4,
+      "selected_bytes": 469,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "booking_unrelated_assert",
+      "input_revision": "46984bf59e2df636afa46cd6516690876dac0f7b802511be8764f8855fc3a374",
+      "analysis_id": "443aa8d6-961e-4eb8-8e04-ed4ea987f0bb",
+      "elapsed_seconds": 0.004487,
+      "selected_files": 4,
+      "selected_bytes": 494,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ]
+      ],
+      "promotions": []
+    },
+    {
+      "id": "booking_example",
+      "input_revision": "bcd17a7e808ac16323ece3f617ea9df1460efcec93f66a4c0dc9d1aa73e1c8e2",
+      "analysis_id": "69e24c05-4b77-48c2-b7f1-faf28b152951",
+      "elapsed_seconds": 0.004331,
+      "selected_files": 4,
+      "selected_bytes": 544,
+      "warnings": [
+        "Synthetic research input. Ground-truth annotations are not included in this snapshot."
+      ],
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": []
+    }
+  ],
+  "errors": []
+}

@@ -21,7 +21,9 @@ def load_benchmark(request: AnalysisRequest, settings: Settings, root: Path = IN
     folder = root / request.benchmark_id
     if not folder.resolve().is_relative_to(root.resolve()) or folder.is_symlink():
         raise IngestionError("Invalid benchmark path")
-    files = [(p.relative_to(folder).as_posix(), p.read_bytes()) for p in sorted(folder.rglob("*")) if p.is_file() and not p.is_symlink() and not any(parent.is_symlink() for parent in p.parents)]
+    # Bundled synthetic inputs have canonical LF text on every checkout host.
+    # GitHub snapshots retain their original bytes; this affects fixtures only.
+    files = [(p.relative_to(folder).as_posix(), p.read_bytes().replace(b"\r\n", b"\n")) for p in sorted(folder.rglob("*")) if p.is_file() and not p.is_symlink() and not any(parent.is_symlink() for parent in p.parents)]
     warnings = ["Synthetic research input. Ground-truth annotations are not included in this snapshot."]
     artifacts = build_artifacts(files, request, settings, warnings)
     digest = hashlib.sha256()

@@ -6,7 +6,7 @@ import pytest
 
 from trustlens.analysis import AnalysisError, OpenAICompatibleEngine
 from trustlens.benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
-from trustlens.discovery import anchor_for, discover_assumptions, discover_relationships, validate_promotion_proposals, validate_relationships
+from trustlens.discovery import DISCOVERY_VERSION, anchor_for, discover_assumptions, discover_relationships, validate_promotion_proposals, validate_relationships
 from trustlens.graph_algorithms import propagation_report
 from trustlens.graph_builder import build_graph
 from trustlens.ingestion import IngestionError
@@ -36,7 +36,7 @@ def test_discovery_needs_no_fixture_map_and_is_deterministic(settings):
 def test_end_to_end_automatic_graph_has_no_curated_edges(settings):
     analysis = asyncio.run(automatic_analysis(sample(settings), settings))
     graph = build_graph(analysis)
-    assert analysis.mode == "static" and analysis.discovery_version == 1
+    assert analysis.mode == "static" and analysis.discovery_version == DISCOVERY_VERSION
     assert all(edge.provenance != "curated" for edge in graph.edges)
     report = propagation_report(graph, analysis.findings[0].id)
     assert report.max_depth == 3

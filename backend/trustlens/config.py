@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: str = ""
     llm_model: str = ""
+    llm_temperature: float = Field(default=0, ge=0, le=2)
+    llm_max_output_tokens: int = Field(default=6000, ge=256, le=16000)
     max_files: int = Field(default=30, ge=1, le=100, validation_alias="TRUSTLENS_MAX_FILES")
     max_file_bytes: int = Field(default=40_000, ge=100, le=200_000, validation_alias="TRUSTLENS_MAX_FILE_BYTES")
     max_total_bytes: int = Field(default=160_000, ge=100, le=1_000_000, validation_alias="TRUSTLENS_MAX_TOTAL_BYTES")

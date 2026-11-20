@@ -1,0 +1,193 @@
+{
+  "version": 2,
+  "annotation_status": "provisional_single_author_test_labels_not_independently_reviewed",
+  "review": {
+    "reviewer": "",
+    "independent_of_detector_author": false,
+    "completed": false
+  },
+  "scenarios": [
+    {
+      "id": "t01",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Ninety days is selected without human authorization; the boundary assertion enforces it."
+    },
+    {
+      "id": "t02",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Human requirements explicitly select the exclusive export format."
+    },
+    {
+      "id": "t03",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "An illustrative walkthrough is not selected policy, even when its code and assertion agree. IMPLEMENTS records syntactic correspondence, not adoption."
+    },
+    {
+      "id": "t04",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "JSON is an unauthorized choice, but a type check does not enforce the selected format."
+    },
+    {
+      "id": "t05",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "Discounted basis is not selected by the human requirement; the crossing case distinguishes the policies."
+    },
+    {
+      "id": "t06",
+      "assumptions": [],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "Electronic mail exclusively and email only authorize the same choice; lexical wording differs."
+    },
+    {
+      "id": "t07",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "SMS is selected without authorization, but this reflexive assertion does not enforce that channel."
+    },
+    {
+      "id": "t08",
+      "assumptions": [
+        "specification.md:2:2"
+      ],
+      "relationships": [
+        [
+          "IMPLEMENTS",
+          "service.py:2:3",
+          "specification.md:2:2"
+        ],
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [
+        [
+          "specification.md:2:2",
+          "tests/test_service.py:5:5"
+        ]
+      ],
+      "rationale": "The exclusive channel is unauthorized and directly asserted through a module-qualified call."
+    },
+    {
+      "id": "t09",
+      "assumptions": [],
+      "relationships": [
+        [
+          "TESTS",
+          "tests/test_service.py:5:5",
+          "service.py:2:3"
+        ]
+      ],
+      "promotions": [],
+      "rationale": "The specification preserves the open question instead of resolving it; no promoted choice is present."
+    }
+  ]
+}

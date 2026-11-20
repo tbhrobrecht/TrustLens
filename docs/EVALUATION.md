@@ -1,5 +1,12 @@
 # Automatic graph construction and evaluation · milestone 03
 
+> Historical milestone 03 protocol/results. [Milestone 04](MILESTONE_04.md) records
+> static detector v2, separate development/prospective-test scores, frozen inputs,
+> controlled observed shipping outcomes, and current limitations.
+> [Independent annotation protocol](ANNOTATION_PROTOCOL.md). Independent human
+> review and live LLM evaluation remain pending; do not confuse tooling with
+> completed independent validation.
+
 ## Implemented scope
 
 This milestone adds a runnable 12-case synthetic development benchmark, automatic relationship discovery, a narrow offline assumption detector, extended structured semantic LLM output, and a prediction-first scoring harness. It retains the original curated demo, read-only GitHub ingestion, exact evidence checks, persisted graph, and independent human reviews. Counterfactual execution is intentionally deferred.

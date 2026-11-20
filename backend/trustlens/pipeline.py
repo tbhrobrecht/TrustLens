@@ -37,5 +37,5 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     snapshot.warnings.extend(warnings)
     if not any(artifact.kind == "requirements" for artifact in snapshot.artifacts):
         snapshot.warnings.append("No requirements artifact selected; absence of candidates does not establish authorization.")
-    snapshot.warnings.append("Automatic static analysis is a narrow syntax/explicit-ambiguity baseline; no code was executed." if method == "static" else "Semantic relationships are LLM-inferred hypotheses; static checks verify source/syntax, not human intent.")
+    snapshot.warnings.append("Automatic static analysis uses bounded lexical/syntax rules for explicit gaps and introduced qualifiers; no code was executed." if method == "static" else "Semantic relationships are LLM-inferred hypotheses; static checks verify source/syntax, not human intent.")
     return Analysis(id=str(uuid4()), created_at=utc_now(), mode="static" if method == "static" else "hybrid" if method == "hybrid" else "llm", model=model, snapshot=snapshot, findings=[Finding(**candidate.model_dump(), id=str(uuid4())) for candidate in candidates], relationships=relationships, discovery_version=DISCOVERY_VERSION, semantic_promotions=semantic_promotions)

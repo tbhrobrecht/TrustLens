@@ -1,5 +1,14 @@
 # Architectural decisions · milestone 01
 
+> Current milestone 04 is a local feasibility PoC, following Siemens mentor
+> feedback. Static discovery v2, frozen prospective evaluation, blinded review
+> packets, and a fixed first-party counterfactual CLI are documented in
+> [MILESTONE_04.md](MILESTONE_04.md). Graph builder 3 rebuilds cached graphs using
+> stored inputs/predictions without changing human decisions; SQLite schema remains
+> 1. Observed shipping results are standalone typed JSON, separate from AI output,
+> graph hypotheses and approvals. No general code runner or hosting was added.
+> Earlier milestone boundaries below are retained as historical context.
+
 > Milestone 03: [Automatic construction and evaluation](EVALUATION.md) adds a static/semantic discovery pipeline and isolated benchmark scorer. Stored analyses gain optional relationship/proposal fields with backwards-compatible defaults; graph rebuilding advances the builder version without changing SQLite table schema. Counterfactual execution remains deferred.
 
 > Historical baseline retained. Iteration 02 extends this architecture as described in [Graph algorithms and contracts](GRAPH_ALGORITHMS.md). The persisted provenance graph, additive migration, static Python parsing, and potential-promotion rule are now implemented; cross-commit tracking, controlled counterfactual execution, risk scoring, and authenticated team review remain deferred. See [project brief](PROJECT_BRIEF.md), [tutor feedback alignment](TUTOR_FEEDBACK_ALIGNMENT.md), and [roadmap](ROADMAP.md).

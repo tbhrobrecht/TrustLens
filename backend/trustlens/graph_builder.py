@@ -6,7 +6,7 @@ from .graph_models import GraphEdge, GraphNode, KnowledgeGraph, SourceRef
 from .graph_validation import validate_graph
 from .models import Analysis, Evidence
 
-BUILDER_VERSION = 2
+BUILDER_VERSION = 3
 # Explicit research fixture annotations, not inferred runtime dependencies. Each
 # association is emitted only if all four exact source anchors exist in evidence.
 DEMO_CHAINS = {
@@ -70,6 +70,9 @@ def build_graph(analysis: Analysis) -> KnowledgeGraph:
             # Syntax classification is observed; test-ness still follows fixture/file context.
             node_kind = "TestArtifact" if artifact.kind == "test" else "CodeArtifact"
             node = add_node(node_kind, f"{artifact.path}:{item.key}", item.name, source(artifact.path, item.start, item.end), attributes={"structure_kind": item.kind, "ast_extracted": True})
+            if item.kind == "assertion":
+                from .discovery import value_assertion
+                node.attributes["value_expectation"] = value_assertion("\n".join(lines[item.start - 1:item.end]))
             parents[item.key] = node
             structures_by_path[artifact.path].append(node)
             anchor = cite(artifact.path, item.start, item.start, lines[item.start - 1])

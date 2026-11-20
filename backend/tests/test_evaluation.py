@@ -46,9 +46,9 @@ def test_prediction_file_written_before_annotations_are_opened(settings, tmp_pat
     monkeypatch.setattr(Path, "read_bytes", guard)
     report = asyncio.run(evaluate(output, settings))
     assert report["status"] == "completed" and report["scenarios"] == 12
-    assert 0 < report["metrics"]["micro"]["assumptions"]["f1"] < 1
-    assert report["metrics"]["micro"]["relationships"]["fn"] > 0
-    assert report["metrics"]["micro"]["promotions"]["fp"] > 0
+    assert 0 < report["metrics"]["micro"]["assumptions"]["f1"] <= 1
+    assert report["metrics"]["micro"]["relationships"]["tp"] > 0
+    assert report["metrics"]["micro"]["promotions"]["tp"] > 0
     assert json.loads(output.read_text())["prediction_sha256"]
 
 

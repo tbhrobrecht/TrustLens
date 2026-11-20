@@ -1,5 +1,14 @@
 # TrustLens project brief
 
+> Current milestone 04: [Feasibility and empirical validation](MILESTONE_04.md).
+> Siemens mentor Matthias emphasized technically feasible, well-validated concepts
+> over production tools needing long-term hosting/maintenance. The PoC prioritizes
+> algorithms, reproducibility and measured effectiveness. Nine prospective test
+> cases and blinded review tooling are added; independent annotation remains
+> pending. A fixed first-party shipping counterfactual runs separately from
+> repository ingestion and AI predictions. Older iteration boundaries below are
+> historical, not the current implementation status.
+
 Group 06, Heilbronn · Technical University of Munich × Siemens AG.
 
 **TrustLens: Detecting and Managing Hidden Assumptions in AI-Generated Software** contributes to Siemens's “Judge or Trust? How Humans Stay the Decision Makers in Spec-Driven AI Development” within Human–AI Collaboration.

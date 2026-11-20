@@ -72,3 +72,33 @@ Ground truth was excluded from detection and provider prompts. Tests forbid open
 
 The user's workspace database was not used for smoke decisions. The temporary HTTP server was stopped after verification. See [evaluation protocol](EVALUATION.md) for reproducible commands, algorithm boundaries, baseline definitions, and next priorities.
 
+## Milestone 04 · feasibility and empirical validation (20 November 2026)
+
+Following Siemens mentor Matthias's feedback, this iteration prioritizes bounded
+algorithms, reproducible evidence and reviewable limitations. No UI redesign,
+hosting, integration or new dependency was added. Earlier sections are historical.
+
+| Executed check | Actual result |
+| --- | --- |
+| `.venv/Scripts/python.exe -m pytest -q` | **102 passed**; all prior tests retained, plus generic gap/prose/example cases, assertion-specificity negatives, blinded review isolation, frozen-input/detector enforcement, independent-review gate, cross-platform newline stability, controlled observations, and cached graph upgrade with original predictions/approval retained. One existing Starlette/httpx deprecation warning. |
+| `npm.cmd test` in `frontend` | **15 passed** across three files. Initial sandbox run could not load esbuild config; the authorized run outside that filesystem restriction passed. |
+| `npm.cmd run build` in `frontend` | TypeScript and Vite production build **passed**. |
+| Static development CLI | **Completed** on all 12 original cases: assumption / relationship / promotion TP-FP-FN = **9-0-0 / 21-0-0 / 5-0-0**; all F1 = **1.0**. These cases were used to tune the detector. |
+| Static prospective test CLI | **Completed** on nine new cases, with detector frozen before authoring and inputs frozen before first inference. TP-FP-FN = **4-3-1 / 16-0-1 / 1-2-2**; F1 = **.6667 / .9697 / .3333**. Provisional single-author labels, not independent validation. |
+| Frozen detector and repeat predictions | Core algorithm hashes unchanged after test exposure. After fixture-only newline canonicalization, all task unit lists were verified identical to the first run on both splits (12 and 9 cases); metadata/revisions normalized for checkout portability. The manifest records this bookkeeping change. No test errors were tuned away. |
+| Blinded packet generator | Ran successfully for nine test cases to `.local/blind-test-review`; only input sources, empty labels, hashes/revisions. No reviewer contacted or independent annotation performed. |
+| Independent-review gate CLI | **awaiting_independent_review**, null metrics, retained predictions; CLI exits 1 as designed. No completed independent review or agreement score claimed. |
+| LLM-only/hybrid CLI | Both methods attempted on both splits; all four **skipped**, null metrics, no provider calls/substitute predictions. Server settings had no API key or model. Mocked regression verifies identical prompts/input/token/temperature budgets for the two semantic methods. |
+| Controlled shipping CLI | **Executed** two fixed first-party Decimal functions on six fixed inputs. **Two behavioral differences** recorded with source/fixture hashes and exact variant quotes in `benchmarks/results/shipping-counterfactual-v1.json`. No ingested code/tests executed. Results neither authorize a policy nor verify arbitrary repository behavior. |
+| SQLite | Regression exercised builder-2-to-3 lazy rebuild, unchanged analysis JSON, retained explicit approval, suppressed approved promotion, integrity `ok`, and no foreign-key violations in an isolated test database. User workspace database was not modified. |
+| `git diff --check` | Passed; only line-ending conversion notices for existing text files. |
+| Live GitHub / browser QA | Not rerun. Existing mocked GitHub and component regressions passed; no new live integration or visual claim. |
+
+Actual reports, error tables, remaining semantic limitations, reproduction commands,
+annotation/adjudication protocol and the next three priorities are in
+[MILESTONE_04.md](MILESTONE_04.md) and [ANNOTATION_PROTOCOL.md](ANNOTATION_PROTOCOL.md).
+The new test set exposes false positives for walkthrough wording, synonym
+authorization and preserved ambiguity, and misses an implicit retention choice and
+module-qualified test linkage. Perfect development scores do not establish broad
+effectiveness; prospective promotion F1 of .3333 is an important unresolved limit.
+

@@ -1,5 +1,15 @@
 # Provenance graph contracts and algorithms · iteration 02
 
+> Milestone 04 advances graph builder version to 3. Assertions gain an observed
+> `value_expectation` syntax attribute, and automatic promotion excludes type,
+> existence and reflexive checks. A new deterministic `prose_identifier_literal_v2`
+> rule links constrained prose to sole string-return functions. Candidates no
+> longer require an implementation match. Provenance and authorization semantics
+> are unchanged. Cached graphs rebuild from stored predictions and decisions,
+> never by rerunning detection. [Current algorithms, measurements and limits](MILESTONE_04.md).
+> The controlled shipping CLI writes separate VerificationResult artifacts;
+> the graph's reserved VerificationResult node is still not populated.
+
 > Milestone 03 extends this historical design: automatic expression-based IMPLEMENTS and import/assertion-based TESTS links, validated semantic proposals, `curated` provenance, a general discovered-relation promotion pattern, and builder version 2. [EVALUATION.md](EVALUATION.md) describes the current pipeline, complexity, persistence compatibility, measured metrics, and limits. The original fixture-only rule below remains for backwards-compatible demo reviews; it is never used to predict benchmark answers.
 
 ## Boundaries
@@ -22,7 +32,7 @@ Node/edge IDs hash repository name, exact revision, type, source anchor or conte
 | DocumentationArtifact | Remaining text file; classification is a filename heuristic. |
 | Evidence | Exact quote with path, 1-based inclusive range, and revision. |
 | HumanDecision | Persisted reviewer, action, note, timestamp, and revision; identity is self-declared. |
-| VerificationResult | Reserved typed endpoint for later controlled experiments; **none are generated now**. |
+| VerificationResult | Reserved graph endpoint, not populated. Milestone 04's fixed shipping CLI writes separate typed observation artifacts, not graph nodes. |
 
 AST extraction is language-aware only for Python. Other languages stay file-level. Explicit stack traversal extracts class/function/branch/assert structures, bounded to 60 per file and 400 per snapshot. Parse failures and structure limits create warnings. AST containment is observed syntax; unresolved helper calls, imports, dynamic dispatch, and runtime dependencies are not resolved. No ingested code is executed.
 

@@ -9,8 +9,10 @@ from dataclasses import dataclass
 
 from .models import Candidate, DiscoveredRelationship, Evidence, Snapshot, SourceAnchor
 
-DISCOVERY_VERSION = 1
+DISCOVERY_VERSION = 2
 AMBIGUITY = re.compile(r"\b(unspecified|undecided|unclear|tbd|open question|not specified|not decided)\b", re.I)
+NON_POLICY = re.compile(r"\b(example only|illustrative|not selected|not (?:a )?(?:chosen|approved|selected) policy|for illustration|hypothetical|could|might|e\.g\.)\b", re.I)
+QUALIFIER = re.compile(r"\b(?:before|after|only|exclusively|via)\b", re.I)
 WORDS = re.compile(r"[a-zA-Z][a-zA-Z_]+")
 STOP = {"the", "and", "for", "with", "when", "this", "that", "from", "uses", "use", "function", "human", "generated", "requirement", "specification", "unspecified", "not", "are", "is", "was", "must", "should"}
 
@@ -25,7 +27,54 @@ class Function:
 
 
 def tokens(text: str) -> set[str]:
-    return {part.rstrip("s") for word in WORDS.findall(text.lower()) for part in word.split("_") if len(part) > 2 and part not in STOP}
+    # Small morphological normalization, not a domain/benchmark lookup table.
+    def stem(word):
+        word = word.rstrip("s")
+        return re.sub(r"(?:ication|ify)$", "if", word)
+    return {stem(part) for word in WORDS.findall(text.lower()) for part in word.split("_") if len(part) > 2 and part not in STOP}
+
+
+def prose_matches(spec: str, fn: Function) -> bool:
+    """Conservative prose/constant correspondence; never semantic equivalence.
+
+    Require shared identifier vocabulary AND a literal return value in prose.
+    No arbitrary expressions are evaluated, including constant expressions.
+    """
+    if not tokens(spec) & tokens(fn.name):
+        return False
+    returns = [n.value for n in fn.node.body if isinstance(n, ast.Return)]
+    if len(fn.node.body) != 1 or len(returns) != 1:
+        return False
+    value = returns[0]
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return bool(re.search(r"(?<!\w)" + re.escape(value.value) + r"(?!\w)", spec, re.I)) and bool(re.search(r"\b(?:use|uses|only|via|channel|return|returns)\b", spec, re.I))
+    return False
+
+
+def value_assertion(quote: str) -> bool:
+    """A direct policy-call value expectation, excluding type/existence checks.
+
+    Still not proof that the assertion distinguishes competing interpretations.
+    """
+    import textwrap
+    try:
+        tree = ast.parse(textwrap.dedent(quote))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    if len(tree.body) != 1 or not isinstance(tree.body[0], ast.Assert):
+        return False
+    test = tree.body[0].test
+    if isinstance(test, ast.Call) and isinstance(test.func, ast.Name):
+        return test.func.id not in {"isinstance", "hasattr", "callable", "all", "any", "bool"}
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        return isinstance(test.operand, ast.Call) and isinstance(test.operand.func, ast.Name) and test.operand.func.id not in {"isinstance", "hasattr", "callable"}
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1 or not isinstance(test.left, ast.Call) or not isinstance(test.left.func, ast.Name):
+        return False
+    if test.left.func.id in {"isinstance", "hasattr", "callable", "type", "len", "bool"}:
+        return False
+    rhs = test.comparators[0]
+    literal = isinstance(rhs, ast.Constant) and rhs.value is not None or isinstance(rhs, (ast.List, ast.Tuple)) and all(isinstance(n, ast.Constant) for n in rhs.elts)
+    return literal and isinstance(test.ops[0], (ast.Eq, ast.Is, ast.Gt, ast.GtE, ast.Lt, ast.LtE))
 
 
 def signature(node: ast.AST) -> str | None:
@@ -106,12 +155,18 @@ def discover_relationships(snapshot: Snapshot) -> tuple[list[DiscoveredRelations
                 if expression_signature:
                     expressions.append(expression_signature)
         matching = [fn for fn in functions if any(expr in fn.expressions for expr in expressions)]
+        rule = "python_expression_match_v1"
+        explanation = "An inline specification expression has the identical Python AST as a return value or branch condition in this unique function. This is static correspondence, not proof of intent or runtime behavior."
+        if not expressions:
+            matching = [fn for fn in functions if prose_matches(spec.quote, fn)]
+            rule = "prose_identifier_literal_v2"
+            explanation = "Prose shares function-identifier vocabulary and explicitly names its sole literal string return. This constrained lexical correspondence is a hypothesis, not general prose/code semantic equivalence."
         named = [fn for fn in matching if re.search(r"\b" + re.escape(fn.name) + r"\b", spec.quote)]
         matching = named or matching
         if len(matching) > 1:
             warnings.append(f"{spec.path}:L{spec.start_line}: ambiguous expression-to-function match; no implementation link emitted.")
         if len(matching) == 1:
-            relationships.append(DiscoveredRelationship(kind="IMPLEMENTS", source=matching[0].anchor, target=spec, origin="deterministic", rule="python_expression_match_v1", confidence=0.8, explanation="An inline specification expression has the identical Python AST as a return value or branch condition in this unique function. This is static correspondence, not proof of intent or runtime behavior."))
+            relationships.append(DiscoveredRelationship(kind="IMPLEMENTS", source=matching[0].anchor, target=spec, origin="deterministic", rule=rule, confidence=0.8 if expressions else 0.6, explanation=explanation))
 
     # Resolve direct, explicit imports only. Name rebinding is conservatively
     # rejected across the entire module, including local stores and parameters.
@@ -189,23 +244,33 @@ def validate_promotion_proposals(promotions, snapshot: Snapshot):
 
 
 def discover_assumptions(snapshot: Snapshot, relationships: list[DiscoveredRelationship]) -> list[Candidate]:
-    """Narrow offline baseline: explicit ambiguity + aligned executable spec.
+    """Find specification choices independently of implementation agreement.
 
-    This intentionally abstains on implicit ambiguities and unaligned prose.
+    Explicit unresolved requirements or newly introduced restrictive qualifiers
+    are reviewable signals, never proof of missing authorization.
     """
     requirements = list(markdown_lines(snapshot, "requirements"))
     candidates = []
-    for relation in relationships:
-        if relation.kind != "IMPLEMENTS" or relation.origin != "deterministic":
+    for spec in markdown_lines(snapshot, "specification"):
+        if NON_POLICY.search(spec.quote):
             continue
-        scores = [(len(tokens(req.quote) & tokens(relation.target.quote)), req) for req in requirements]
+        scores = [(len(tokens(req.quote) & tokens(spec.quote)), req) for req in requirements]
         scores.sort(key=lambda x: -x[0])
         if not scores or scores[0][0] < 2 or len(scores) > 1 and scores[0][0] == scores[1][0]:
             continue
         requirement = scores[0][1]
-        if not AMBIGUITY.search(requirement.quote):
+        explicit = bool(AMBIGUITY.search(requirement.quote))
+        # A before/after/only qualifier introduced by generated text is a
+        # domain-independent omission signal. Compare all relevant requirement
+        # lines; a partial snapshot still cannot prove absence of authorization.
+        relevant = [req for score, req in scores if score >= 2]
+        qualifiers = {m.group().lower() for m in QUALIFIER.finditer(spec.quote)}
+        introduced = qualifiers - {m.group().lower() for req in relevant for m in QUALIFIER.finditer(req.quote)}
+        if not explicit and not introduced:
             continue
-        supporting = [relation.source] + [r.source for r in relationships if r.kind == "TESTS" and r.target == relation.source]
-        evidence = [Evidence(**requirement.model_dump(), role="human_requirement"), Evidence(**relation.target.model_dump(), role="generated_decision"), *[Evidence(**a.model_dump(), role="supporting_context") for a in supporting[:10]]]
-        candidates.append(Candidate(title=("Unresolved choice: " + relation.target.quote)[:160], category="behavior", severity="medium", rationale="The best lexical requirement match explicitly leaves a choice unresolved, while the generated specification selects an expression that appears in code. This narrow static rule raises a hypothesis; it does not establish absence of authorization elsewhere.", alternatives=["Ask the requirement owner to authorize this exact interpretation.", "Select a different expression after clarifying the unresolved requirement."], affected_artifacts=list(dict.fromkeys(a.path for a in [relation.target, *supporting])), impact="The selected expression may constrain behavior differently from another interpretation; no experiment was executed.", confidence=0.65, evidence=evidence))
+        implementations = [r.source for r in relationships if r.kind == "IMPLEMENTS" and r.target == spec]
+        supporting = implementations + [r.source for r in relationships if r.kind == "TESTS" and r.target in implementations]
+        evidence = [Evidence(**requirement.model_dump(), role="human_requirement"), Evidence(**spec.model_dump(), role="generated_decision"), *[Evidence(**a.model_dump(), role="supporting_context") for a in supporting[:10]]]
+        reason = "The linked requirement explicitly leaves a choice unresolved." if explicit else "Generated text introduces a restrictive qualifier absent from lexically related selected requirement lines: " + ", ".join(sorted(introduced)) + "."
+        candidates.append(Candidate(title=("Unresolved choice: " + spec.quote)[:160], category="behavior", severity="medium", rationale=reason + " This lexical rule raises a hypothesis; it does not establish absence of authorization elsewhere. Code agreement is not required to identify a specification decision.", alternatives=["Ask the requirement owner to authorize this exact interpretation.", "Select a different interpretation after clarifying the requirement."], affected_artifacts=list(dict.fromkeys(a.path for a in [spec, *supporting])), impact="The selected interpretation may constrain behavior differently from another choice; no experiment was executed.", confidence=0.65 if explicit else 0.5, evidence=evidence))
     return candidates[:20]

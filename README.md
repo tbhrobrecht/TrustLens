@@ -1,5 +1,14 @@
 # TrustLens
 
+**Milestone 04: empirical feasibility first.** Following Siemens mentor Matthias's
+feedback, prioritize validated algorithms and reproducible experiments over hosting
+or production infrastructure. Static discovery v2, a frozen nine-case prospective
+test split, blinded independent-review packets, consistent LLM budgets, and a fixed
+shipping counterfactual CLI are implemented. Independent human review is pending;
+live LLM comparisons are skipped because no credentials are configured.
+[Actual results and reproduction commands](docs/MILESTONE_04.md) ·
+[Annotation protocol](docs/ANNOTATION_PROTOCOL.md).
+
 A TUM × Siemens research prototype for reviewing hidden assumptions in AI-generated software. TrustLens asks whether generated specifications, code, and tests introduced decisions that the original human requirements did not authorize.
 
 This first milestone provides a local, single-user workflow: ingest a bounded snapshot → inspect candidate hypotheses and source evidence → explicitly approve, reject, or request clarification → retain human decisions independently in SQLite.
@@ -74,9 +83,12 @@ backend/trustlens/
   pipeline.py       # reusable static and semantic analysis orchestration
   benchmark_inputs.py # bounded synthetic input loader, no ground truth
   evaluation.py     # prediction-first exact-match scoring CLI
+  benchmark_review.py # blinded input packets and reviewer disagreement reports
+  counterfactual.py # fixed first-party shipping experiment, not repository execution
 backend/tests/       # application tests
 demo_repository/     # deliberately ambiguous, unexecuted analysis input
 benchmarks/inputs/   # 12 synthetic repository scenarios
+benchmarks/test_inputs/ # 9 frozen prospective test scenarios, CLI-only
 benchmarks/annotations/ # scorer-only labels, never detector input
 benchmarks/results/  # actual static report/predictions and skipped LLM status
 frontend/src/
@@ -92,6 +104,8 @@ docs/architecture.md # architectural decisions and unfinished features
 ```powershell
 .venv/Scripts/python.exe -m pytest backend/tests -q
 .venv/Scripts/python.exe -m trustlens.evaluation --output .local/evaluation-static.json
+.venv/Scripts/python.exe -m trustlens.evaluation --split test --output .local/evaluation-test.json
+.venv/Scripts/python.exe -m trustlens.counterfactual --output .local/shipping-observed.json
 cd frontend
 npm.cmd test
 npm.cmd run build
@@ -105,10 +119,10 @@ SQLite defaults to `.local/trustlens.sqlite3` and is ignored by Git. Settings lo
 
 This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, webhooks, or PR write-back. An additive, versioned migration introduces graph tables on startup; older snapshots backfill graphs on first access without changing analysis or decision payloads. Back up SQLite before upgrades. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process with a 150-second overall timeout. SQLite stores source text locally; deletion and cross-run matching are unfinished.
 
-Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The original demo remains curated. Automatic static discovery requires explicit ambiguity cues and matching inline expressions; its documented misses/false positives remain in the benchmark report. AST extraction is Python-only. LLM-inferred links remain proposed and excluded from default traversal; opt in explicitly. Controlled counterfactual execution, semantic cross-commit matching, risk scoring, and VS Code integration are deferred. See [architectural decisions](docs/architecture.md).
+Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The original demo remains curated. Static discovery v2 supports explicit ambiguity, introduced qualifiers and limited prose/string-return correspondence; broader semantics remain unreliable. On the provisional nine-case test split, assumption/relationship/promotion F1 is .667/.970/.333. Development F1 is 1.0 for each task after tuning; neither set is independently reviewed. AST extraction is Python-only. LLM-inferred links remain proposed and excluded from default traversal; opt in explicitly. The counterfactual CLI executes only two fixed first-party shipping functions, never ingested code; it is separate from review authorization and detection scores. General repository execution, semantic cross-commit matching, risk scoring, and VS Code integration remain outside current scope. See [architectural decisions](docs/architecture.md).
 
 ## Next three development tasks
 
-1. Independently review benchmark labels and add held-out cases, claim-level scoring, and stronger negative examples.
-2. Execute the configured LLM-only/hybrid comparison and graph/static-link ablations; current live-provider runs are skipped, not scored.
-3. Extend implicit-ambiguity, prose/code, import, and tentative-statement handling with explainable abstentions. Counterfactual execution remains later work. See [roadmap](docs/ROADMAP.md).
+1. Obtain blinded independent labels and adjudication; create the next test version with an independent author and claim-level units.
+2. Execute configured LLM-only/hybrid comparisons and graph ablations with frozen budgets; current live-provider runs are skipped, not scored.
+3. Improve implicit numeric choices, semantic authorization, preserved ambiguity and qualified calls using development data, then evaluate on a new frozen test split. See [roadmap](docs/ROADMAP.md).

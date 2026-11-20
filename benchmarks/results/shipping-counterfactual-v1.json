@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "experiment": "shipping-basis-fixed-v1",
+  "evidence_kind": "observed_controlled_execution",
+  "created_at": "2026-11-20T15:28:27.431128+00:00",
+  "source_sha256": "f26a9994cafec05caef85d293dc54e8062dfd428c47d7d113d471e0c24651d5a",
+  "input_sha256": "627cd68e079a4e86e19ed35c76b6fb2ff0a61946b1f5306abd4010f825d18949",
+  "variant_sources": {
+    "before_discount": {
+      "path": "backend/trustlens/counterfactual.py",
+      "start_line": 20,
+      "end_line": 21,
+      "quote": "def before_discount(subtotal: Decimal, discount: Decimal) -> bool:\n    return subtotal > Decimal(\"100\")"
+    },
+    "after_discount": {
+      "path": "backend/trustlens/counterfactual.py",
+      "start_line": 24,
+      "end_line": 25,
+      "quote": "def after_discount(subtotal: Decimal, discount: Decimal) -> bool:\n    return subtotal - discount > Decimal(\"100\")"
+    }
+  },
+  "observations": [
+    {
+      "case": "below",
+      "subtotal": "99",
+      "discount": "0",
+      "before_discount": false,
+      "after_discount": false,
+      "differs": false
+    },
+    {
+      "case": "boundary",
+      "subtotal": "100",
+      "discount": "0",
+      "before_discount": false,
+      "after_discount": false,
+      "differs": false
+    },
+    {
+      "case": "above",
+      "subtotal": "101",
+      "discount": "0",
+      "before_discount": true,
+      "after_discount": true,
+      "differs": false
+    },
+    {
+      "case": "discount_crosses",
+      "subtotal": "120",
+      "discount": "30",
+      "before_discount": true,
+      "after_discount": false,
+      "differs": true
+    },
+    {
+      "case": "discount_reaches_boundary",
+      "subtotal": "120",
+      "discount": "20",
+      "before_discount": true,
+      "after_discount": false,
+      "differs": true
+    },
+    {
+      "case": "still_above",
+      "subtotal": "150",
+      "discount": "20",
+      "before_discount": true,
+      "after_discount": true,
+      "differs": false
+    }
+  ],
+  "differing_cases": 2,
+  "scope": "Fixed first-party functions only. No ingested repository code, generated tests or LLM output executed. Observed differences demonstrate sensitivity to interpretation, not intended policy, authorization, or repository correctness."
+}
