@@ -45,3 +45,28 @@ def test_scenario_presence_kappa_has_explicit_universe_and_known_result():
     agreement = result["tasks"]["assumptions"]["scenario_presence_agreement"]
     assert agreement["n"] == 4 and agreement["observed_agreement"] == .5 and agreement["cohen_kappa"] == 0
     assert result["tasks"]["relationships"]["scenario_presence_agreement"]["cohen_kappa"] is None
+
+
+def test_uncertainties_and_new_adjudicator_units_have_explicit_resolutions(settings,tmp_path):
+    left=make_packet(INPUT_ROOT,tmp_path/"packet",settings)
+    for row in left["scenarios"]:
+        row["rationale"]="Artificial regression label; not an actual human review."
+    left["review"]={"reviewer":"Test A","completed":True,"independent_of_detector_author":True}
+    right=copy.deepcopy(left)
+    right["review"]["reviewer"]="Test B"
+    left["scenarios"][0]["uncertainties"]=["Artificial unresolved interpretation."]
+    package=prepare_adjudication(left,right,INPUT_ROOT)
+    package["adjudicator"]={"reviewer":"Test C","completed":True,"independent_of_detector_author":True}
+    package["case_rationales"]={key:"Artificial adjudication rationale." for key in package["case_rationales"]}
+    with pytest.raises(ValueError,match="uncertainty"):
+        finalize_adjudication(package,INPUT_ROOT)
+    package["uncertainty_resolutions"][0]["resolution"]="Artificial test resolution, not research data."
+    package["additions"]=[{"id":left["scenarios"][0]["id"],"task":"assumptions","unit":"specification.md:2:2","reason":"Artificial newly identified label."}]
+    final=finalize_adjudication(package,INPUT_ROOT)
+    validate_independent_review(final,INPUT_ROOT)
+    assert final["scenarios"][0]["assumptions"]==["specification.md:2:2"]
+    assert not final["scenarios"][0]["uncertainties"]
+    assert final["adjudication"]["source_reviews"][0]["scenarios"][0]["uncertainties"]
+    final["adjudication"]["uncertainty_resolutions"][0]["resolution"]=""
+    with pytest.raises(ValueError,match="uncertainty"):
+        validate_independent_review(final,INPUT_ROOT)

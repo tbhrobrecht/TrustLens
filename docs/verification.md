@@ -1,5 +1,26 @@
 # Verification record
 
+## Executable research workflows · 20 November 2026
+
+| Check | Actual result |
+| --- | --- |
+| Backend | **152 passed**. Coverage includes strict source/witness annotation checks, archived scoring without inference, uncertain-review adjudication, novel adjudicator additions, repeated-call bounds/resume, participant materials/consent/order/timing/withdrawal, and quantity/prose generalization. One existing Starlette/httpx warning. |
+| Frontend/build | **15 tests passed**; TypeScript/Vite production build passed. No UI redesign/dependency addition. |
+| Independent review readiness | Saved v4 predictions bind to original inputs. Default scorer awaits independent labels with null metrics; no human review/IAA score invented. |
+| Model readiness | No API key/default model configured. Real provider calls/results absent; comparison orchestration tests use temporary stand-ins only. |
+| Participant preparation | Actual local preparation: **6 planned slots, 30 tasks, 10 per condition**. Consent/response counts **0/0**; accuracy/time/workload null. Both readable and machine materials validated. Collection uses a separate local DB. |
+| Detector v4 prospective test | Ten new inputs after source/budget freeze. Assumption P/R/F1 **.8333/1/.9091**; relationship **.9500/1/.9744**; promotion **.6000/1/.7500**. Single-AI-author provisional labels; no independent claim. |
+| Retained errors | Numeric correspondence despite conflicting units; explicit permitted-range authorization missed. No tuning followed this test exposure. |
+| Ablations | Promotion F1: citation-only **.7500**, no assertion guard **.6667**, no prose links **.4000**. Intervals include zero; no general improvement claim. |
+| Repeatability/lineage | Byte-identical repeated detector-v4 predictions at checkpoint `1759e44`. Subsequent annotation-only correction invalidates whole-source freeze as designed; saved-prediction scoring works without replaying inference or rewriting history. |
+| Preservation | Original frozen fixtures/labels/reports unchanged. Existing graph/review regression passes; no user application DB modified, external messages, push, or untrusted code execution. |
+
+See [MILESTONE_06.md](MILESTONE_06.md). Actual independent labels, provider/model
+configuration and consented participant data remain external requirements for new
+empirical claims. Synthetic test judgments are not reported as human observations.
+
+## Historical baseline
+
 Executed on 18 November 2026 on Windows, Python 3.12.2 and Node.js 22.18.0.
 
 | Check | Actual result |

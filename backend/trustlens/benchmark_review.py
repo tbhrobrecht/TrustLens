@@ -61,7 +61,7 @@ def make_packet(root: Path, output: Path, settings: Settings) -> dict:
     return template
 
 
-def validate_review(labels: dict, root: Path):
+def validate_review(labels: dict, root: Path, allow_uncertainties=False):
     """Check review completeness, revision binding and source ranges, not truth."""
     AnnotationReview.model_validate(labels)
     expected = {entry["id"] for entry in list_benchmarks(root)}
@@ -71,8 +71,10 @@ def validate_review(labels: dict, root: Path):
     if labels.get("input_sha256") != input_fingerprint(root):
         raise ValueError("Review input hashes do not match")
     for row in rows:
-        if not row.get("rationale", "").strip() or row.get("uncertainties"):
+        if not row.get("rationale", "").strip() or row.get("uncertainties") and not allow_uncertainties:
             raise ValueError("Each scenario needs a rationale and resolved uncertainties before scoring")
+        if any(not note.strip() for note in row.get("uncertainties",[])):
+            raise ValueError("Uncertainty notes must be nonblank")
         snapshot = load_benchmark(AnalysisRequest(source="benchmark", benchmark_id=row["id"]), Settings(_env_file=None), root)
         if row.get("input_revision") != snapshot.revision:
             raise ValueError("Review revision mismatch")
@@ -116,7 +118,7 @@ def compare_reviews(left: dict, right: dict) -> dict:
     a, b = ({r["id"]: r for r in labels["scenarios"]} for labels in (left, right))
     if len(a) != len(left["scenarios"]) or len(b) != len(right["scenarios"]) or set(a) != set(b) or left.get("input_sha256") != right.get("input_sha256"):
         raise ValueError("Review inputs must match")
-    result = {"scope": "Symmetric exact-unit pairwise F1, not accuracy or adjudicated ground truth", "tasks": {}}
+    result = {"scope": "Symmetric exact-unit pairwise F1, not accuracy or adjudicated ground truth", "tasks": {}, "unresolved_uncertainty_counts":{"left":sum(len(row.get("uncertainties",[])) for row in a.values()),"right":sum(len(row.get("uncertainties",[])) for row in b.values())}}
     for task in ("assumptions", "relationships", "promotions"):
         score = metrics([[key, unit] for key, r in a.items() for unit in r[task]], [[key, unit] for key, r in b.items() for unit in r[task]])
         result["tasks"][task] = {"pairwise_f1": score["f1"], "left_only": score["false_positives"], "right_only": score["false_negatives"]}
@@ -140,7 +142,7 @@ def attested(labels: dict) -> bool:
 
 def prepare_adjudication(left: dict, right: dict, root: Path) -> dict:
     for labels in (left, right):
-        validate_review(labels, root)
+        validate_review(labels, root, allow_uncertainties=True)
         if not attested(labels):
             raise ValueError("Completed independent review attestations are required")
     if left["review"]["reviewer"].strip().casefold() == right["review"]["reviewer"].strip().casefold():
@@ -151,7 +153,8 @@ def prepare_adjudication(left: dict, right: dict, root: Path) -> dict:
         for side, key in (("left", "left_only"), ("right", "right_only")):
             for ident, unit in result[key]:
                 decisions.append({"id": ident, "task": task, "unit": unit, "source": side, "include": None, "reason": ""})
-    return {"source_reviews": [left, right], "source_review_sha256": [review_hash(left), review_hash(right)], "decisions": decisions, "case_rationales": {r["id"]: "" for r in left["scenarios"]}, "adjudicator": {"reviewer": "", "independent_of_detector_author": False, "completed": False}}
+    uncertainties=[{"id":row["id"],"reviewer":labels["review"]["reviewer"],"index":i,"uncertainty":note,"resolution":""} for labels in (left,right) for row in labels["scenarios"] for i,note in enumerate(row.get("uncertainties",[]))]
+    return {"source_reviews": [left, right], "source_review_sha256": [review_hash(left), review_hash(right)], "decisions": decisions, "uncertainty_resolutions":uncertainties,"additions":[], "case_rationales": {r["id"]: "" for r in left["scenarios"]}, "adjudicator": {"reviewer": "", "independent_of_detector_author": False, "completed": False}}
 
 
 def finalize_adjudication(package: dict, root: Path) -> dict:
@@ -167,14 +170,29 @@ def finalize_adjudication(package: dict, root: Path) -> dict:
         raise ValueError("Each disagreement requires an explicit include/exclude and reason")
     if set(package["case_rationales"]) != set(expected["case_rationales"]):
         raise ValueError("Adjudication rationale IDs must match the reviewed cases")
+    def uncertainty_key(row):
+        return json.dumps([row["id"],row["reviewer"],row["index"],row["uncertainty"]])
+    resolutions=package.get("uncertainty_resolutions",[])
+    if len(resolutions)!=len(expected["uncertainty_resolutions"]) or {uncertainty_key(row) for row in resolutions}!={uncertainty_key(row) for row in expected["uncertainty_resolutions"]} or any(not row["resolution"].strip() for row in resolutions):
+        raise ValueError("Every reviewer uncertainty needs an explicit retained resolution")
     output = json.loads(json.dumps(left))
     right_rows = {r["id"]: r for r in right["scenarios"]}
     for row in output["scenarios"]:
         row["rationale"] = package["case_rationales"].get(row["id"], "")
+        row["uncertainties"]=[]
         for task in ("assumptions", "relationships", "promotions"):
             rhs = {json.dumps(v, sort_keys=True) for v in right_rows[row["id"]][task]}
             row[task] = [v for v in row[task] if json.dumps(v, sort_keys=True) in rhs]
             row[task].extend(d["unit"] for d in package["decisions"] if d["id"] == row["id"] and d["task"] == task and d["include"])
+    rows={row["id"]:row for row in output["scenarios"]}
+    for addition in package.get("additions",[]):
+        ident,task=addition["id"],addition["task"]
+        if ident not in rows or task not in {"assumptions","relationships","promotions"} or not addition["reason"].strip():
+            raise ValueError("Novel adjudicator units require a valid case/task and reason")
+        prior={json.dumps(unit,sort_keys=True) for labels in (left,right) for row in labels["scenarios"] if row["id"]==ident for unit in row[task]}
+        if json.dumps(addition["unit"],sort_keys=True) in prior:
+            raise ValueError("Resolve existing review units through the disagreement decisions")
+        rows[ident][task].append(addition["unit"])
     output.update({"review": package["adjudicator"], "annotation_status": "independent_adjudication_attested", "adjudication": package})
     output = json.loads(json.dumps(output))
     validate_review(output, root)
@@ -212,8 +230,8 @@ def main():
         args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     elif args.compare:
         left, right = [json.loads(path.read_text(encoding="utf-8")) for path in args.compare]
-        validate_review(left, root)
-        validate_review(right, root)
+        validate_review(left, root, allow_uncertainties=True)
+        validate_review(right, root, allow_uncertainties=True)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(compare_reviews(left, right), indent=2) + "\n", encoding="utf-8")
     else:

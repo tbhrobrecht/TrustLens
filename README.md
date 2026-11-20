@@ -121,7 +121,7 @@ docs/architecture.md # architectural decisions and unfinished features
 ```powershell
 .venv/Scripts/python.exe -m pytest backend/tests -q
 .venv/Scripts/python.exe -m trustlens.evaluation --output .local/evaluation-static.json
-.venv/Scripts/python.exe -m trustlens.research --input-root benchmarks/prospective_detector4 --annotations benchmarks/annotations/detector4-test.json --freeze benchmarks/freeze-detector4-v5.json --include-llm --output .local/detector4-study.json
+.venv/Scripts/python.exe -m trustlens.review_scoring --predictions benchmarks/results/detector4-study-v5.predictions.json --input-root benchmarks/prospective_detector4 --annotations benchmarks/annotations/detector4-test.json --allow-provisional --output .local/archived-detector4-scores.json
 .venv/Scripts/python.exe -m trustlens.counterfactual --output .local/shipping-observed.json
 cd frontend
 npm.cmd test

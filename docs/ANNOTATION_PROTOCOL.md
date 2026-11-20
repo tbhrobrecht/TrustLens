@@ -24,8 +24,10 @@ Independent human annotation and adjudication remain pending.
    are presentation aids; anchor line numbers refer to the original file text.
 4. Every case needs a rationale for positives **and negatives**. Put uncertain
    judgments in `uncertainties` initially. Discuss disagreements only after both
-   reviews are saved. Resolve them in a separate adjudicated file, retaining the
-   original reviews and an adjudication log with reasons and reviewer IDs.
+   reviews are saved. Completed primary reviews may retain notes for adjudication;
+   the package requires a resolution for each. Retain original reviews and an audit
+   with reasons/reviewer IDs. Units missed by both reviewers may be entered as
+   reasoned adjudicator additions; existing units use disagreement decisions.
 5. Set `review.independent_of_detector_author=true`, `review.completed=true` and
    `annotation_status="independently_reviewed"` only after real independent review
    and resolved uncertainties. This is an explicit attestation, not a generated
@@ -80,8 +82,8 @@ left/right disagreements, **not** independent ground truth, inter-rater accuracy
 or unit-level Cohen's kappa (there is no enumerated negative unit universe).
 Scenario-level presence kappa is reported separately with its finite universe.
 When both label
-sets are empty, agreement F1 is undefined/null. Keep unresolved initial notes in
-original review records; compare finalized copies after explicitly resolving them.
+sets are empty, agreement F1 is undefined/null. Comparison retains unresolved-note
+counts; final scoring requires resolved uncertainties and the complete audit.
 
 The independent scoring gate checks the same structural bindings and review
 attestation. It cannot check whether a rationale is semantically correct, whether
