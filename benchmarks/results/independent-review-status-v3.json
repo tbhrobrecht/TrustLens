@@ -1,0 +1,6 @@
+{
+  "status": "awaiting_independent_human_reviews",
+  "agreement_metrics": null,
+  "independently_validated_detection_metrics": null,
+  "reason": "No independent human labels or adjudication were supplied. Blinded packet and audited review workflows are implemented; no synthetic reviewer data is presented as research evidence."
+}

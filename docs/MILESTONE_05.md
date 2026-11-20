@@ -108,3 +108,35 @@ Verification: **121 backend tests passed**. Tests cover fixed boundaries, unknow
 registry entries, extra code fields, whitespace mapping, persistence/reopen,
 approval independence, original payload retention, FK/integrity and rollback.
 The workspace user's database was not modified; tests use temporary databases.
+
+## Priority 4 — blinded review, agreement and adjudication
+
+Packet generation now refuses to overwrite a nonempty folder. Evaluation-only
+`--input-root` supports each frozen input version. It still reads no annotations
+or predictions. A fresh packet was generated to `.local/blind-p4-review` with
+numbered source, revision/hash bindings, and empty labels.
+
+The review tool now prepares adjudication packages from two completed, distinct,
+independently attested reviewer IDs. It retains both full source reviews and hashes,
+enumerates exact-unit disagreements, and requires an explicit include/exclude plus
+reason for each, final per-case rationale and completed adjudicator attestation.
+Finalized labels preserve the audit; the independent scoring gate reconstructs the
+labels from it and rejects a mismatch. Self-declared IDs/attestations are not
+authenticated identities or proof of blinding. No human judgment is generated.
+
+Agreement reports preserve exact-unit pairwise F1 and add Cohen's kappa for the
+**enumerated scenario-level presence/absence task**, separately named. This is not
+unit-level kappa: an unbounded universe of absent semantic links is not assumed.
+Uniform/empty marginal cases yield null kappa. There are no actual human review
+files, so agreement/adjudication/independent-effectiveness results remain **pending**.
+Synthetic unit-test reviewers are only regression inputs, never research data.
+
+```powershell
+.venv/Scripts/python.exe -m trustlens.benchmark_review --input-root benchmarks/prospective_v3 --prepare-adjudication .local/reviewer-a.json .local/reviewer-b.json --output .local/adjudication.json
+# Humans resolve decisions/rationales and explicitly attest in that package:
+.venv/Scripts/python.exe -m trustlens.benchmark_review --input-root benchmarks/prospective_v3 --finalize-adjudication .local/adjudication.json --output .local/adjudicated-labels.json
+```
+
+Verification: **123 backend tests passed**, including incomplete/tampered audit,
+same reviewer, packet overwrite prevention and a known kappa calculation. No
+reviewers were contacted. Independent review remains an external-input limitation.

@@ -124,8 +124,8 @@ async def evaluate(output: Path, settings: Settings, method: str = "static", inp
         labels = json.loads(raw_labels)
         independent = bool(labels.get("review", {}).get("independent_of_detector_author") is True and labels.get("review", {}).get("reviewer", "").strip() and labels.get("review", {}).get("completed") is True)
         if independent:
-            from .benchmark_review import validate_review
-            validate_review(labels, input_root)
+            from .benchmark_review import validate_independent_review
+            validate_independent_review(labels, input_root)
         if require_independent and not independent:
             result = {**header, "status": "awaiting_independent_review", "reason": "Labels lack a completed, explicitly independent reviewer attestation. Predictions retained; no independent scores claimed.", "annotation_status": labels["annotation_status"], "annotation_sha256": hashlib.sha256(raw_labels).hexdigest(), "metrics": None}
         else:

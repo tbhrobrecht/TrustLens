@@ -5,6 +5,7 @@ must work independently before seeing model output or provisional labels.
 """
 import argparse
 import json
+import hashlib
 from pathlib import Path
 
 from .benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
@@ -14,6 +15,8 @@ from .models import AnalysisRequest
 
 
 def make_packet(root: Path, output: Path, settings: Settings) -> dict:
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Use a new empty packet directory; existing reviewer work must not be overwritten")
     output.mkdir(parents=True, exist_ok=True)
     rows = []
     for entry in list_benchmarks(root):
@@ -43,6 +46,9 @@ def validate_review(labels: dict, root: Path):
         if row.get("input_revision") != snapshot.revision:
             raise ValueError("Review revision mismatch")
         files = {a.path: a for a in snapshot.artifacts}
+        for task in ("assumptions", "relationships", "promotions"):
+            if len({json.dumps(unit, sort_keys=True) for unit in row[task]}) != len(row[task]):
+                raise ValueError("Review label units must not be duplicated")
         def anchor(value, kinds):
             path, start, end = value.rsplit(":", 2)
             artifact = files.get(path)
@@ -68,17 +74,94 @@ def compare_reviews(left: dict, right: dict) -> dict:
     for task in ("assumptions", "relationships", "promotions"):
         score = metrics([[key, unit] for key, r in a.items() for unit in r[task]], [[key, unit] for key, r in b.items() for unit in r[task]])
         result["tasks"][task] = {"pairwise_f1": score["f1"], "left_only": score["false_positives"], "right_only": score["false_negatives"]}
+        x, y = [bool(a[key][task]) for key in a], [bool(b[key][task]) for key in a]
+        n = len(x)
+        observed = sum(i == j for i, j in zip(x, y)) / n if n else None
+        px, py = sum(x) / n if n else 0, sum(y) / n if n else 0
+        expected = px * py + (1 - px) * (1 - py)
+        result["tasks"][task]["scenario_presence_agreement"] = {"n": n, "observed_agreement": observed, "cohen_kappa": (observed - expected) / (1 - expected) if n and expected != 1 else None, "scope": "Any labeled unit present per scenario; not unit-level kappa or detector accuracy"}
     return result
+
+
+def review_hash(labels: dict) -> str:
+    return hashlib.sha256(json.dumps(labels, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def attested(labels: dict) -> bool:
+    review = labels.get("review", {})
+    return review.get("independent_of_detector_author") is True and review.get("completed") is True and bool(review.get("reviewer", "").strip())
+
+
+def prepare_adjudication(left: dict, right: dict, root: Path) -> dict:
+    for labels in (left, right):
+        validate_review(labels, root)
+        if not attested(labels):
+            raise ValueError("Completed independent review attestations are required")
+    if left["review"]["reviewer"].strip().casefold() == right["review"]["reviewer"].strip().casefold():
+        raise ValueError("Two distinct reviewer IDs are required")
+    comparison = compare_reviews(left, right)
+    decisions = []
+    for task, result in comparison["tasks"].items():
+        for side, key in (("left", "left_only"), ("right", "right_only")):
+            for ident, unit in result[key]:
+                decisions.append({"id": ident, "task": task, "unit": unit, "source": side, "include": None, "reason": ""})
+    return {"source_reviews": [left, right], "source_review_sha256": [review_hash(left), review_hash(right)], "decisions": decisions, "case_rationales": {r["id"]: "" for r in left["scenarios"]}, "adjudicator": {"reviewer": "", "independent_of_detector_author": False, "completed": False}}
+
+
+def finalize_adjudication(package: dict, root: Path) -> dict:
+    left, right = package["source_reviews"]
+    expected = prepare_adjudication(left, right, root)
+    if package["source_review_sha256"] != expected["source_review_sha256"] or not attested({"review": package["adjudicator"]}):
+        raise ValueError("Original review hashes and explicit adjudicator attestation are required")
+    def key(row):
+        return json.dumps([row["id"], row["task"], row["unit"], row["source"]], sort_keys=True)
+    if len(package["decisions"]) != len(expected["decisions"]) or {key(r) for r in package["decisions"]} != {key(r) for r in expected["decisions"]}:
+        raise ValueError("Every disagreement must be resolved exactly once")
+    if any(type(row["include"]) is not bool or not row["reason"].strip() for row in package["decisions"]):
+        raise ValueError("Each disagreement requires an explicit include/exclude and reason")
+    output = json.loads(json.dumps(left))
+    right_rows = {r["id"]: r for r in right["scenarios"]}
+    for row in output["scenarios"]:
+        row["rationale"] = package["case_rationales"].get(row["id"], "")
+        for task in ("assumptions", "relationships", "promotions"):
+            rhs = {json.dumps(v, sort_keys=True) for v in right_rows[row["id"]][task]}
+            row[task] = [v for v in row[task] if json.dumps(v, sort_keys=True) in rhs]
+            row[task].extend(d["unit"] for d in package["decisions"] if d["id"] == row["id"] and d["task"] == task and d["include"])
+    output.update({"review": package["adjudicator"], "annotation_status": "independent_adjudication_attested", "adjudication": package})
+    validate_review(output, root)
+    return output
+
+
+def validate_independent_review(labels: dict, root: Path):
+    if not attested(labels):
+        raise ValueError("Independent completed reviewer attestation missing")
+    validate_review(labels, root)
+    if "adjudication" in labels:
+        reconstructed = finalize_adjudication(labels["adjudication"], root)
+        if reconstructed != labels:
+            raise ValueError("Adjudicated labels disagree with retained review/decision audit")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", choices=["development", "test"], default="test")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--compare", nargs=2, type=Path, metavar=("LEFT", "RIGHT"))
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--compare", nargs=2, type=Path, metavar=("LEFT", "RIGHT"))
+    group.add_argument("--prepare-adjudication", nargs=2, type=Path, metavar=("LEFT", "RIGHT"))
+    group.add_argument("--finalize-adjudication", type=Path)
+    parser.add_argument("--input-root", type=Path)
     args = parser.parse_args()
-    root = INPUT_ROOT if args.split == "development" else ROOT / "benchmarks/test_inputs"
-    if args.compare:
+    root = args.input_root or (INPUT_ROOT if args.split == "development" else ROOT / "benchmarks/test_inputs")
+    if args.prepare_adjudication or args.finalize_adjudication:
+        if args.prepare_adjudication:
+            left, right = [json.loads(p.read_text(encoding="utf-8")) for p in args.prepare_adjudication]
+            result = prepare_adjudication(left, right, root)
+        else:
+            result = finalize_adjudication(json.loads(args.finalize_adjudication.read_text(encoding="utf-8")), root)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    elif args.compare:
         left, right = [json.loads(path.read_text(encoding="utf-8")) for path in args.compare]
         validate_review(left, root)
         validate_review(right, root)

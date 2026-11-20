@@ -1,5 +1,10 @@
 # Independent annotation protocol
 
+> The continuation adds audited adjudication and separately scoped scenario-
+> presence Cohen's kappa: [MILESTONE_05.md](MILESTONE_05.md), priority 4. No human
+> annotations have been obtained. Use `--input-root` for the desired frozen suite.
+> Packet generation refuses nonempty output directories to protect reviewer work.
+
 This protocol supports review; it is not evidence that review has occurred.
 The provisional development/test labels were written by the detector's AI author.
 Independent human annotation and adjudication remain pending.
