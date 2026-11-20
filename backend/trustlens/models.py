@@ -120,6 +120,16 @@ class Finding(Candidate):
     decisions: list[Decision] = Field(default_factory=list)
 
 
+class LLMRun(StrictModel):
+    request_sha256: str
+    response_model: str | None = None
+    finish_reason: str | None = None
+    elapsed_seconds: float = Field(ge=0)
+    prompt_tokens: int | None = Field(default=None, ge=0)
+    completion_tokens: int | None = Field(default=None, ge=0)
+    total_tokens: int | None = Field(default=None, ge=0)
+
+
 class Analysis(StrictModel):
     id: str
     created_at: str
@@ -130,4 +140,6 @@ class Analysis(StrictModel):
     relationships: list[DiscoveredRelationship] = Field(default_factory=list, max_length=200)
     discovery_version: int = 0
     semantic_promotions: list[PromotionProposal] = Field(default_factory=list, max_length=100)
+    llm_run: LLMRun | None = None
+    semantic_relationships: list[RelationshipProposal] = Field(default_factory=list, max_length=100)
 

@@ -90,6 +90,9 @@ async def predict_inputs(settings: Settings, method: str, root: Path = INPUT_ROO
                 nodes = {n.id: n for n in graph.nodes}
                 promotions = [[anchor_key(nodes[p.path.node_ids[1]].source), anchor_key(nodes[p.path.node_ids[-1]].source)] for finding in analysis.findings for p in propagation_report(graph, finding.id, include_proposed=method == "hybrid").promotions]
             predictions.append({"id": entry["id"], "input_revision": snapshot.revision, "analysis_id": analysis.id, "elapsed_seconds": round(perf_counter() - started, 6), "selected_files": len(snapshot.artifacts), "selected_bytes": sum(a.size_bytes for a in snapshot.artifacts), "warnings": snapshot.warnings, "assumptions": assumptions, "relationships": relationships, "promotions": promotions})
+            if method != "static":
+                predictions[-1]["llm_run"] = analysis.llm_run.model_dump() if analysis.llm_run else None
+                predictions[-1]["semantic_evidence"] = {"findings": [f.model_dump() for f in analysis.findings], "merged_relationships": [r.model_dump() for r in analysis.relationships], "raw_relationship_proposals": [r.model_dump() for r in analysis.semantic_relationships], "direct_promotions": [p.model_dump() for p in analysis.semantic_promotions]}
         except Exception as exc:
             # No response bodies, secrets, source text, or guessed negative label.
             errors.append({"id": entry["id"], "error_type": type(exc).__name__})

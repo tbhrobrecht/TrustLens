@@ -15,12 +15,17 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     candidates = discover_assumptions(snapshot, relationships) if method == "static" else []
     model = None
     semantic_promotions = []
+    llm_run = None
+    semantic_relationships = []
     if method != "static":
         if not settings.llm_configured:
             raise AnalysisError("Semantic analysis requires LLM_BASE_URL, LLM_API_KEY and LLM_MODEL; select static analysis to work offline.")
-        output = await (engine or OpenAICompatibleEngine(settings)).analyze_bundle(snapshot)
+        semantic_engine = engine or OpenAICompatibleEngine(settings)
+        output = await semantic_engine.analyze_bundle(snapshot)
+        llm_run = getattr(semantic_engine, "last_run", None)
         candidates = output.findings
         semantic_promotions = output.promotions
+        semantic_relationships = output.relationships
         model = settings.llm_model
         # Static corroboration wins for identical anchors; inferred-only edges
         # remain separate proposals, never relabeled deterministic by citation checks.
@@ -38,4 +43,4 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     if not any(artifact.kind == "requirements" for artifact in snapshot.artifacts):
         snapshot.warnings.append("No requirements artifact selected; absence of candidates does not establish authorization.")
     snapshot.warnings.append("Automatic static analysis uses bounded lexical/syntax rules for explicit gaps and introduced qualifiers; no code was executed." if method == "static" else "Semantic relationships are LLM-inferred hypotheses; static checks verify source/syntax, not human intent.")
-    return Analysis(id=str(uuid4()), created_at=utc_now(), mode="static" if method == "static" else "hybrid" if method == "hybrid" else "llm", model=model, snapshot=snapshot, findings=[Finding(**candidate.model_dump(), id=str(uuid4())) for candidate in candidates], relationships=relationships, discovery_version=DISCOVERY_VERSION, semantic_promotions=semantic_promotions)
+    return Analysis(id=str(uuid4()), created_at=utc_now(), mode="static" if method == "static" else "hybrid" if method == "hybrid" else "llm", model=model, snapshot=snapshot, findings=[Finding(**candidate.model_dump(), id=str(uuid4())) for candidate in candidates], relationships=relationships, discovery_version=DISCOVERY_VERSION, semantic_promotions=semantic_promotions, llm_run=llm_run, semantic_relationships=semantic_relationships)

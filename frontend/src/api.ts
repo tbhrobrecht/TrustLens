@@ -6,10 +6,11 @@ export interface Finding {
   rationale: string; alternatives: string[]; affected_artifacts: string[]; impact: string; confidence: number; evidence: Evidence[]; status: ReviewStatus; decisions: Decision[]
 }
 export interface Artifact { path: string; content: string; kind: 'requirements' | 'specification' | 'code' | 'test' | 'other'; size_bytes: number }
+export interface LLMRun { request_sha256: string; response_model: string | null; finish_reason: string | null; elapsed_seconds: number; prompt_tokens: number | null; completion_tokens: number | null; total_tokens: number | null }
 export interface Analysis {
   id: string; created_at: string; mode: 'deterministic_demo' | 'llm' | 'unconfigured' | 'static' | 'hybrid'; model: string | null;
   snapshot: { repository: string; branch: string; revision: string; source: 'demo' | 'github' | 'benchmark'; scope: string; artifacts: Artifact[]; warnings: string[] };
-  findings: Finding[]
+  findings: Finding[]; llm_run?: LLMRun | null
 }
 export interface AnalysisRequest { source: 'demo' | 'github' | 'benchmark'; repository_url: string; branch: string; scope: string; max_files: number; benchmark_id?: string; analysis_method?: 'default' | 'static' | 'hybrid' }
 export interface BenchmarkSummary { id: string; domain: string }
@@ -18,7 +19,7 @@ export interface RunSummary { id: string; created_at: string; repository: string
 export type NodeKind = 'Requirement' | 'Assumption' | 'SpecificationElement' | 'CodeArtifact' | 'TestArtifact' | 'DocumentationArtifact' | 'Evidence' | 'HumanDecision' | 'VerificationResult'
 export interface SourceRef { path: string; revision: string; start_line: number; end_line: number }
 export interface GraphNode { id: string; kind: NodeKind; label: string; source: SourceRef | null; finding_id: string | null; review_status: ReviewStatus | null; attributes: Record<string, unknown> }
-export interface GraphEdge { id: string; kind: 'DERIVED_FROM' | 'INTRODUCES_ASSUMPTION' | 'IMPLEMENTS' | 'TESTS' | 'SUPPORTS' | 'CONTRADICTS' | 'DEPENDS_ON' | 'PROPAGATES_TO' | 'REFERENCES' | 'AUTHORIZED_BY'; source: string; target: string; provenance: 'observed' | 'deterministic' | 'curated' | 'llm_proposed' | 'human_confirmed'; verification: 'observed' | 'hypothesis' | 'human_confirmed'; confidence: number | null; rule: string; explanation: string; evidence_ids: string[] }
+export interface GraphEdge { id: string; kind: 'DERIVED_FROM' | 'INTRODUCES_ASSUMPTION' | 'IMPLEMENTS' | 'TESTS' | 'SUPPORTS' | 'CONTRADICTS' | 'DEPENDS_ON' | 'PROPAGATES_TO' | 'REFERENCES' | 'AUTHORIZED_BY'; source: string; target: string; provenance: 'observed' | 'deterministic' | 'curated' | 'llm_proposed' | 'human_confirmed'; verification: 'observed' | 'hypothesis' | 'human_confirmed'; confidence: number | null; rule: string; explanation: string; evidence_ids: string[]; value_expectation?: boolean | null }
 export interface KnowledgeGraph { analysis_id: string; revision: string; schema_version: number; nodes: GraphNode[]; edges: GraphEdge[]; warnings: string[] }
 export interface GraphPath { node_ids: string[]; edge_ids: string[]; depth: number; uncertain: boolean }
 export interface TraversalResult { start: string; direction: 'upstream' | 'downstream'; paths: GraphPath[]; truncated: boolean }

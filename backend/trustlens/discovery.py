@@ -242,7 +242,7 @@ def validate_relationships(relationships: list[DiscoveredRelationship], snapshot
                 raise ValueError("Implementation proposals require code-function and requirement/specification endpoints")
         elif relation.kind == "TESTS":
             assertions = [n for n in ast.walk(modules.get(left.path, ast.Module(body=[], type_ignores=[]))) if isinstance(n, ast.Assert)]
-            if left.kind != "test" or right.kind != "code" or not any(n.lineno <= relation.source.start_line and n.end_lineno >= relation.source.end_line for n in assertions):
+            if left.kind != "test" or right.kind != "code" or not any(n.lineno <= relation.source.start_line and n.end_lineno >= relation.source.end_line for n in assertions) or not any(f.path == right.path and f.node.lineno <= relation.target.start_line and f.node.end_lineno >= relation.target.end_line for f in functions):
                 raise ValueError("Test proposals require an AST assertion and a code endpoint")
         elif relation.kind == "PROPAGATES_TO":
             if left.kind not in {"specification", "code"} or right.kind not in {"code", "test", "other"}:

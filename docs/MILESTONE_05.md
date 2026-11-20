@@ -44,3 +44,27 @@ tests. The existing Starlette/httpx deprecation warning remains.
 This reproduces priority 1 at its commit. Later algorithm changes deliberately
 invalidate the freeze; historical predictions remain available for scoring. Do
 not rewrite old manifests to make new algorithms appear pre-frozen.
+
+## Priority 2 — semantic discovery and graph audit
+
+Both semantic methods share the same bounded numbered input, classification hints
+(not authorship proof), strengthened decision/authorization/promotion instructions,
+schema, temperature, token ceiling, timeout and one-call/no-retry policy. Adapter
+validation now rejects swapped requirement/generated roles, non-function TESTS
+targets, oversized inputs, provider refusals and truncated responses. Failures do
+not fall back to static/demo findings. Raw validated semantic relationships remain
+stored separately from merged graph relations so static corroboration does not
+erase model provenance. Legacy analyses default these additions to empty/null.
+
+`Analysis.llm_run` records a credential-free request hash, returned model identifier,
+finish reason, elapsed time and token usage **only if the provider supplies it**.
+Evaluation predictions retain this metadata and validated finding/relationship/
+promotion evidence. Missing usage is null, not estimated. Credentials/headers are
+never written to these artifacts. Provider usage/model metadata is self-reported.
+
+Credential availability was checked without printing values: API key/model absent.
+Actual LLM-only/hybrid attempts are `skipped`, metrics null, in
+`v3-llm-only-status.json` and `v3-hybrid-status.json`. No comparative model result is
+claimed. Semantic regression uses explicitly mocked HTTP, not research evidence.
+Verification: **116 backend tests**, **15 frontend tests**, production TypeScript/
+Vite build passed. The frontend change only extends API types; no UI redesign.
