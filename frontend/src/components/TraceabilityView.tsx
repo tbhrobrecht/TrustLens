@@ -1,105 +1,152 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, FileCode2, LoaderCircle, Network, ShieldQuestion, ZoomIn, ZoomOut } from 'lucide-react'
-import { api, type Analysis, type GraphEdge, type GraphNode, type KnowledgeGraph, type NodeKind, type PropagationReport, type TraversalResult } from '../api'
-import { statusLabel } from './FindingDetail'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Focus, LoaderCircle, Maximize2, PanelRight, RotateCcw, SlidersHorizontal, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { api, type Analysis, type GraphEdge, type KnowledgeGraph, type PropagationReport, type TraversalResult } from '../api'
 import { Button } from './ui/button'
-import { layoutGraph, relationshipLabelWidth } from '../lib/graph-layout'
+import { Dialog } from './ui/dialog'
+import { GraphCanvas, type GraphCanvasHandle, type GraphSelection } from './GraphCanvas'
+import { GraphInspector, type InspectorTab } from './GraphInspector'
+import { layoutGraph } from '../lib/graph-layout'
 
-const kindLabels: Record<NodeKind, string> = { Requirement: 'Requirement', Assumption: 'Assumption', SpecificationElement: 'Specification', CodeArtifact: 'Code', TestArtifact: 'Test', DocumentationArtifact: 'Documentation', Evidence: 'Evidence', HumanDecision: 'Human decision', VerificationResult: 'Verification' }
+type GraphRequests = { analysis: Analysis; graph: Promise<KnowledgeGraph>; reports: Map<string, Promise<PropagationReport>> }
 
-export function TraceabilityView({ analysis, selectedFindingId, onFinding, onSource }: { analysis: Analysis; selectedFindingId: string; onFinding: (id: string) => void; onSource: (path: string, line: number, endLine?: number) => void }) {
+export function TraceabilityView({ analysis, selectedFindingId, onFinding, onSource, narrow = false }: { analysis: Analysis; selectedFindingId: string; onFinding: (id: string) => void; onSource: (path: string, line: number, endLine?: number) => void; narrow?: boolean }) {
   const [graph, setGraph] = useState<KnowledgeGraph | null>(null)
   const [report, setReport] = useState<PropagationReport | null>(null)
-  const [selection, setSelection] = useState<{ kind: 'node' | 'edge'; id: string } | null>(null)
+  const [selection, setSelection] = useState<GraphSelection>(null)
   const [query, setQuery] = useState<TraversalResult | null>(null)
   const [queryBusy, setQueryBusy] = useState(false)
   const [includeProposed, setIncludeProposed] = useState(false)
+  const [edgeKind, setEdgeKind] = useState<GraphEdge['kind'] | 'all'>('all')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [zoom, setZoom] = useState(1)
   const [retry, setRetry] = useState(0)
-  const graphRequest = useRef<{ analysis: Analysis; request: Promise<KnowledgeGraph> } | null>(null)
+  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [controlsOpen, setControlsOpen] = useState(false)
+  const [tab, setTab] = useState<InspectorTab>('details')
+  const [inspectorWidth, setInspectorWidth] = useState(() => {
+    try { const value = Number(localStorage.getItem('trustlens.graphInspectorWidth')); return value >= 240 && value <= 520 ? value : 320 } catch { return 320 }
+  })
+  const requests = useRef<GraphRequests | null>(null)
+  const rememberedSelections = useRef(new Map<string, GraphSelection>())
+  const lastAnalysis = useRef('')
+  const loadedFinding = useRef('')
   const queryGeneration = useRef(0)
-  const marker = useId().replace(/:/g, '')
+  const canvas = useRef<GraphCanvasHandle>(null)
+  const inspector = useRef<HTMLElement>(null)
+  const inspectorButton = useRef<HTMLButtonElement>(null)
+  const focusInspector = useRef(false)
+  const resizing = useRef(false)
   const findingId = selectedFindingId || analysis.findings[0]?.id || ''
+  const contextKey = `${analysis.id}:${findingId}:${includeProposed}`
 
   useEffect(() => {
     let active = true
-    setLoading(true); setError(''); setGraph(null); setReport(null); setSelection(null); setQuery(null); setQueryBusy(false)
+    setLoading(true); setError(''); setQuery(null); setQueryBusy(false)
+    if (lastAnalysis.current !== analysis.id) { setGraph(null); setReport(null); setSelection(null); rememberedSelections.current.clear(); lastAnalysis.current = analysis.id }
     async function load() {
       try {
-        if (graphRequest.current?.analysis !== analysis) graphRequest.current = { analysis, request: api.graph(analysis.id) }
-        const [data, propagation] = await Promise.all([graphRequest.current.request, findingId ? api.propagation(analysis.id, findingId, includeProposed) : Promise.resolve(null)])
-        if (active) { setGraph(data); setReport(propagation); setSelection(propagation ? { kind: 'node', id: propagation.assumption_node_id } : null) }
-      } catch (e) { if (active) { graphRequest.current = null; setError(e instanceof Error ? e.message : 'Could not load graph') } }
+        if (requests.current?.analysis !== analysis) {
+          const fresh: GraphRequests = { analysis, graph: api.graph(analysis.id), reports: new Map() }
+          fresh.graph = fresh.graph.catch(reason => { if (requests.current === fresh) requests.current = null; throw reason })
+          requests.current = fresh
+        }
+        const cache = requests.current
+        const key = `${findingId}:${includeProposed}`
+        if (findingId && !cache.reports.has(key)) cache.reports.set(key, api.propagation(analysis.id, findingId, includeProposed).catch(reason => { cache.reports.delete(key); throw reason }))
+        const [data, propagation] = await Promise.all([cache.graph, findingId ? cache.reports.get(key)! : Promise.resolve(null)])
+        if (!active) return
+        setGraph(data); setReport(propagation)
+        const saved = rememberedSelections.current.get(contextKey)
+        const sameFinding = loadedFinding.current === `${analysis.id}:${findingId}`
+        const exists = (item: GraphSelection) => !!item && (item.kind === 'node' ? data.nodes.some(node => node.id === item.id) : data.edges.some(edge => edge.id === item.id))
+        setSelection(previous => exists(saved ?? null) ? saved! : sameFinding && exists(previous) ? previous : propagation && data.nodes.some(node => node.id === propagation.assumption_node_id) ? { kind: 'node', id: propagation.assumption_node_id } : null)
+        loadedFinding.current = `${analysis.id}:${findingId}`
+      } catch (reason) { if (active) { setReport(null); setError(reason instanceof Error ? reason.message : 'Could not load graph') } }
       finally { if (active) setLoading(false) }
     }
     void load()
     return () => { active = false; queryGeneration.current++ }
-  }, [analysis, findingId, includeProposed, retry])
+  }, [analysis, findingId, includeProposed, retry, contextKey])
 
-  const nodes = useMemo(() => new Map(graph?.nodes.map(n => [n.id, n]) ?? []), [graph])
-  const edges = useMemo(() => new Map(graph?.edges.map(e => [e.id, e]) ?? []), [graph])
+  useEffect(() => {
+    if (focusInspector.current && inspectorOpen && !narrow && !loading) {
+      inspector.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true })
+      focusInspector.current = false
+    }
+  }, [inspectorOpen, tab, narrow, loading])
+
+  const nodes = useMemo(() => new Map(graph?.nodes.map(node => [node.id, node]) ?? []), [graph])
+  const edges = useMemo(() => new Map(graph?.edges.map(edge => [edge.id, edge]) ?? []), [graph])
+  // Positions belong to the snapshot. Changing focus or a display filter does not
+  // reorder surviving nodes or rerun the layout during pan/zoom/panel operations.
+  const layout = useMemo(() => layoutGraph(graph?.nodes.filter(node => node.kind !== 'Evidence') ?? [], graph?.edges.filter(edge => edge.kind !== 'SUPPORTS') ?? []), [graph])
   const focused = useMemo(() => {
     if (!graph) return { nodes: [], edges: [] }
-    const ids = new Set<string>(report ? [report.assumption_node_id, ...report.paths.flatMap(p => p.node_ids)] : graph.nodes.filter(n => n.kind !== 'Evidence' && n.attributes.structure_kind === 'file').map(n => n.id))
-    if (!report) {
-      for (const edge of graph.edges) {
-        if (['IMPLEMENTS', 'TESTS'].includes(edge.kind) && (includeProposed || edge.provenance !== 'llm_proposed')) { ids.add(edge.source); ids.add(edge.target) }
-      }
+    const ids = new Set<string>(report ? [report.assumption_node_id, ...report.paths.flatMap(path => path.node_ids)] : graph.nodes.filter(node => node.kind !== 'Evidence' && node.attributes.structure_kind === 'file').map(node => node.id))
+    if (!report) for (const edge of graph.edges) {
+      if (['IMPLEMENTS', 'TESTS'].includes(edge.kind) && (includeProposed || edge.provenance !== 'llm_proposed')) { ids.add(edge.source); ids.add(edge.target) }
     }
-    // Include origins and explicit human decisions; evidence is inspected in the
-    // side panel instead of making the canvas a dense star of citation nodes.
     for (const edge of graph.edges) {
-      if ((edge.source === report?.assumption_node_id || edge.target === report?.assumption_node_id) && edge.kind !== 'SUPPORTS' && (includeProposed || edge.provenance !== 'llm_proposed')) {
-        ids.add(edge.source); ids.add(edge.target)
-      }
+      if ((edge.source === report?.assumption_node_id || edge.target === report?.assumption_node_id) && edge.kind !== 'SUPPORTS' && (includeProposed || edge.provenance !== 'llm_proposed')) { ids.add(edge.source); ids.add(edge.target) }
     }
-    return { nodes: graph.nodes.filter(n => ids.has(n.id) && n.kind !== 'Evidence'), edges: graph.edges.filter(e => ids.has(e.source) && ids.has(e.target) && e.kind !== 'SUPPORTS' && (includeProposed || e.provenance !== 'llm_proposed')) }
-  }, [graph, report, includeProposed])
-  const layout = useMemo(() => layoutGraph(focused.nodes, focused.edges), [focused])
-  const selectedNode = selection?.kind === 'node' ? nodes.get(selection.id) : null
-  const selectedEdge = selection?.kind === 'edge' ? edges.get(selection.id) : null
-  const evidenceIds = selectedEdge?.evidence_ids ?? (selectedNode ? [...new Set(graph?.edges.filter(e => e.source === selectedNode.id || e.target === selectedNode.id).flatMap(e => e.evidence_ids))] : [])
+    return { nodes: graph.nodes.filter(node => ids.has(node.id) && node.kind !== 'Evidence'), edges: graph.edges.filter(edge => ids.has(edge.source) && ids.has(edge.target) && nodes.get(edge.source)?.kind !== 'Evidence' && nodes.get(edge.target)?.kind !== 'Evidence' && edge.kind !== 'SUPPORTS' && (includeProposed || edge.provenance !== 'llm_proposed')) }
+  }, [graph, report, includeProposed, nodes])
+  const displayedEdges = useMemo(() => focused.edges.filter(edge => edgeKind === 'all' || edge.kind === edgeKind), [focused, edgeKind])
+  const edgeKinds = useMemo(() => [...new Set(graph?.edges.filter(edge => edge.kind !== 'SUPPORTS').map(edge => edge.kind))].sort(), [graph])
+  const selectedNode = selection?.kind === 'node' ? nodes.get(selection.id) ?? null : null
+  const selectedEdge = selection?.kind === 'edge' ? edges.get(selection.id) ?? null : null
+  const hiddenSelection = !!selection && (selection.kind === 'node' ? !focused.nodes.some(node => node.id === selection.id) : !displayedEdges.some(edge => edge.id === selection.id))
 
+  function choose(next: NonNullable<GraphSelection>) {
+    queryGeneration.current++; setQueryBusy(false); setQuery(null); setSelection(next)
+    rememberedSelections.current.set(contextKey, next)
+    focusInspector.current = false; setTab('details'); setInspectorOpen(true)
+  }
+  function openTab(next: InspectorTab) { focusInspector.current = true; setTab(next); setInspectorOpen(true) }
+  function closeInspector() { setInspectorOpen(false); inspectorButton.current?.focus({ preventScroll: true }) }
   async function runQuery(direction: 'upstream' | 'downstream') {
-    if (!selectedNode) return
+    if (!selectedNode || loading) return
     const generation = ++queryGeneration.current
     setQueryBusy(true); setError('')
     try { const result = await api.traverse(analysis.id, selectedNode.id, direction, includeProposed); if (generation === queryGeneration.current) setQuery(result) }
-    catch (e) { if (generation === queryGeneration.current) setError(e instanceof Error ? e.message : 'Traversal failed') }
+    catch (reason) { if (generation === queryGeneration.current) setError(reason instanceof Error ? reason.message : 'Traversal failed') }
     finally { if (generation === queryGeneration.current) setQueryBusy(false) }
   }
-  function selectNode(node: GraphNode) { queryGeneration.current++; setQueryBusy(false); setSelection({ kind: 'node', id: node.id }); setQuery(null) }
-  function selectEdge(id: string) { queryGeneration.current++; setQueryBusy(false); setSelection({ kind: 'edge', id }); setQuery(null) }
+  function resize(value: number) {
+    const next = Math.round(Math.min(520, Math.max(240, value)))
+    setInspectorWidth(next)
+    try { localStorage.setItem('trustlens.graphInspectorWidth', String(next)) } catch { /* Optional layout preference. */ }
+  }
+  const inspectorContents = graph && <GraphInspector tab={tab} onTab={setTab} graph={graph} report={report} selectedNode={selectedNode} selectedEdge={selectedEdge} query={query} queryBusy={queryBusy} includeProposed={includeProposed} hiddenSelection={hiddenSelection} onQuery={direction => void runQuery(direction)} onNode={node => choose({ kind: 'node', id: node.id })} onSource={onSource} />
+  const relationshipControls = <>
+    <label className="graph-kind-filter"><span className={narrow ? undefined : 'visually-hidden'}>Displayed relationships</span><select aria-label="Filter displayed relationships" title="Canvas display filter only; impact and traversal use the provenance policy" value={edgeKind} onChange={event => setEdgeKind(event.target.value as typeof edgeKind)}><option value="all">All relationships</option>{edgeKinds.map(kind => <option key={kind} value={kind}>{kind.replaceAll('_', ' ').toLowerCase()}</option>)}</select></label>
+    <label className="proposed-toggle"><input type="checkbox" aria-label="Include LLM-proposed links" checked={includeProposed} onChange={event => setIncludeProposed(event.target.checked)} />LLM-proposed links</label>
+  </>
 
-  return <section className="traceability-view" aria-label="Traceability graph">
-    <div className="graph-toolbar"><label>Assumption<select aria-label="Graph assumption" value={findingId} onChange={e => onFinding(e.target.value)} disabled={!analysis.findings.length}>{!analysis.findings.length && <option value="">No candidate assumptions</option>}{analysis.findings.map(f => <option key={f.id} value={f.id}>{f.title}</option>)}</select></label><label className="proposed-toggle"><input type="checkbox" checked={includeProposed} onChange={e => setIncludeProposed(e.target.checked)} />Include LLM-proposed links</label></div>
-    {error && <div role="alert" className="alert alert-error"><span>{error}</span><Button variant="outline" size="sm" onClick={() => setRetry(v => v + 1)}>Retry graph</Button></div>}
-    {loading ? <div className="detail-placeholder" role="status"><LoaderCircle size={24} className="spin" /><p>Loading persisted provenance…</p></div> : graph && <>
-      <div className="graph-context"><Network size={15} /><span>{graph.nodes.length} persisted nodes · {graph.edges.length} relationships</span><span className="mono">{graph.revision.slice(0, 12)}</span></div>
-      <div className="graph-workspace"><div className="graph-main"><div className="graph-canvas-toolbar"><span>Origin and downstream representations</span><div><Button variant="ghost" size="icon" aria-label="Zoom out" onClick={() => setZoom(v => Math.max(0.4, v - 0.15))}><ZoomOut size={15} /></Button><span>{Math.round(zoom * 100)}%</span><Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => setZoom(v => Math.min(1.3, v + 0.15))}><ZoomIn size={15} /></Button></div></div><div className="graph-scroll" tabIndex={0} aria-label="Graph canvas; scroll horizontally to explore">
-        {!focused.nodes.length && <p className="graph-empty" role="status">No visible provenance nodes under the current query policy.</p>}
-        <div style={{ width: layout.width * zoom, height: layout.height * zoom }}><div className="graph-canvas" style={{ width: layout.width, height: layout.height, transform: `scale(${zoom})` }}>
-          <svg width={layout.width} height={layout.height} className="graph-lines" aria-hidden="true"><defs><marker id={marker} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#91a3bf" /></marker></defs>{focused.edges.map(edge => { const position = layout.relationships.get(edge.id); if (!position) return null; return <path key={edge.id} className={`${edge.verification === 'hypothesis' ? 'uncertain' : ''} ${selectedEdge?.id === edge.id ? 'selected' : ''}`} d={position.path} markerEnd={`url(#${marker})`} /> })}</svg>
-          {focused.edges.map(edge => { const position = layout.relationships.get(edge.id); if (!position) return null; return <button key={edge.id} className={`graph-edge-label ${selectedEdge?.id === edge.id ? 'selected' : ''}`} style={{ left: position.x, top: position.y, width: relationshipLabelWidth }} onClick={() => selectEdge(edge.id)} aria-label={`Inspect ${edge.kind} relationship: ${nodes.get(edge.source)?.label} to ${nodes.get(edge.target)?.label}`}>{edge.kind.replaceAll('_', ' ').toLowerCase()}</button> })}
-          {focused.nodes.map(node => { const position = layout.positions.get(node.id)!; return <button key={node.id} className={`graph-node kind-${node.kind} ${selectedNode?.id === node.id ? 'selected' : ''}`} style={{ left: position.x, top: position.y }} onClick={() => selectNode(node)} aria-label={`Inspect ${kindLabels[node.kind]}: ${node.label}`} aria-pressed={selectedNode?.id === node.id}><span className="graph-node-kind"><i />{kindLabels[node.kind]}{node.attributes.ast_extracted === true && <span>AST</span>}</span><strong>{node.label}</strong><small>{node.review_status ? statusLabel[node.review_status] : node.source ? `${node.source.path}:L${node.source.start_line}` : 'Explicit human event'}</small></button> })}
-        </div></div>
-      </div><div className="graph-legend"><span><i />Observed syntax / explicit human event</span><span><i className="dashed" />Hypothesized semantic relationship</span></div>
-      {report && <div className="propagation-summary"><div className="section-label"><h3>Graph-derived potential impact</h3><span>{report.affected_artifacts.length} files · depth {report.max_depth}</span></div><p>No behavioral experiment was executed. Depth and reach describe the selected graph, not causal certainty.</p>{report.truncated && <p>Traversal limit reached; results are partial.</p>}{report.promotions.length ? report.promotions.map((promotion, i) => <div className="promotion-alert" key={`${promotion.rule}-${i}`}><strong><ShieldQuestion size={14} />Potential assumption promotion</strong><p>{promotion.explanation}</p><div className="propagation-path">{promotion.path.node_ids.map((id, index) => <span key={id}>{index > 0 && <ChevronRight size={12} />}<button onClick={() => { const node = nodes.get(id); if (node) selectNode(node) }}>{kindLabels[nodes.get(id)!.kind]}</button></span>)}</div></div>) : <div className="no-promotion">{report.authorization === 'approved' ? 'Explicit approval recorded; the unresolved-promotion rule does not apply.' : 'No matching promotion pattern in available evidenced relationships. This does not establish absence of promotion.'}</div>}<div className="clarification-question"><strong>Human clarification</strong><p>{report.clarification_question}</p></div></div>}
-      </div><aside className="graph-inspector" aria-label="Graph inspector">{selectedNode || selectedEdge ? <>
-        <div className="eyebrow">{selectedEdge ? 'RELATIONSHIP' : 'GRAPH NODE'}</div><h3>{selectedNode?.label ?? selectedEdge?.kind.replaceAll('_', ' ')}</h3>
-        {selectedNode && <><span className="tag">{kindLabels[selectedNode.kind]}</span>{selectedNode.review_status && <p className={`status status-${selectedNode.review_status}`}>{statusLabel[selectedNode.review_status]}</p>}{selectedNode.kind === 'Assumption' && <p className="inspector-warning">Candidate hypothesis; confidence is not a calibrated probability.</p>}<dl><dt>Associated assumption state</dt><dd>{report ? statusLabel[report.authorization] : 'No assumption selected'}</dd><dt>Confidence</dt><dd>{typeof selectedNode.attributes.confidence === 'number' ? `${selectedNode.attributes.confidence} · uncalibrated` : 'Not assigned'}</dd></dl>{selectedNode.attributes.authorship && <p className="small muted">Authorship: {String(selectedNode.attributes.authorship)}</p>}{selectedNode.source && <button className="source-link" onClick={() => onSource(selectedNode.source!.path, selectedNode.source!.start_line, selectedNode.source!.end_line)}><FileCode2 size={13} />{selectedNode.source.path}:L{selectedNode.source.start_line}–{selectedNode.source.end_line}<ArrowUpRight size={12} /></button>}{selectedNode.kind === 'HumanDecision' && <><p>{String(selectedNode.attributes.note)}</p><p className="small muted">{String(selectedNode.attributes.created_at)}</p></>}<div className="graph-query-actions"><Button size="sm" variant="outline" disabled={queryBusy} onClick={() => void runQuery('upstream')}><ArrowDownLeft size={13} />Upstream</Button><Button size="sm" variant="outline" disabled={queryBusy} onClick={() => void runQuery('downstream')}><ArrowUpRight size={13} />Downstream</Button></div></>}
-        {selectedEdge && <EdgeInspector edge={selectedEdge} nodes={nodes} />}
-        {queryBusy && <p role="status">Querying graph…</p>}{query && <div className="query-results"><h4>{query.direction} paths · {query.paths.length}</h4>{query.truncated && <p>Result is partial.</p>}{!query.paths.length && <p>No reachable nodes under this query policy.</p>}{query.paths.map(path => { const node = nodes.get(path.node_ids.at(-1)!); return node && <button key={node.id} onClick={() => selectNode(node)}>{path.depth} step{path.depth === 1 ? '' : 's'} · {node.label}{path.uncertain && <span>Hypothesized path</span>}</button> })}</div>}
-        <h4>Relationship evidence</h4>{evidenceIds.length ? evidenceIds.map(id => { const node = nodes.get(id); if (!node?.source) return null; return <div className="graph-evidence" key={id}><button className="source-link" onClick={() => onSource(node.source!.path, node.source!.start_line, node.source!.end_line)}>{node.source.path}:L{node.source.start_line}–{node.source.end_line}<ArrowUpRight size={12} /></button><pre>{String(node.attributes.quote ?? '')}</pre></div> }) : <p className="small muted">No direct relationship evidence. Inspect a connected node or edge.</p>}
-      </> : <div className="detail-placeholder"><Network size={24} /><p>Select a node or relationship to inspect its source and uncertainty.</p></div>}</aside></div>
-      <div className="graph-notes">{graph.warnings.map(w => <p key={w}>{w}</p>)}</div>
-    </>}
+  return <section className="traceability-view" aria-label="Traceability graph" onKeyDown={event => { if (event.key === 'Escape' && inspectorOpen && !narrow) { event.preventDefault(); closeInspector() } }}>
+    <div className="graph-toolbar" role="group" aria-label="Graph exploration controls">
+      <label className="graph-assumption"><span className="visually-hidden">Assumption</span><select aria-label="Graph assumption" title={analysis.findings.find(finding => finding.id === findingId)?.title ?? 'Graph assumption'} value={findingId} onChange={event => onFinding(event.target.value)} disabled={!analysis.findings.length}>{!analysis.findings.length && <option value="">No candidate assumptions</option>}{analysis.findings.map(finding => <option key={finding.id} value={finding.id}>{finding.title}</option>)}</select></label>
+      {!narrow && relationshipControls}
+      {graph && <span className="graph-count" role="status" aria-label={`${graph.nodes.length} persisted nodes · ${graph.edges.length} relationships`} title={`${focused.nodes.length}/${graph.nodes.length} nodes · ${displayedEdges.length}/${graph.edges.length} links shown. Evidence nodes are inspected in the side panel.`}>{narrow ? `${focused.nodes.length} nodes · ${displayedEdges.length} links` : `${focused.nodes.length}/${graph.nodes.length} nodes · ${displayedEdges.length}/${graph.edges.length} links`}</span>}
+      <div className="graph-navigation"><Button variant="ghost" size="icon" aria-label="Zoom out" disabled={!graph || loading || zoom <= .02} onClick={() => canvas.current?.zoom(1 / 1.2)}><ZoomOut size={16} /></Button><span className="zoom-value" aria-label={`Graph zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span><Button variant="ghost" size="icon" aria-label="Zoom in" disabled={!graph || loading || zoom >= 2} onClick={() => canvas.current?.zoom(1.2)}><ZoomIn size={16} /></Button>
+        <Button variant="outline" size={narrow ? 'icon' : 'sm'} aria-label="Fit graph to view" title="Fit graph to view" disabled={!focused.nodes.length || loading} onClick={() => canvas.current?.fit()}><Maximize2 size={14} />{!narrow && 'Fit'}</Button>{!narrow && <><Button variant="ghost" size="sm" aria-label="Reset graph view" disabled={!graph || loading} onClick={() => canvas.current?.reset()}><RotateCcw size={14} />Reset</Button><Button variant="ghost" size="sm" aria-label="Focus selected graph item" disabled={!selection || hiddenSelection || loading} onClick={() => canvas.current?.focusSelection()}><Focus size={14} />Focus</Button></>}
+      </div>
+      <div className="graph-panel-actions"><Button ref={inspectorButton} variant="outline" size={narrow ? 'icon' : 'sm'} aria-label="Toggle graph inspector" title={`Inspector: details, impact and notes${graph?.warnings.length ? ` (${graph.warnings.length} notes)` : ''}`} aria-expanded={inspectorOpen} aria-controls={narrow ? undefined : 'graph-inspector'} disabled={!graph} onClick={() => inspectorOpen ? closeInspector() : openTab(tab)}><PanelRight size={15} />{!narrow && 'Inspector'}</Button>{narrow ? <Button variant="outline" size="icon" aria-label="More graph controls" title="Relationship filters, reset and focus" onClick={() => setControlsOpen(true)}><SlidersHorizontal size={16} /></Button> : <><Button variant="ghost" size="sm" aria-label="Show graph impact" disabled={!graph} onClick={() => openTab('impact')}>Impact{report?.promotions.length ? ` (${report.promotions.length})` : ''}</Button><Button variant="ghost" size="sm" className={graph?.warnings.length ? 'warning-indicator' : undefined} aria-label="Show graph notes" title={graph?.warnings[0]} disabled={!graph} onClick={() => openTab('notes')}>Notes{graph?.warnings.length ? ` (${graph.warnings.length})` : ''}</Button></>}</div>
+      {loading && <span className="graph-loading" role="status"><LoaderCircle size={14} className="spin" />{graph ? 'Updating provenance…' : 'Loading persisted provenance…'}</span>}
+    </div>
+    {error && <div role="alert" className="alert alert-error"><span>{error}</span><Button variant="outline" size="sm" onClick={() => { requests.current = null; setRetry(value => value + 1) }}>Retry graph</Button></div>}
+    <div className={`graph-workspace ${inspectorOpen && !narrow && graph ? 'inspector-open' : ''}`} style={{ '--graph-inspector-width': `${inspectorWidth}px` } as CSSProperties}>
+      <div className="graph-main">{graph ? <GraphCanvas ref={canvas} nodes={focused.nodes} edges={displayedEdges} layout={layout} selection={selection} resetKey={analysis.id} busy={loading} onSelect={choose} onScale={setZoom} /> : <div className="detail-placeholder"><p>{loading ? 'Preparing graph workspace…' : 'Provenance could not be loaded. Retry the graph request.'}</p></div>}
+        <div className="graph-legend"><span><i />Observed / human event</span><span><i className="dashed" />Hypothesis</span><span className="gesture-hint">Drag to pan · Ctrl+wheel to zoom</span></div>
+      </div>
+      {inspectorOpen && !narrow && graph && <div className="graph-panel-resizer" role="separator" aria-label="Resize graph inspector" aria-orientation="vertical" aria-valuemin={240} aria-valuemax={520} aria-valuenow={inspectorWidth} aria-valuetext={`Preferred inspector width ${inspectorWidth} pixels`} tabIndex={0} title="Drag or use Left/Right to resize; Home/End set limits" onDoubleClick={() => resize(320)} onKeyDown={event => {
+        const next = event.key === 'ArrowLeft' ? inspectorWidth + 16 : event.key === 'ArrowRight' ? inspectorWidth - 16 : event.key === 'Home' ? 240 : event.key === 'End' ? 520 : null
+        if (next !== null) { event.preventDefault(); resize(next) }
+      }} onPointerDown={event => { if (event.button !== 0 || !event.currentTarget.setPointerCapture) return; resizing.current = true; event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus(); event.preventDefault() }} onPointerMove={event => { if (resizing.current) resize(event.currentTarget.parentElement!.getBoundingClientRect().right - event.clientX) }} onPointerUp={event => { resizing.current = false; if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) }} onPointerCancel={() => { resizing.current = false }} onLostPointerCapture={() => { resizing.current = false }} />}
+      {!narrow && <aside ref={inspector} className="graph-inspector" id="graph-inspector" aria-label="Graph inspector" hidden={!inspectorOpen || !graph}><div className="graph-inspector-heading"><strong>Graph inspector</strong><Button variant="ghost" size="icon" aria-label="Close graph inspector" onClick={closeInspector}><X size={16} /></Button></div><div className="graph-inspector-content" inert={loading}>{inspectorContents}</div></aside>}
+    </div>
+    {narrow && <Dialog open={inspectorOpen && !!graph} onOpenChange={open => open ? setInspectorOpen(true) : closeInspector()} title="Graph inspector" description="Inspect provenance and potential impact without changing the canvas view."><div className="graph-inspector-content" inert={loading}>{inspectorContents}</div></Dialog>}
+    {narrow && <Dialog open={controlsOpen} onOpenChange={setControlsOpen} title="Graph controls" description="Display filters do not change the selected provenance policy or verify hypotheses."><div className="graph-controls-form">{relationshipControls}</div><div className="graph-query-actions"><Button variant="outline" disabled={!graph || loading} onClick={() => { canvas.current?.reset(); setControlsOpen(false) }}>Reset graph view</Button><Button variant="outline" disabled={!selection || hiddenSelection || loading} onClick={() => { canvas.current?.focusSelection(); setControlsOpen(false) }}>Focus selected graph item</Button><Button onClick={() => setControlsOpen(false)}>Done</Button></div></Dialog>}
   </section>
 }
-
-function EdgeInspector({ edge, nodes }: { edge: GraphEdge; nodes: Map<string, GraphNode> }) {
-  return <><p>{nodes.get(edge.source)?.label}<br /><ChevronRight size={12} />{nodes.get(edge.target)?.label}</p><dl><dt>Provenance</dt><dd>{edge.provenance.replaceAll('_', ' ')}</dd><dt>Verification</dt><dd>{edge.verification.replaceAll('_', ' ')}</dd><dt>Rule</dt><dd className="mono">{edge.rule}</dd><dt>Confidence</dt><dd>{edge.confidence === null ? 'Not assigned' : `${edge.confidence} · uncalibrated`}</dd></dl><p>{edge.explanation}</p></>
-}
-

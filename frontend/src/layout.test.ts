@@ -45,7 +45,8 @@ describe('responsive stylesheet constraints', () => {
     })
   }
   it('contains wide code and graph canvases in their own scroll regions', () => {
-    for (const selector of ['.source-scroll', '.graph-scroll']) expect(declarations(selector, 375)('overflow')).toBe('auto')
+    expect(declarations('.source-scroll', 375)('overflow')).toBe('auto')
+    expect(declarations('.graph-scroll', 375)('overflow')).toBe('hidden')
     expect(declarations('.source-view', 375)('min-width')).toBe('0')
     expect(declarations('.graph-main', 375)('min-width')).toBe('0')
   })
@@ -79,5 +80,21 @@ describe('responsive stylesheet constraints', () => {
     expect(declarations('.pool-layout.show-detail .detail-panel', 375)('height')).toBe('100%')
     expect(declarations('.toolbar-primary', 375)('flex-direction')).toBe('column')
     expect(declarations('.toolbar-filters', 1440)('min-width')).toBe('0')
+  })
+  it('lets the graph use remaining height with one clipped camera viewport and a bounded inspector', () => {
+    for (const width of [320, 375, 768, 1024, 1440, 720, 512]) {
+      expect(declarations('.graph-page-workspace', width)('flex')).toBe('1')
+      expect(declarations('.traceability-view', width)('flex')).toBe('1')
+      expect(declarations('.graph-workspace', width)('flex')).toBe('1')
+      expect(declarations('.graph-main', width)('min-height')).toBe('0')
+      expect(declarations('.graph-scroll', width)('flex')).toBe('1')
+      expect(declarations('.graph-scroll', width)('max-height')).toBeUndefined()
+      expect(declarations('.graph-inspector-body', width)('overflow')).toBe('auto')
+      expect(declarations('.graph-toolbar', width)('flex-shrink')).toBe('0')
+    }
+    expect(declarations('.graph-inspector[hidden]', 1440)('display')).toBe('none')
+    expect(declarations('.graph-panel-resizer', 1440)('touch-action')).toBe('none')
+    expect(declarations('.graph-workspace.inspector-open', 375)('grid-template-columns')).toBe('minmax(0, 1fr)')
+    expect(declarations('.dialog-body .graph-inspector-body', 375)('overflow')).toBe('visible')
   })
 })

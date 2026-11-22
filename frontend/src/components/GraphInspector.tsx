@@ -1,0 +1,60 @@
+import { useId, useMemo } from 'react'
+import { ChevronRight, FileCode2, Network, ShieldQuestion } from 'lucide-react'
+import type { GraphEdge, GraphNode, KnowledgeGraph, PropagationReport, TraversalResult } from '../api'
+import { statusLabel } from './FindingDetail'
+import { kindLabels } from './GraphCanvas'
+import { Button } from './ui/button'
+
+export type InspectorTab = 'details' | 'impact' | 'notes'
+const tabs: { id: InspectorTab; label: string }[] = [{ id: 'details', label: 'Details' }, { id: 'impact', label: 'Impact' }, { id: 'notes', label: 'Notes' }]
+
+export function GraphInspector({ tab, onTab, graph, report, selectedNode, selectedEdge, query, queryBusy, includeProposed, hiddenSelection, onQuery, onNode, onSource }: {
+  tab: InspectorTab; onTab: (tab: InspectorTab) => void; graph: KnowledgeGraph; report: PropagationReport | null;
+  selectedNode: GraphNode | null; selectedEdge: GraphEdge | null; query: TraversalResult | null; queryBusy: boolean;
+  includeProposed: boolean; hiddenSelection: boolean; onQuery: (direction: 'upstream' | 'downstream') => void;
+  onNode: (node: GraphNode) => void; onSource: (path: string, line: number, endLine?: number) => void;
+}) {
+  const id = useId()
+  const nodes = useMemo(() => new Map(graph.nodes.map(node => [node.id, node])), [graph])
+  const evidenceIds = selectedEdge?.evidence_ids ?? (selectedNode ? [...new Set(graph.edges.filter(edge => edge.source === selectedNode.id || edge.target === selectedNode.id).flatMap(edge => edge.evidence_ids))] : [])
+  return <>
+    <div className="inspector-tabs" role="tablist" aria-label="Graph inspector views">{tabs.map((item, index) => <button key={item.id} id={`${id}-${item.id}`} type="button" role="tab" aria-selected={tab === item.id} aria-controls={`${id}-panel`} tabIndex={tab === item.id ? 0 : -1} onClick={() => onTab(item.id)} onKeyDown={event => {
+      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1
+      if (next < 0) return
+      event.preventDefault(); onTab(tabs[next].id)
+      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+    }}>{item.label}{item.id === 'notes' && graph.warnings.length > 0 ? ` (${graph.warnings.length})` : ''}</button>)}</div>
+    <div key={tab} className="graph-inspector-body" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`} tabIndex={0}>
+      {tab === 'details' ? selectedNode || selectedEdge ? <>
+        {hiddenSelection && <p className="scope-warning">This selection is outside the current canvas filter. Its provenance remains available here.</p>}
+        <div className="eyebrow">{selectedEdge ? 'RELATIONSHIP' : 'GRAPH NODE'}</div><h3>{selectedNode?.label ?? selectedEdge?.kind.replaceAll('_', ' ')}</h3>
+        {selectedNode && <>
+          <span className="tag">{kindLabels[selectedNode.kind]}</span>{selectedNode.review_status && <p className={`status status-${selectedNode.review_status}`}>{statusLabel[selectedNode.review_status]}</p>}
+          {selectedNode.kind === 'Assumption' && <p className="inspector-warning">Candidate hypothesis; confidence is not a calibrated probability.</p>}
+          <dl><dt>Associated assumption state</dt><dd>{report ? statusLabel[report.authorization] : 'No assumption selected'}</dd><dt>Confidence</dt><dd>{typeof selectedNode.attributes.confidence === 'number' ? `${selectedNode.attributes.confidence} · uncalibrated` : 'Not assigned'}</dd></dl>
+          {selectedNode.attributes.authorship && <p className="small muted">Authorship: {String(selectedNode.attributes.authorship)}</p>}
+          {selectedNode.source && <button className="source-link" onClick={() => onSource(selectedNode.source!.path, selectedNode.source!.start_line, selectedNode.source!.end_line)}><FileCode2 size={14} /><span>{selectedNode.source.path}:L{selectedNode.source.start_line}–{selectedNode.source.end_line}</span></button>}
+          {selectedNode.kind === 'HumanDecision' && <><p>{String(selectedNode.attributes.note)}</p><p className="small muted">{String(selectedNode.attributes.created_at)}</p></>}
+          <div className="graph-query-actions"><Button size="sm" variant="outline" disabled={queryBusy} onClick={() => onQuery('upstream')}>Upstream</Button><Button size="sm" variant="outline" disabled={queryBusy} onClick={() => onQuery('downstream')}>Downstream</Button></div>
+        </>}
+        {selectedEdge && <><p>{nodes.get(selectedEdge.source)?.label}<br /><ChevronRight size={12} />{nodes.get(selectedEdge.target)?.label}</p><dl><dt>Provenance</dt><dd>{selectedEdge.provenance.replaceAll('_', ' ')}</dd><dt>Verification</dt><dd>{selectedEdge.verification.replaceAll('_', ' ')}</dd><dt>Rule</dt><dd className="mono">{selectedEdge.rule}</dd><dt>Confidence</dt><dd>{selectedEdge.confidence === null ? 'Not assigned' : `${selectedEdge.confidence} · uncalibrated`}</dd></dl><p>{selectedEdge.explanation}</p></>}
+        {queryBusy && <p role="status">Querying graph…</p>}
+        {query && <div className="query-results"><h4>{query.direction} paths · {query.paths.length}</h4>{query.truncated && <p>Result is partial.</p>}{!query.paths.length && <p>No reachable nodes under this query policy.</p>}{query.paths.map((path, index) => { const node = nodes.get(path.node_ids.at(-1)!); return node && <button key={`${node.id}-${index}`} onClick={() => onNode(node)}>{path.depth} step{path.depth === 1 ? '' : 's'} · {node.label}{path.uncertain && <span>Hypothesized path</span>}</button> })}</div>}
+        <h4>Relationship evidence</h4>{evidenceIds.length ? evidenceIds.map(evidenceId => { const node = nodes.get(evidenceId); return node?.source && <div className="graph-evidence" key={evidenceId}><button className="source-link" onClick={() => onSource(node.source!.path, node.source!.start_line, node.source!.end_line)}><span>{node.source.path}:L{node.source.start_line}–{node.source.end_line}</span></button><pre>{String(node.attributes.quote ?? '')}</pre></div> }) : <p className="small muted">No direct relationship evidence. Inspect a connected node or edge.</p>}
+      </> : <div className="detail-placeholder"><Network size={24} /><p>Select a node or relationship to inspect its source and uncertainty.</p></div> : tab === 'impact' ? report ? <>
+        <h3>Graph-derived potential impact</h3><p className="small muted">{report.affected_artifacts.length} files · depth {report.max_depth}</p>
+        <p>No behavioral experiment was executed. Depth and reach describe the selected graph, not causal certainty.</p>
+        {report.truncated && <p className="scope-warning">Traversal limit reached; results are partial.</p>}
+        {report.promotions.length ? report.promotions.map((promotion, index) => <div className="promotion-alert" key={`${promotion.rule}-${index}`}><strong><ShieldQuestion size={14} />Potential assumption promotion</strong><p>{promotion.explanation}</p><div className="propagation-path">{promotion.path.node_ids.map((nodeId, position) => { const node = nodes.get(nodeId); return node && <span key={`${nodeId}-${position}`}>{position > 0 && <ChevronRight size={12} />}<button onClick={() => onNode(node)}>{kindLabels[node.kind]}</button></span> })}</div></div>) : <p className="no-promotion">{report.authorization === 'approved' ? 'Explicit approval recorded; the unresolved-promotion rule does not apply.' : 'No matching promotion pattern in available evidenced relationships. This does not establish absence of promotion.'}</p>}
+        <div className="clarification-question"><strong>Human clarification</strong><p>{report.clarification_question}</p></div>
+      </> : <p>Select a candidate assumption to inspect its graph-derived potential impact.</p> : <>
+        <h3>Provenance and query policy</h3><p className="mono">{graph.revision}</p>
+        <p>Solid links represent observed syntax or explicit human events. Dashed links remain hypothesized semantic relationships.</p>
+        <p>{includeProposed ? 'LLM-proposed links are included as hypotheses, not verified relationships.' : 'LLM-proposed links are excluded from the current traversal and impact policy.'}</p>
+        <p>The relationship-kind filter changes the canvas only. Upstream/downstream queries and impact use the selected provenance policy.</p>
+        {graph.warnings.map((warning, index) => <p className="scope-warning" key={index}>{warning}</p>)}
+        <h4>Canvas controls</h4><p>Drag the background or use the wheel to pan. Ctrl+wheel or +/− zooms around the pointer or canvas center. F fits visible content; Reset restores 100%. Focus selection brings the selected item into readable view. Arrow between nodes and press Enter to inspect.</p>
+      </>}
+    </div>
+  </>
+}

@@ -10,7 +10,7 @@ export function Dialog({ open, onOpenChange, title, description, children, wide 
     <DialogPrimitive.Portal><DialogPrimitive.Overlay className="dialog-overlay" />
       <DialogPrimitive.Content className={`dialog-content ${wide ? 'dialog-wide' : ''}`} onOpenAutoFocus={event => {
         returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-        const firstControl = body.current?.querySelector<HTMLElement>('input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), a[href], [tabindex="0"]')
+        const firstControl = body.current?.querySelector<HTMLElement>('input:not(:disabled):not([tabindex="-1"]), textarea:not(:disabled):not([tabindex="-1"]), select:not(:disabled):not([tabindex="-1"]), button:not(:disabled):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), [tabindex="0"]')
         if (firstControl) { event.preventDefault(); firstControl.focus({ preventScroll: true }) }
       }} onCloseAutoFocus={event => {
         event.preventDefault()
