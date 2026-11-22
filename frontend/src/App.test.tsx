@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { api, type Analysis } from './api'
 
@@ -23,6 +23,7 @@ beforeEach(() => {
   vi.mocked(api.list).mockResolvedValue([{ id: fixture.id, created_at: fixture.created_at, repository: fixture.snapshot.repository }])
   vi.mocked(api.get).mockResolvedValue(structuredClone(fixture))
 })
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('review workflow', () => {
   it('opens persisted graph data from the existing finding detail', async () => {
@@ -261,4 +262,112 @@ describe('efficient review queue', () => {
     expect(screen.getByRole('button', { name: 'Compare (0/2)' })).toBeDisabled()
     expect(api.get).toHaveBeenLastCalledWith('run-0')
   })
+})
+
+// These are responsive behavior tests using matchMedia, not rendered layout tests.
+describe('mobile review context', () => {
+  function mobileViewport() {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, media: '(max-width: 800px)', addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+    localStorage.clear()
+  }
+
+  it('dismisses expanded navigation on Escape, outside click and route selection', async () => {
+    mobileViewport()
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText('Deterministic demo')
+    await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
+    expect(screen.getByRole('main').parentElement).toHaveAttribute('inert')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Expand navigation' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
+    await user.click(screen.getByRole('button', { name: 'Close navigation' }))
+    expect(screen.getByRole('main').parentElement).not.toHaveAttribute('inert')
+    await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
+    await user.click(screen.getByRole('button', { name: 'Repository' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Repository' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument()
+  })
+
+  it('focuses the inspector when opened and returns keyboard focus to the selected row', async () => {
+    mobileViewport()
+    vi.mocked(api.get).mockResolvedValue(queueFixture())
+    const user = userEvent.setup()
+    render(<App />)
+    const list = await screen.findByRole('region', { name: 'Candidate assumptions' })
+    const row = within(list).getByRole('button', { name: /Retention duration/ })
+    await user.click(row)
+    const heading = within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })
+    expect(heading).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Repository' }))
+    await user.click(screen.getByRole('button', { name: 'Assumption pool' }))
+    expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Retention duration')
+    expect(screen.getByRole('region', { name: 'Assumption inspector' }).parentElement).toHaveClass('show-detail')
+    await user.click(screen.getByRole('button', { name: 'List' }))
+    expect(within(screen.getByRole('region', { name: 'Candidate assumptions' })).getByRole('button', { name: /Retention duration/ })).toHaveFocus()
+  })
+})
+
+describe('QA stress and context regressions', () => {
+  it('exposes long titles, extensive evidence and expanded metadata without changing the source', async () => {
+    const data = structuredClone(fixture)
+    const title = 'unbroken_assumption_'.repeat(30)
+    data.findings[0].title = title
+    data.findings[0].evidence = Array.from({ length: 30 }, (_, i) => ({ path: `source/${'long_path_'.repeat(20)}${i}.py`, start_line: 1, end_line: 2, quote: `Evidence ${i}: ${'long_token_'.repeat(80)}`, role: 'supporting_context' }))
+    vi.mocked(api.get).mockResolvedValue(data)
+    const original = structuredClone(data)
+    const user = userEvent.setup()
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument()
+    const inspector = screen.getByRole('region', { name: 'Assumption inspector' })
+    expect(within(inspector).getAllByRole('button', { name: /long_path/ })).toHaveLength(30)
+    await user.click(within(inspector).getByText('Candidate metadata'))
+    expect(within(inspector).getByText(/not a probability of correctness/)).toBeVisible()
+    expect(within(inspector).getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+    expect(data).toEqual(original)
+  })
+
+  it('clears an excluding filter when a different assumption is selected in provenance', async () => {
+    const data = queueFixture()
+    vi.mocked(api.get).mockResolvedValue(data)
+    vi.mocked(api.graph).mockResolvedValue({ analysis_id: data.id, revision: data.snapshot.revision, schema_version: 1, nodes: [], edges: [], warnings: [] })
+    vi.mocked(api.propagation).mockResolvedValue({ finding_id: 'finding-1', assumption_node_id: 'a', authorization: 'pending', paths: [], affected_artifacts: [], max_depth: 0, truncated: false, promotions: [], impact_kind: 'graph_derived_potential', clarification_question: 'Clarify the policy.' })
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText('Deterministic demo')
+    await user.selectOptions(screen.getByLabelText('Filter by category'), 'data')
+    await user.click(screen.getByRole('button', { name: 'Trace provenance' }))
+    await screen.findByText('0 persisted nodes · 0 relationships')
+    await user.selectOptions(screen.getByLabelText('Graph assumption'), 'finding-3')
+    await user.click(screen.getByRole('button', { name: 'Assumption pool' }))
+    expect(screen.getByLabelText('Filter by category')).toHaveValue('all')
+    expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Access policy')
+  })
+})
+
+it('returns from decision activity to the intended candidate even when the queue filter excludes it', async () => {
+  vi.mocked(api.get).mockResolvedValue(queueFixture())
+  const user = userEvent.setup()
+  render(<App />)
+  await screen.findByText('Deterministic demo')
+  await user.selectOptions(screen.getByLabelText('Filter by category'), 'data')
+  await user.click(screen.getByRole('button', { name: 'Decision activity' }))
+  expect(screen.getByText('Morgan')).toBeInTheDocument()
+  expect(screen.getByText('Restricted to pilot.')).toBeInTheDocument()
+  expect(screen.getByLabelText('Review history')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Access policy' }))
+  expect(screen.getByLabelText('Filter by category')).toHaveValue('all')
+  expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Access policy')
+})
+
+it('handles an unconfigured, empty snapshot in both the review queue and repository explorer', async () => {
+  vi.mocked(api.get).mockResolvedValue({ ...structuredClone(fixture), mode: 'unconfigured', findings: [], snapshot: { ...fixture.snapshot, artifacts: [] } })
+  const user = userEvent.setup()
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Analysis is not configured' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Repository' }))
+  expect(screen.getByRole('heading', { name: 'No source files' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Review history')).toBeInTheDocument()
 })

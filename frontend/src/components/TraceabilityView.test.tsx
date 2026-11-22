@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TraceabilityView } from './TraceabilityView'
@@ -39,7 +39,7 @@ it('loads backend graph, displays promotion, and inspects exact source evidence'
   const inspector = screen.getByRole('complementary', { name: 'Graph inspector' })
   expect(within(inspector).getByText('Members may cancel.', { selector: 'pre' })).toBeInTheDocument()
   await user.click(within(inspector).getAllByRole('button', { name: /requirements.md:L1/ })[0])
-  expect(onSource).toHaveBeenCalledWith('requirements.md', 1)
+  expect(onSource).toHaveBeenCalledWith('requirements.md', 1, 1)
 })
 
 it('inspects relationship provenance and distinguishes unassigned confidence', async () => {
@@ -86,3 +86,23 @@ it('shows discovered relationships even when no unauthorized assumption is found
   expect(api.propagation).not.toHaveBeenCalled()
 })
 
+
+it('does not show a node traversal result after switching to a relationship inspector', async () => {
+  let resolveQuery!: (value: Awaited<ReturnType<typeof api.traverse>>) => void
+  vi.mocked(api.traverse).mockReturnValue(new Promise(resolve => { resolveQuery = resolve }))
+  const user = userEvent.setup()
+  render(<TraceabilityView analysis={analysis} selectedFindingId="f" onFinding={vi.fn()} onSource={vi.fn()} />)
+  await user.click(await screen.findByRole('button', { name: 'Upstream' }))
+  expect(screen.getByText('Querying graph…')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Inspect PROPAGATES_TO relationship: cancel to assert/ }))
+  await act(async () => { resolveQuery({ start: 'a', direction: 'upstream', paths: [{ node_ids: ['a', 'r'], edge_ids: ['origin'], depth: 1, uncertain: true }], truncated: false }) })
+  expect(screen.queryByText('upstream paths · 1')).not.toBeInTheDocument()
+  expect(screen.queryByText('Querying graph…')).not.toBeInTheDocument()
+  expect(within(screen.getByRole('complementary', { name: 'Graph inspector' })).getByText('PROPAGATES TO')).toBeInTheDocument()
+})
+
+it('provides an explicit empty graph state under the current query policy', async () => {
+  vi.mocked(api.graph).mockResolvedValue({ ...graph, nodes: [], edges: [] })
+  render(<TraceabilityView analysis={{ ...analysis, findings: [] }} selectedFindingId="" onFinding={vi.fn()} onSource={vi.fn()} />)
+  expect(await screen.findByText('No visible provenance nodes under the current query policy.')).toHaveAttribute('role', 'status')
+})

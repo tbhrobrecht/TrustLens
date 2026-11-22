@@ -10,7 +10,7 @@ export function ReviewDialog({ action, finding, onClose, onSubmit, busy, error =
   const [note, setNote] = useState('')
   const [advance, setAdvance] = useState(false)
   function submit(event: FormEvent) { event.preventDefault(); if (action && !busy && reviewer.trim() && note.trim()) void onSubmit({ action, reviewer: reviewer.trim(), note: note.trim() }, advance) }
-  return <Dialog open={action !== null} onOpenChange={v => { if (!v && !busy) onClose() }} title={action ? labels[action] : 'Review assumption'} description="Your decision is recorded separately from the analysis. A later decision adds to the history.">
+  return <Dialog open={action !== null} onOpenChange={v => { if (!v && !busy) onClose() }} busy={busy} title={action ? labels[action] : 'Review assumption'} description="Your decision is recorded separately from the analysis. A later decision adds to the history.">
     <div className="review-subject">{finding.title}</div>
     <form onSubmit={submit} className="form-stack">
       {error && <p className="alert alert-error" role="alert">{error} Your draft is retained. Retry when the connection is available.</p>}

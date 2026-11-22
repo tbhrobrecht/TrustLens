@@ -8,7 +8,7 @@ export function FindingDetail({ finding, number, onSource, onReview, onTrace }: 
   return <article className="finding-detail">
     <div className="detail-content">
       <div className="detail-eyebrow"><span className="mono">ASM-{String(number).padStart(3, '0')}</span><span className="hypothesis-label"><ShieldQuestion size={14} />Hypothesis</span><span className={`status status-${finding.status}`}>{statusLabel[finding.status]}</span></div>
-      <h2>{finding.title}</h2>
+      <h2 tabIndex={-1}>{finding.title}</h2>
       <div className="detail-badges"><span className={`severity severity-${finding.severity}`}>{finding.severity} potential impact</span><span className="tag">{finding.category}</span><Button variant="outline" size="sm" onClick={onTrace}><Network size={14} />Trace provenance</Button></div>
       {latest && <div className="latest-decision"><strong>Latest human decision: {statusLabel[latest.action]}</strong><p>{latest.note}</p><span className="small">{latest.reviewer} · {new Date(latest.created_at).toLocaleString()}</span></div>}
       <section><h3>Why review this assumption</h3><p>{finding.rationale}</p></section>

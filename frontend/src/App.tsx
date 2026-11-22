@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Activity, ArrowLeft, Check, ChevronLeft, ChevronRight, Code2, FileCode2, FlaskConical, GitBranch, GitCommitHorizontal, Layers3, LoaderCircle, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldQuestion, X } from 'lucide-react'
 import { api, type Analysis, type AnalysisRequest, type Decision, type Finding, type RunSummary } from './api'
 import { Button } from './components/ui/button'
@@ -42,6 +42,11 @@ export default function App() {
   const [reviewError, setReviewError] = useState('')
   const [reviewer, setReviewer] = useState('')
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('trustlens.navExpanded') !== 'true' } catch { return true } })
+  const [narrow, setNarrow] = useState(() => window.matchMedia?.('(max-width: 800px)').matches ?? false)
+  const mobileNavigationOpen = narrow && !collapsed
+  const navToggle = useRef<HTMLButtonElement>(null)
+  const listPanel = useRef<HTMLDivElement>(null)
+  const focusListOnReturn = useRef(false)
   const detailPanel = useRef<HTMLDivElement>(null)
   const loadGeneration = useRef(0)
 
@@ -58,6 +63,16 @@ export default function App() {
   }
   useEffect(() => { void loadWorkspace(); return () => { loadGeneration.current++ } }, [])
   useEffect(() => { try { localStorage.setItem('trustlens.navExpanded', String(!collapsed)) } catch { /* Preference storage is optional. */ } }, [collapsed])
+  useEffect(() => {
+    const media = window.matchMedia?.('(max-width: 800px)')
+    if (!media) return
+    const update = () => setNarrow(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  useEffect(() => {
+    if (mobileNavigationOpen && !repoOpen && !sourcePreview && !reviewAction) navToggle.current?.focus({ preventScroll: true })
+  }, [mobileNavigationOpen, repoOpen, sourcePreview, reviewAction])
 
   const findings = analysis?.findings ?? []
   const visible = useMemo(() => reviewQueue(analysis?.findings ?? [], filters, sort), [analysis, filters, sort])
@@ -72,7 +87,16 @@ export default function App() {
     if (view !== 'pool' || comparing || reviewAction) return
     if (!visible.some(f => f.id === selectedId)) setSelectedId(visible[0]?.id ?? '')
   }, [visible, selectedId, view, comparing, reviewAction])
-  useEffect(() => { detailPanel.current?.scrollTo?.({ top: 0 }) }, [selectedId])
+  useEffect(() => { detailPanel.current?.querySelector('.detail-content')?.scrollTo?.({ top: 0 }) }, [selectedId])
+  useEffect(() => {
+    if (view !== 'pool' || comparing) return
+    if (narrow && mobileDetail) detailPanel.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+    if (!mobileDetail && focusListOnReturn.current) {
+      focusListOnReturn.current = false
+      const row = [...(listPanel.current?.querySelectorAll<HTMLButtonElement>('[data-finding]') ?? [])].find(button => button.dataset.finding === selectedId)
+      row?.focus()
+    }
+  }, [view, comparing, narrow, mobileDetail, selectedId])
 
   function activate(result: Analysis) {
     setAnalysis(result); setSelectedId(reviewQueue(result.findings, initialFilters, 'priority')[0]?.id ?? '')
@@ -109,8 +133,14 @@ export default function App() {
   }
   function openSource(path: string, line: number, endLine = line) { setSource({ path, line, endLine }); setSourcePreview(true) }
   function inspect(id: string) { setSelectedId(id); setMobileDetail(true); setComparing(false) }
-  function openFinding(id: string) { setFilters(initialFilters); setView('pool'); inspect(id) }
-  function changeView(next: View) { setView(next); setMobileDetail(false) }
+  function openFinding(id: string) { if (!visible.some(f => f.id === id)) setFilters(initialFilters); setView('pool'); inspect(id) }
+  function closeNavigation() { setCollapsed(true); navToggle.current?.focus({ preventScroll: true }) }
+  function changeView(next: View) { setView(next); if (narrow) closeNavigation() }
+  function returnToList() { focusListOnReturn.current = true; setMobileDetail(false) }
+  function selectGraphFinding(id: string) {
+    setSelectedId(id); setMobileDetail(true); setComparing(false)
+    if (!visible.some(f => f.id === id)) setFilters(initialFilters)
+  }
   function changeFilter<K extends keyof ReviewFilters>(key: K, value: ReviewFilters[K]) { setFilters(current => ({ ...current, [key]: value })); setMobileDetail(false); setComparing(false) }
   function navigateFinding(delta: number) { const next = visible[selectedIndex + delta]; if (next) inspect(next.id) }
   function listKeys(event: KeyboardEvent<HTMLDivElement>) {
@@ -125,14 +155,17 @@ export default function App() {
   }
   const title = views.find(v => v.id === view)!.label
 
-  return <div className={`app-shell ${collapsed ? 'nav-collapsed' : ''}`}>
+  return <div className={`app-shell ${collapsed ? 'nav-collapsed' : ''}`} onKeyDown={event => {
+    if (event.key === 'Escape' && mobileNavigationOpen) { event.preventDefault(); closeNavigation() }
+  }}>
     <a className="skip-link" href="#main-content">Skip to workspace</a>
     <aside className="navigation-rail" aria-label="Workspace navigation">
       <div className="brand"><ShieldQuestion size={24} /><span>TrustLens</span></div>
-      <nav aria-label="Main navigation">{views.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${view === id ? 'active' : ''}`} aria-current={view === id ? 'page' : undefined} aria-label={label} title={collapsed ? label : undefined} onClick={() => changeView(id)}><Icon size={20} /><span>{label}</span></button>)}</nav>
-      <button className="nav-toggle" onClick={() => setCollapsed(v => !v)} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}<span>Collapse</span></button>
+      <nav id="main-navigation" aria-label="Main navigation">{views.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${view === id ? 'active' : ''}`} aria-current={view === id ? 'page' : undefined} aria-label={label} title={collapsed ? label : undefined} onClick={() => changeView(id)}><Icon size={20} /><span>{label}</span></button>)}</nav>
+      <button ref={navToggle} className="nav-toggle" aria-controls="main-navigation" onClick={() => setCollapsed(v => !v)} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}<span>Collapse</span></button>
     </aside>
-    <div className="main-shell">
+    {mobileNavigationOpen && <button className="navigation-scrim" aria-label="Close navigation" onClick={closeNavigation} />}
+    <div className="main-shell" inert={mobileNavigationOpen}>
       <header className="topbar"><h1>{title}</h1><span className="local-label">Local research workspace</span><Button onClick={() => setRepoOpen(true)} disabled={busy || saving}><Plus size={16} />New review</Button></header>
       <main id="main-content" tabIndex={-1}>
         {error && <div className="alert alert-error" role="alert"><span>{error}</span>{!analysis && <Button variant="outline" size="sm" onClick={() => void loadWorkspace()}>Retry connection</Button>}<Button variant="ghost" size="icon" aria-label="Dismiss error" onClick={() => setError('')}><X size={16} /></Button></div>}
@@ -147,11 +180,11 @@ export default function App() {
               <div className="review-summary" aria-label="Review summary"><button aria-pressed={filters.status === 'all'} onClick={() => changeFilter('status', 'all')}><strong>{findings.length}</strong>Candidates</button><button aria-pressed={filters.status === 'pending'} onClick={() => changeFilter('status', 'pending')}><strong>{pending}</strong>Needs review</button><button aria-pressed={filters.status === 'clarify'} onClick={() => changeFilter('status', 'clarify')}><strong>{findings.filter(f => f.status === 'clarify').length}</strong>Clarification</button><button aria-pressed={filters.impact === 'high'} onClick={() => changeFilter('impact', filters.impact === 'high' ? 'all' : 'high')}><strong>{findings.filter(f => f.severity === 'high').length}</strong>High impact</button><span>{findings.length - pending} / {findings.length} human-reviewed</span></div>
               <div className="pool-toolbar"><label className="search-field"><Search size={16} /><input type="search" aria-label="Search assumptions" placeholder="Search assumptions, evidence, files, decisions" value={filters.search} onChange={e => changeFilter('search', e.target.value)} /></label><label>Status<select aria-label="Filter by review status" value={filters.status} onChange={e => changeFilter('status', e.target.value as ReviewFilters['status'])}><option value="all">All statuses</option>{Object.entries(statusLabel).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><label>Impact<select aria-label="Filter by impact" value={filters.impact} onChange={e => changeFilter('impact', e.target.value as ReviewFilters['impact'])}><option value="all">All impacts</option>{['high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}</select></label><label>Category<select aria-label="Filter by category" value={filters.category} onChange={e => changeFilter('category', e.target.value as ReviewFilters['category'])}><option value="all">All categories</option>{['policy', 'behavior', 'data', 'security', 'reliability'].map(value => <option key={value} value={value}>{value}</option>)}</select></label><label>Sort<select aria-label="Sort assumptions" value={sort} onChange={e => setSort(e.target.value as ReviewSort)}><option value="priority">Needs review, then impact</option><option value="impact">Highest impact</option><option value="title">Title A–Z</option><option value="source">Source file A–Z</option></select></label>{Object.entries(filters).some(([key, value]) => value !== initialFilters[key as keyof ReviewFilters]) && <Button variant="ghost" size="sm" onClick={() => { setFilters(initialFilters); setMobileDetail(false) }}>Clear filters</Button>}</div>
               <div className="queue-toolbar"><span role="status">{visible.length} of {findings.length} candidates</span><span className="keyboard-hint">↑ ↓ navigate list</span><Button variant="outline" size="sm" disabled={comparisonIds.length !== 2} onClick={() => { setComparing(true); setMobileDetail(true) }}>Compare ({comparisonIds.length}/2)</Button>{comparisonIds.length > 0 && <Button variant="ghost" size="sm" onClick={() => { setComparisonIds([]); setComparing(false) }}>Clear comparison</Button>}</div>
-              {comparing ? <div className="comparison-view"><div className="comparison-heading"><h2>Compare candidate assumptions</h2><Button variant="outline" size="sm" onClick={() => setComparing(false)}>Back to review</Button></div><div className="comparison-columns">{compareFindings.map(f => <div key={f.id}><Button variant="outline" size="sm" onClick={() => openFinding(f.id)}>Review this assumption</Button><FindingDetail finding={f} number={findings.indexOf(f) + 1} onSource={openSource} onTrace={() => { setSelectedId(f.id); setView('graph') }} /></div>)}</div></div> : <div className={`pool-layout ${mobileDetail ? 'show-detail' : ''}`}>
-                <div className="finding-list" role="region" aria-label="Candidate assumptions" onKeyDown={listKeys}><div className="list-column-label"><span>Candidate assumption</span><span>Potential impact</span></div>{visible.length ? visible.map(f => <div className={`finding-list-item ${selectedId === f.id ? 'selected' : ''}`} key={f.id}><FindingRow finding={f} index={findings.indexOf(f) + 1} selected={selectedId === f.id} onClick={() => inspect(f.id)} /><label className="compare-choice"><input type="checkbox" aria-label={`Compare ${f.title}`} checked={comparisonIds.includes(f.id)} disabled={comparisonIds.length === 2 && !comparisonIds.includes(f.id)} onChange={e => setComparisonIds(ids => e.target.checked ? [...ids, f.id] : ids.filter(id => id !== f.id))} /><span>Compare</span></label></div>) : <div className="empty-list"><Search size={24} /><h2>{findings.length ? 'No matching assumptions' : analysis.mode === 'unconfigured' ? 'Analysis is not configured' : 'No candidates in this scope'}</h2><p>{findings.length ? 'Change or clear filters to see more candidates.' : 'This does not establish that the repository is free of hidden assumptions.'}</p>{findings.length > 0 && <Button variant="outline" onClick={() => setFilters(initialFilters)}>Clear filters</Button>}</div>}</div>
-                <div className="detail-panel" ref={detailPanel} role="region" aria-label="Assumption inspector">{selected && visible.some(f => f.id === selected.id) ? <><div className="inspector-navigation"><Button variant="ghost" size="sm" className="mobile-back" onClick={() => setMobileDetail(false)}><ArrowLeft size={16} />List</Button><span>{selectedIndex + 1} of {visible.length}</span><Button variant="ghost" size="icon" aria-label="Previous assumption" disabled={selectedIndex <= 0} onClick={() => navigateFinding(-1)}><ChevronLeft size={18} /></Button><Button variant="ghost" size="icon" aria-label="Next assumption" disabled={selectedIndex >= visible.length - 1} onClick={() => navigateFinding(1)}><ChevronRight size={18} /></Button></div><FindingDetail key={selected.id} finding={selected} number={findings.indexOf(selected) + 1} onSource={openSource} onReview={action => { setReviewError(''); setReviewAction(action) }} onTrace={() => setView('graph')} /></> : <div className="detail-placeholder"><p>Select a candidate to inspect source evidence and decision provenance.</p></div>}</div>
+              {comparing ? <div className="comparison-view"><div className="comparison-heading"><h2>Compare candidate assumptions</h2><Button variant="outline" size="sm" onClick={() => setComparing(false)}>Back to review</Button></div><div className="comparison-columns">{compareFindings.map(f => <div key={f.id}><Button variant="outline" size="sm" onClick={() => openFinding(f.id)}>Review this assumption</Button><FindingDetail finding={f} number={findings.indexOf(f) + 1} onSource={openSource} onTrace={() => { selectGraphFinding(f.id); setView('graph') }} /></div>)}</div></div> : <div className={`pool-layout ${mobileDetail ? 'show-detail' : ''}`}>
+                <div ref={listPanel} className="finding-list" role="region" aria-label="Candidate assumptions" onKeyDown={listKeys}><div className="list-column-label"><span>Candidate assumption</span><span>Potential impact</span></div>{visible.length ? visible.map(f => <div className={`finding-list-item ${selectedId === f.id ? 'selected' : ''}`} key={f.id}><FindingRow finding={f} index={findings.indexOf(f) + 1} selected={selectedId === f.id} onClick={() => inspect(f.id)} /><label className="compare-choice"><input type="checkbox" aria-label={`Compare ${f.title}`} checked={comparisonIds.includes(f.id)} disabled={comparisonIds.length === 2 && !comparisonIds.includes(f.id)} onChange={e => setComparisonIds(ids => e.target.checked ? [...ids, f.id] : ids.filter(id => id !== f.id))} /><span>Compare</span></label></div>) : <div className="empty-list"><Search size={24} /><h2>{findings.length ? 'No matching assumptions' : analysis.mode === 'unconfigured' ? 'Analysis is not configured' : 'No candidates in this scope'}</h2><p>{findings.length ? 'Change or clear filters to see more candidates.' : 'This does not establish that the repository is free of hidden assumptions.'}</p>{findings.length > 0 && <Button variant="outline" onClick={() => setFilters(initialFilters)}>Clear filters</Button>}</div>}</div>
+                <div className="detail-panel" ref={detailPanel} role="region" aria-label="Assumption inspector">{selected && visible.some(f => f.id === selected.id) ? <><div className="inspector-navigation"><Button variant="ghost" size="sm" className="mobile-back" onClick={returnToList}><ArrowLeft size={16} />List</Button><span>{selectedIndex + 1} of {visible.length}</span><Button variant="ghost" size="icon" aria-label="Previous assumption" disabled={selectedIndex <= 0} onClick={() => navigateFinding(-1)}><ChevronLeft size={18} /></Button><Button variant="ghost" size="icon" aria-label="Next assumption" disabled={selectedIndex >= visible.length - 1} onClick={() => navigateFinding(1)}><ChevronRight size={18} /></Button></div><FindingDetail key={selected.id} finding={selected} number={findings.indexOf(selected) + 1} onSource={openSource} onReview={action => { setReviewError(''); setReviewAction(action) }} onTrace={() => setView('graph')} /></> : <div className="detail-placeholder"><p>Select a candidate to inspect source evidence and decision provenance.</p></div>}</div>
               </div>}
-            </> : view === 'graph' ? <TraceabilityView analysis={analysis} selectedFindingId={selectedId} onFinding={setSelectedId} onSource={openSource} /> : view === 'repository' ? <><div className="view-context"><span>Immutable source snapshot</span>{selected && <Button size="sm" variant="outline" onClick={() => openFinding(selected.id)}>Return to assumption</Button>}</div><RepositoryBrowser analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line })} /></> : <div className="activity-list"><p className="view-context">Append-only human decisions · reviewer names are self-declared.</p>{activity.length ? activity.map(d => <article className="activity-entry" key={d.id}><div><div><strong>{d.reviewer}</strong><span className={`status status-${d.action}`}>{statusLabel[d.action]}</span><time>{new Date(d.created_at).toLocaleString()}</time></div><button className="text-button" onClick={() => openFinding(d.finding.id)}>{d.finding.title}</button><p>{d.note}</p></div></article>) : <div className="detail-placeholder"><Activity size={24} /><h2>No human decisions recorded</h2><p>Approve, reject, or request clarification from the assumption inspector.</p><Button variant="outline" onClick={() => setView('pool')}>Review assumptions</Button></div>}</div>}
+            </> : view === 'graph' ? <TraceabilityView analysis={analysis} selectedFindingId={selectedId} onFinding={selectGraphFinding} onSource={openSource} /> : view === 'repository' ? <><div className="view-context"><span>Immutable source snapshot</span>{selected && <Button size="sm" variant="outline" onClick={() => openFinding(selected.id)}>Return to assumption</Button>}</div><RepositoryBrowser analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line })} /></> : <div className="activity-list"><p className="view-context">Append-only human decisions · reviewer names are self-declared.</p>{activity.length ? activity.map(d => <article className="activity-entry" key={d.id}><div><div><strong>{d.reviewer}</strong><span className={`status status-${d.action}`}>{statusLabel[d.action]}</span><time>{new Date(d.created_at).toLocaleString()}</time></div><button className="text-button" onClick={() => openFinding(d.finding.id)}>{d.finding.title}</button><p>{d.note}</p></div></article>) : <div className="detail-placeholder"><Activity size={24} /><h2>No human decisions recorded</h2><p>Approve, reject, or request clarification from the assumption inspector.</p><Button variant="outline" onClick={() => setView('pool')}>Review assumptions</Button></div>}</div>}
           </section>
         </> : <div className="welcome"><h2>Start a repository review</h2><p>Inspect candidate assumptions against requirements, source evidence, and provenance. Human decisions are recorded separately.</p><div className="welcome-actions"><Button onClick={() => { void run({ source: 'demo', repository_url: '', branch: 'main', scope: '', max_files: 30 }).catch(e => setError(message(e))) }} disabled={busy}><FlaskConical size={16} />Explore the demo</Button><Button variant="outline" onClick={() => setRepoOpen(true)} disabled={busy}>Select repository or benchmark</Button></div><p className="small muted">Nothing has been analyzed yet. The demo uses labeled curated hypotheses; repository access is read-only.</p></div>}
         {busy && !repoOpen && <div className="working-indicator" role="status"><LoaderCircle size={17} className="spin" />Loading review…</div>}

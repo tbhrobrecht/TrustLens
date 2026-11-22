@@ -45,3 +45,17 @@ it('keeps repository inputs available for retry after a failed analysis', async 
   await user.click(screen.getByRole('button', { name: 'Start review' }))
   await waitFor(() => expect(onRun).toHaveBeenCalledTimes(2))
 })
+
+it('retries unavailable scenarios and clears source-specific failures when switching to the demo', async () => {
+  const user = userEvent.setup()
+  vi.mocked(api.benchmarks).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([{ id: 'shipping_basis', domain: 'shipping' }])
+  render(<RepositoryDialog open onOpenChange={vi.fn()} onRun={vi.fn()} busy={false} />)
+  await user.click(screen.getByRole('button', { name: /Research benchmark/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load benchmark scenarios')
+  await user.click(screen.getByRole('button', { name: 'Retry scenarios' }))
+  await screen.findByRole('option', { name: 'shipping / shipping_basis' })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Local demo/ }))
+  expect(screen.getByRole('button', { name: 'Start review' })).toBeEnabled()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})

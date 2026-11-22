@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import type { Analysis } from '../api'
@@ -38,4 +38,25 @@ it('filters file paths and jumps to an explicit line without modifying the sourc
 it('does not substitute an unrelated file when the requested source is missing', () => {
   render(<RepositoryBrowser analysis={analysis} path="missing.py" line={1} onSelect={vi.fn()} />)
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+it('scrolls only the source container when jumping to a cited line', () => {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo')
+  const scroll = vi.fn()
+  Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: scroll })
+  const pageScroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return { top: this.tagName === 'TR' ? 480 : 100, bottom: 500, left: 0, right: 600, width: 600, height: 200, x: 0, y: 100, toJSON() {} }
+  })
+  try {
+    render(<RepositoryBrowser analysis={analysis} path="requirements.md" line={3} onSelect={vi.fn()} />)
+    const region = screen.getByRole('region', { name: 'Source content of requirements.md' })
+    expect(scroll).toHaveBeenCalledWith({ top: 380 })
+    expect(scroll.mock.contexts[0]).toBe(region)
+    expect(pageScroll).not.toHaveBeenCalled()
+  } finally {
+    pageScroll.mockRestore(); rects.mockRestore()
+    if (original) Object.defineProperty(HTMLElement.prototype, 'scrollTo', original)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo')
+  }
 })
