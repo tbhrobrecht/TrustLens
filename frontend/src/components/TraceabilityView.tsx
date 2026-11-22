@@ -16,24 +16,27 @@ export function TraceabilityView({ analysis, selectedFindingId, onFinding, onSou
   const [includeProposed, setIncludeProposed] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [zoom, setZoom] = useState(0.85)
+  const [zoom, setZoom] = useState(1)
+  const [retry, setRetry] = useState(0)
+  const graphRequest = useRef<{ analysis: Analysis; request: Promise<KnowledgeGraph> } | null>(null)
   const queryGeneration = useRef(0)
   const marker = useId().replace(/:/g, '')
   const findingId = selectedFindingId || analysis.findings[0]?.id || ''
 
   useEffect(() => {
     let active = true
-    setLoading(true); setError(''); setGraph(null); setReport(null); setSelection(null); setQuery(null)
+    setLoading(true); setError(''); setGraph(null); setReport(null); setSelection(null); setQuery(null); setQueryBusy(false)
     async function load() {
       try {
-        const [data, propagation] = await Promise.all([api.graph(analysis.id), findingId ? api.propagation(analysis.id, findingId, includeProposed) : Promise.resolve(null)])
+        if (graphRequest.current?.analysis !== analysis) graphRequest.current = { analysis, request: api.graph(analysis.id) }
+        const [data, propagation] = await Promise.all([graphRequest.current.request, findingId ? api.propagation(analysis.id, findingId, includeProposed) : Promise.resolve(null)])
         if (active) { setGraph(data); setReport(propagation); setSelection(propagation ? { kind: 'node', id: propagation.assumption_node_id } : null) }
-      } catch (e) { if (active) setError(e instanceof Error ? e.message : 'Could not load graph') }
+      } catch (e) { if (active) { graphRequest.current = null; setError(e instanceof Error ? e.message : 'Could not load graph') } }
       finally { if (active) setLoading(false) }
     }
     void load()
     return () => { active = false; queryGeneration.current++ }
-  }, [analysis, findingId, includeProposed])
+  }, [analysis, findingId, includeProposed, retry])
 
   const nodes = useMemo(() => new Map(graph?.nodes.map(n => [n.id, n]) ?? []), [graph])
   const edges = useMemo(() => new Map(graph?.edges.map(e => [e.id, e]) ?? []), [graph])
@@ -80,7 +83,7 @@ export function TraceabilityView({ analysis, selectedFindingId, onFinding, onSou
 
   return <section className="traceability-view" aria-label="Traceability graph">
     <div className="graph-toolbar"><label>Assumption<select aria-label="Graph assumption" value={findingId} onChange={e => onFinding(e.target.value)} disabled={!analysis.findings.length}>{!analysis.findings.length && <option value="">No candidate assumptions</option>}{analysis.findings.map(f => <option key={f.id} value={f.id}>{f.title}</option>)}</select></label><label className="proposed-toggle"><input type="checkbox" checked={includeProposed} onChange={e => setIncludeProposed(e.target.checked)} />Include LLM-proposed links</label></div>
-    {error && <div role="alert" className="alert alert-error">{error}</div>}
+    {error && <div role="alert" className="alert alert-error"><span>{error}</span><Button variant="outline" size="sm" onClick={() => setRetry(v => v + 1)}>Retry graph</Button></div>}
     {loading ? <div className="detail-placeholder" role="status"><LoaderCircle size={24} className="spin" /><p>Loading persisted provenance…</p></div> : graph && <>
       <div className="graph-context"><Network size={15} /><span>{graph.nodes.length} persisted nodes · {graph.edges.length} relationships</span><span className="mono">{graph.revision.slice(0, 12)}</span></div>
       <div className="graph-workspace"><div className="graph-main"><div className="graph-canvas-toolbar"><span>Origin and downstream representations</span><div><Button variant="ghost" size="icon" aria-label="Zoom out" onClick={() => setZoom(v => Math.max(0.4, v - 0.15))}><ZoomOut size={15} /></Button><span>{Math.round(zoom * 100)}%</span><Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => setZoom(v => Math.min(1.3, v + 0.15))}><ZoomIn size={15} /></Button></div></div><div className="graph-scroll" tabIndex={0} aria-label="Graph canvas; scroll horizontally to explore">

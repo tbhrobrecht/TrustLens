@@ -1,0 +1,41 @@
+﻿import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it, vi } from 'vitest'
+import type { Analysis } from '../api'
+import { RepositoryBrowser } from './RepositoryBrowser'
+
+const analysis: Analysis = {
+  id: 'run', created_at: '2026-11-18T00:00:00Z', mode: 'static', model: null, findings: [],
+  snapshot: { repository: 'fixture', revision: 'abc1234', branch: 'main', source: 'demo', scope: '', warnings: [], artifacts: [
+    { path: 'requirements.md', kind: 'requirements', content: 'First line\nSecond line\nThird line\nFourth line', size_bytes: 40 },
+    { path: 'src/policy.py', kind: 'code', content: 'pass', size_bytes: 4 },
+  ] },
+}
+
+it('highlights the full cited line range and exposes a keyboard-scrollable source region', () => {
+  render(<RepositoryBrowser analysis={analysis} path="requirements.md" line={2} endLine={3} onSelect={vi.fn()} />)
+  const rows = within(screen.getByRole('table', { name: 'Source of requirements.md' })).getAllByRole('row')
+  expect(rows[0]).not.toHaveClass('highlight-line')
+  expect(rows[1]).toHaveClass('highlight-line')
+  expect(rows[2]).toHaveClass('highlight-line')
+  expect(rows[3]).not.toHaveClass('highlight-line')
+  expect(screen.getByRole('region', { name: 'Source content of requirements.md' })).toHaveAttribute('tabindex', '0')
+})
+
+it('filters file paths and jumps to an explicit line without modifying the source', async () => {
+  const user = userEvent.setup(), onSelect = vi.fn()
+  render(<RepositoryBrowser analysis={analysis} path="requirements.md" line={1} onSelect={onSelect} />)
+  await user.type(screen.getByRole('searchbox', { name: 'Search snapshot files' }), 'policy')
+  expect(screen.queryByRole('button', { name: /requirements.md/ })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /src\/policy.py/ }))
+  expect(onSelect).toHaveBeenCalledWith('src/policy.py', 1)
+  fireEvent.change(screen.getByLabelText('Go to source line'), { target: { value: '3' } })
+  await user.click(screen.getByRole('button', { name: 'Go' }))
+  expect(onSelect).toHaveBeenLastCalledWith('requirements.md', 3)
+  expect(analysis.snapshot.artifacts[0].content).toBe('First line\nSecond line\nThird line\nFourth line')
+})
+
+it('does not substitute an unrelated file when the requested source is missing', () => {
+  render(<RepositoryBrowser analysis={analysis} path="missing.py" line={1} onSelect={vi.fn()} />)
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})

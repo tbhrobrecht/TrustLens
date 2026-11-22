@@ -33,3 +33,15 @@ it('reports a failed benchmark listing instead of inventing scenario data', asyn
   await user.click(screen.getByRole('button', { name: /Research benchmark/ }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load benchmark scenarios')
 })
+
+it('keeps repository inputs available for retry after a failed analysis', async () => {
+  const user = userEvent.setup(), onRun = vi.fn().mockRejectedValueOnce(new Error('Provider timed out')).mockResolvedValueOnce(undefined)
+  render(<RepositoryDialog open onOpenChange={vi.fn()} onRun={onRun} busy={false} />)
+  await user.click(screen.getByRole('button', { name: /Public GitHub/ }))
+  await user.type(screen.getByLabelText('Repository URL'), 'https://github.com/example/project')
+  await user.click(screen.getByRole('button', { name: 'Start review' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Provider timed out')
+  expect(screen.getByLabelText('Repository URL')).toHaveValue('https://github.com/example/project')
+  await user.click(screen.getByRole('button', { name: 'Start review' }))
+  await waitFor(() => expect(onRun).toHaveBeenCalledTimes(2))
+})
