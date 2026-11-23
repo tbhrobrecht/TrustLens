@@ -1,5 +1,10 @@
 # Global graph overview assessment and implementation
 
+The subsequent [2026-11-23 routing refinement](GRAPH_READABILITY.md) replaces the
+overview's fixed type grid and single-label rendering with directed layering,
+obstacle-free corridor routing and progressive relationship detail. The original
+scope and research-semantics assessment below remains applicable.
+
 ## Decision and utility
 
 Implement Overview as a second mode of the existing Traceability Graph, with a

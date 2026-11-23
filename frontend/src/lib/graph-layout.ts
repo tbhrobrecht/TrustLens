@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphNode, NodeKind } from '../api'
+import { layoutOverview, type GraphLayout } from './graph-routing'
 
 const columns: Record<NodeKind, number> = { Requirement: 0, Assumption: 1, SpecificationElement: 2, CodeArtifact: 3, TestArtifact: 4, DocumentationArtifact: 5, Evidence: 6, HumanDecision: 7, VerificationResult: 8 }
 const nodeWidth = 210, nodeHeight = 130, gutter = 210
@@ -7,7 +8,8 @@ const labelHeight = 48, labelGap = 12
 
 // Reserve a gutter for relationship controls rather than placing them over nodes.
 // Labels sharing a gutter receive separate lanes, including same-column edges.
-export function layoutGraph(nodes: GraphNode[], edges: GraphEdge[], compact = false) {
+export function layoutGraph(nodes: GraphNode[], edges: GraphEdge[], compact = false): GraphLayout {
+  if (compact) return layoutOverview(nodes, edges)
   const positions = new Map<string, { x: number; y: number }>()
   const groups: { kind: NodeKind; x: number; width: number; height: number; count: number }[] = []
   let start = 30
@@ -31,9 +33,8 @@ export function layoutGraph(nodes: GraphNode[], edges: GraphEdge[], compact = fa
     return [{ edge, a, b, forward, sameColumn, x, desiredY: (a.y + b.y + nodeHeight) / 2 }]
   }).sort((a, b) => a.x - b.x || a.desiredY - b.desiredY || a.edge.id.localeCompare(b.edge.id))
   for (const { edge, a, b, forward, sameColumn, x, desiredY } of routes) {
-    // Overview exposes one selected label at a time; do not allocate thousands
-    // of permanent label lanes that would dwarf the actual node structure.
-    const y = compact ? desiredY : Math.max(desiredY, (lanes.get(x) ?? -Infinity) + labelHeight + labelGap)
+    // The focused view retains its full relationship controls in distinct lanes.
+    const y = Math.max(desiredY, (lanes.get(x) ?? -Infinity) + labelHeight + labelGap)
     lanes.set(x, y)
     const x1 = forward || sameColumn ? a.x + nodeWidth : a.x
     const x2 = forward ? b.x : b.x + nodeWidth

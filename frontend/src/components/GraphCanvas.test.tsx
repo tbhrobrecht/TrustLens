@@ -122,6 +122,11 @@ it('keeps every overview node and link accessible at semantic zoom with only a s
   expect(onSelect).toHaveBeenCalledWith({ kind: 'edge', id: 'ac' })
   rerender(<GraphCanvas {...props} ref={ref} selection={{ kind: 'edge', id: 'ac' }} />)
   expect(screen.getAllByRole('button', { name: /Inspect PROPAGATES_TO relationship/ })).toHaveLength(1)
+  expect(link).toHaveFocus()
+  expect(link).not.toHaveAttribute('aria-hidden', 'true')
+  expect(link).toHaveAttribute('aria-pressed', 'true')
+  expect(container.querySelectorAll('.graph-edge-label')).toHaveLength(0)
+  act(() => screen.getByRole('region', { name: /Graph canvas/ }).focus())
   expect(container.querySelectorAll('.graph-edge-label')).toHaveLength(1)
 })
 
@@ -143,5 +148,51 @@ it('fits a filtered node at readable scale without including the old origin of i
   const fullLayout = layoutGraph(manyNodes, [], true), target = manyNodes.at(-1)!, position = fullLayout.positions.get(target.id)!
   const { container } = render(<GraphCanvas overview nodes={[target]} edges={[]} layout={fullLayout} selection={null} resetKey="run" busy={false} onSelect={vi.fn()} onScale={vi.fn()} />)
   expect(readCamera(screen.getByRole('region', { name: /Graph canvas/ })).scale).toBe(1)
-  expect(container.querySelector('.graph-group-label')).toHaveStyle({ left: `${position.x}px`, top: `${position.y - 46}px` })
+  expect(container.querySelector('[data-graph-node]')).toHaveStyle({ left: `${position.x}px`, top: `${position.y}px` })
+  expect(container.querySelector('.graph-group-label')).not.toBeInTheDocument()
+})
+
+it('shows collision-checked relationship labels before selection and previews endpoints without changing camera or selection', () => {
+  const routed = layoutGraph(nodes, edges, true), ref = createRef<GraphCanvasHandle>(), onSelect = vi.fn()
+  const { container } = render(<GraphCanvas overview ref={ref} nodes={nodes} edges={edges} layout={routed} selection={null} resetKey="run" busy={false} onSelect={onSelect} onScale={vi.fn()} />)
+  const frame = screen.getByRole('region', { name: /Graph canvas/ })
+  expect(container.querySelector('.graph-edge-label')).toHaveTextContent('propagates to')
+  const path = container.querySelector('[data-graph-edge="ac"]')!
+  expect(path).toHaveAttribute('data-source', 'a')
+  expect(path).toHaveAttribute('data-target', 'c')
+  expect(path).toHaveAttribute('data-source-side', 'right')
+  expect(path).toHaveAttribute('data-target-side', 'left')
+  expect(path).toHaveAttribute('marker-start')
+  expect(path).toHaveAttribute('marker-end')
+  expect(path.querySelector('title')).toHaveTextContent('Candidate choice -> PROPAGATES TO -> Generated implementation')
+  const before = readCamera(frame)
+  fireEvent.mouseEnter(path)
+  expect(screen.getByRole('status')).toHaveTextContent('Candidate choice')
+  expect(screen.getByRole('status')).toHaveTextContent('Generated implementation')
+  expect(screen.getByRole('status')).toHaveTextContent('hypothesis')
+  expect(onSelect).not.toHaveBeenCalled()
+  expect(readCamera(frame)).toEqual(before)
+  act(() => ref.current!.zoom(.2))
+  expect(container.querySelectorAll('[data-graph-edge]')).toHaveLength(1)
+  expect(container.querySelector('.graph-edge-label')).not.toBeInTheDocument()
+  const arrow = container.querySelector('marker[orient="auto"]')!
+  expect(Number(arrow.getAttribute('markerWidth'))).toBeGreaterThan(8)
+  fireEvent.mouseLeave(path)
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
+
+it('keeps authorization, observed events and LLM hypotheses visually and textually distinct', () => {
+  const data = [edges[0], { ...edges[0], id: 'human', kind: 'AUTHORIZED_BY' as const, provenance: 'human_confirmed' as const, verification: 'human_confirmed' as const }, { ...edges[0], id: 'proposal', provenance: 'llm_proposed' as const }]
+  const { container } = render(<GraphCanvas overview nodes={nodes} edges={data} layout={layoutGraph(nodes, data, true)} selection={null} resetKey="run" busy={false} onSelect={vi.fn()} onScale={vi.fn()} />)
+  expect(container.querySelector('[data-graph-edge="human"]')).toHaveClass('authorized')
+  expect(container.querySelector('[data-graph-edge="human"]')).not.toHaveClass('uncertain')
+  expect(container.querySelector('[data-graph-edge="proposal"]')).toHaveClass('uncertain', 'proposed')
+  expect(container.querySelector('[data-graph-edge="proposal"] title')).toHaveTextContent('llm proposed; hypothesis')
+})
+
+it('does not label a node with a persisted self relationship as unconnected', () => {
+  const data = [nodes[0]], links = [{ ...edges[0], target: 'a' }]
+  render(<GraphCanvas overview nodes={data} edges={links} layout={layoutGraph(data, links, true)} selection={null} resetKey="run" busy={false} onSelect={vi.fn()} onScale={vi.fn()} />)
+  expect(screen.getByText('Connected records (1)')).toBeInTheDocument()
+  expect(screen.queryByText('Unconnected records')).not.toBeInTheDocument()
 })

@@ -318,16 +318,26 @@ main:focus { outline: none; }
 .graph-scroll:focus-visible { outline-offset: -3px; }
 .graph-canvas { position: absolute; top: 0; left: 0; transform-origin: top left; }
 .graph-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
-.graph-lines > path { fill: none; stroke: #65758c; stroke-width: 1.6; }
+.graph-lines > path { fill: none; stroke: #526071; stroke-width: 1.8; stroke-linejoin: round; }
 .graph-lines > path.uncertain { stroke-dasharray: 5 4; }
 .graph-lines > path.proposed { stroke-dasharray: 1 5; stroke-linecap: round; }
 .graph-overview .graph-lines > path { pointer-events: stroke; cursor: pointer; }
 .graph-lines > path:focus-visible { stroke: var(--focus); stroke-width: 4; outline: none; }
 .graph-group-label { position: absolute; top: 10px; font-size: .875rem; font-weight: 600; color: var(--muted); }
+.graph-region-label { position: absolute; font-size: .875rem; font-weight: 600; color: var(--muted); }
 .graph-semantic-compact .graph-node > * { visibility: hidden; }
 .graph-semantic-compact .graph-node { border-width: 4px; border-top-width: 10px; }
+.graph-overview .graph-node > strong { font-size: 1rem; }
+.graph-semantic-summary .graph-node > small, .graph-semantic-summary .graph-node-kind > span { display: none; }
+.graph-semantic-summary .graph-node > strong { -webkit-line-clamp: 3; }
+.graph-marker-definitions { position: absolute; pointer-events: none; }
+.graph-relationship-preview { position: absolute; z-index: 4; bottom: 8px; left: 8px; width: min(36rem, calc(100% - 16px)); padding: 8px 10px; background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius); pointer-events: none; font-size: .875rem; overflow-wrap: anywhere; }
+.graph-relationship-preview strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.graph-relationship-preview > span { display: block; color: var(--muted); font-size: .8125rem; }
 .graph-lines > path.selected { stroke: var(--primary); stroke-width: 3; }
 .graph-lines > path.connected { stroke: var(--primary); stroke-width: 2.4; }
+.graph-lines > path.authorized { stroke: var(--success); }
+.graph-lines > path:focus-visible { stroke: var(--focus); stroke-width: 4; }
 .graph-node { position: absolute; width: 210px; height: 130px; border: 1px solid var(--control-border); border-top: 3px solid #526071; border-radius: var(--radius); padding: 10px; background: var(--surface); text-align: left; display: flex; flex-direction: column; gap: 6px; }
 .graph-node:hover { background: var(--selected); }
 .graph-node.selected { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -347,6 +357,7 @@ main:focus { outline: none; }
 .graph-legend i { width: 18px; border-top: 2px solid #65758c; }
 .graph-legend i.dashed { border-top-style: dashed; }
 .graph-legend i.dotted { border-top-style: dotted; }
+.graph-legend i.authorized { border-top-color: var(--success); }
 .no-promotion { color: var(--muted); font-size: .875rem; }
 .promotion-alert { padding: 12px; border: 1px solid #d9c282; border-radius: var(--radius); background: var(--warning-bg); margin: 12px 0; }
 .promotion-alert > strong { display: flex; gap: 6px; align-items: center; font-size: .875rem; color: var(--warning); }
