@@ -26,6 +26,25 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('review workflow', () => {
+  it('opens overview from the rail and keeps the mode switch and active navigation synchronized', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.graph).mockResolvedValue({ analysis_id: fixture.id, revision: fixture.snapshot.revision, schema_version: 1, nodes: [{ id: 'a', kind: 'Assumption', label: fixture.findings[0].title, source: null, finding_id: fixture.findings[0].id, review_status: 'pending', attributes: {} }], edges: [], warnings: [] })
+    vi.mocked(api.propagation).mockResolvedValue({ finding_id: fixture.findings[0].id, assumption_node_id: 'a', authorization: 'pending', paths: [], affected_artifacts: [], max_depth: 0, truncated: false, promotions: [], impact_kind: 'graph_derived_potential', clarification_question: 'Authorize?' })
+    render(<App />)
+    await screen.findByText('Deterministic demo')
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' })
+    await user.click(within(nav).getByRole('button', { name: 'Global graph overview' }))
+    await screen.findByRole('searchbox', { name: 'Search overview nodes' })
+    expect(within(nav).getByRole('button', { name: 'Global graph overview' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('button', { name: 'Traceability graph' })).not.toHaveAttribute('aria-current')
+    expect(api.propagation).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Focused' }))
+    await screen.findByLabelText('Graph assumption')
+    expect(within(nav).getByRole('button', { name: 'Traceability graph' })).toHaveAttribute('aria-current', 'page')
+    await waitFor(() => expect(api.propagation).toHaveBeenCalledWith(fixture.id, fixture.findings[0].id, false))
+    expect(api.graph).toHaveBeenCalledTimes(1)
+  })
+
   it('opens persisted graph data from the existing finding detail', async () => {
     const user = userEvent.setup()
     vi.mocked(api.graph).mockResolvedValue({ analysis_id: fixture.id, revision: fixture.snapshot.revision, schema_version: 1, nodes: [{ id: 'a', kind: 'Assumption', label: fixture.findings[0].title, source: null, finding_id: fixture.findings[0].id, review_status: 'pending', attributes: { confidence: 0.9 } }], edges: [], warnings: [] })
@@ -236,7 +255,7 @@ describe('efficient review queue', () => {
     render(<App />)
     await screen.findByText('Deterministic demo')
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
-    expect(within(nav).getAllByRole('button')).toHaveLength(4)
+    expect(within(nav).getAllByRole('button')).toHaveLength(5)
     await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
     expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true')
     expect(localStorage.getItem('trustlens.navExpanded')).toBe('true')

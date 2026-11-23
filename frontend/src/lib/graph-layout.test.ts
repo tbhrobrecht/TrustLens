@@ -39,3 +39,16 @@ it('reserves enough height for many parallel relationships', () => {
   for (let i = 1; i < positions.length; i++) expect(positions[i].y - positions[i - 1].y).toBeGreaterThanOrEqual(48)
   expect(layout.height).toBeGreaterThan(positions.at(-1)!.y + 24)
 })
+
+it('lays out large overviews completely without allocating a vertical label lane per edge', () => {
+  const manyNodes = Array.from({ length: 1200 }, (_, i) => node(`n${i}`, i % 2 ? 'Evidence' : 'CodeArtifact'))
+  const manyEdges = Array.from({ length: 3600 }, (_, i) => edge(`link${i}`, `n${i % 1200}`, `n${(i * 7 + 1) % 1200}`))
+  const before = JSON.stringify({ manyNodes, manyEdges }), layout = layoutGraph(manyNodes, manyEdges, true)
+  expect(layout.positions.size).toBe(1200)
+  expect(layout.relationships.size).toBe(3600)
+  expect(new Set([...layout.positions.values()].map(point => `${point.x}:${point.y}`)).size).toBe(1200)
+  expect(layout.height).toBeLessThan(10000)
+  expect(layout.groups[0].x + layout.groups[0].width).toBeLessThan(layout.groups[1].x)
+  expect(layoutGraph([...manyNodes].reverse(), [...manyEdges].reverse(), true)).toEqual(layout)
+  expect(JSON.stringify({ manyNodes, manyEdges })).toBe(before)
+})

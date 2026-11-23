@@ -7,7 +7,7 @@ it('keeps the world point under the zoom anchor stationary', () => {
   expect((anchor.x - next.x) / next.scale).toBeCloseTo((anchor.x - camera.x) / camera.scale)
   expect((anchor.y - next.y) / next.scale).toBeCloseTo((anchor.y - camera.y) / camera.scale)
   expect(zoomAt(camera, 100, anchor).scale).toBe(2)
-  expect(zoomAt(camera, 0, anchor).scale).toBe(.02)
+  expect(zoomAt(camera, 0, anchor).scale).toBe(.001)
 })
 
 it('fits offset graph bounds inside the viewport with edge clearance', () => {

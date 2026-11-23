@@ -189,6 +189,32 @@ def test_graph_api_and_original_decision_contract(client):
     assert not client.get(prefix + f"/findings/{finding['id']}/propagation").json()["promotions"]
 
 
+def test_overview_api_returns_complete_persisted_review_without_cross_review_history(client, settings):
+    first = client.post("/api/analyses", json={}).json()
+    second = client.post("/api/analyses", json={}).json()
+    prefix = f"/api/analyses/{first['id']}"
+    finding = first["findings"][0]
+    for action in ("rejected", "approved"):
+        assert client.post(prefix + f"/findings/{finding['id']}/decisions", json={
+            "action": action, "reviewer": "Overview regression", "note": "Explicit scoped decision history",
+        }).status_code == 201
+    assert client.post(prefix + f"/findings/{finding['id']}/verifications", json={
+        "experiment": "cancellation-window", "mapping_note": "Controlled fixture correspondence only; no repository execution.",
+    }).status_code == 201
+    response = client.get(prefix + "/graph")
+    assert response.status_code == 200
+    graph = response.json()
+    persisted = Store(settings.database).get_graph(first["id"])
+    assert graph == persisted.model_dump(mode="json")
+    assert {"Evidence", "HumanDecision", "VerificationResult"} <= {n["kind"] for n in graph["nodes"]}
+    assert sum(n["kind"] == "HumanDecision" for n in graph["nodes"]) == 2
+    assert any(e["kind"] == "SUPPORTS" and e["verification"] == "observed" for e in graph["edges"])
+    assert any(e["rule"] == "controlled_fixture_correspondence_v1" and e["verification"] == "hypothesis" for e in graph["edges"])
+    other = client.get(f"/api/analyses/{second['id']}/graph").json()
+    assert other["analysis_id"] == second["id"]
+    assert not any(n["kind"] in {"HumanDecision", "VerificationResult"} for n in other["nodes"])
+
+
 def test_legacy_migration_is_additive_idempotent_and_backfills_lazily(tmp_path, analysis):
     database = str(tmp_path / "legacy.sqlite3")
     legacy_decision = Decision(id=str(uuid4()), action="approved", reviewer="Legacy reviewer", note="Existing human authorization", created_at=utc_now())

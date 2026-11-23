@@ -75,8 +75,11 @@ screenshots, rendered pixel/layout inspection, real-device gestures or actual
 200% browser-zoom validation are claimed.
 
 Fit is an overview and can make labels small on large graphs; Focus and the
-inspector provide readable detail. Zoom is bounded to 2–200%. Mobile supports
+inspector provide readable detail. Zoom is bounded to 0.1–200%. Mobile supports
 drag panning and explicit zoom controls rather than a custom pinch gesture.
 Opening/resizing the desktop inspector preserves the camera; Focus can be used
 if the narrower canvas obscures the selection. Very short viewports may require
 page scrolling to retain the minimum useful canvas height.
+
+The subsequent [Global graph overview](GLOBAL_GRAPH_OVERVIEW.md) adds an explicit
+Overview mode and scoped completeness checks while retaining this focused workflow.

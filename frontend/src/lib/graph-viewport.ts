@@ -1,7 +1,7 @@
 export type GraphCamera = { x: number; y: number; scale: number }
 export type GraphRect = { x: number; y: number; width: number; height: number }
 export type ViewSize = { width: number; height: number }
-export const clampZoom = (value: number) => Math.max(.02, Math.min(2, value))
+export const clampZoom = (value: number) => Math.max(.001, Math.min(2, value))
 
 export function zoomAt(camera: GraphCamera, scale: number, anchor: { x: number; y: number }): GraphCamera {
   const next = clampZoom(scale), ratio = next / camera.scale

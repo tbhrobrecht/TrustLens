@@ -29,7 +29,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 it('preserves the camera on resize and changes framing only on explicit fit/reset/focus', () => {
   const { ref, frame } = setup(), initial = readCamera(frame)
-  width = 700; fireEvent(window, new Event('resize'))
+  width = 500; fireEvent(window, new Event('resize'))
   expect(readCamera(frame)).toEqual(initial)
   act(() => ref.current!.fit())
   expect(readCamera(frame).scale).toBeLessThan(initial.scale)
@@ -88,4 +88,60 @@ it('drags the background with pointer capture and stops panning on release', () 
   expect(frame.releasePointerCapture).toHaveBeenCalledWith(7)
   fireEvent.pointerMove(frame, { pointerId: 7, clientX: 600, clientY: 300 })
   expect(readCamera(frame)).toEqual({ ...before, x: before.x + 200, y: before.y + 80 })
+})
+
+it('restores independent cameras when switching overview and focused modes without remounting', () => {
+  const props = { nodes, edges, layout, selection: null, resetKey: 'run', busy: false, onSelect: vi.fn(), onScale: vi.fn() }
+  const ref = createRef<GraphCanvasHandle>(), { rerender } = render(<GraphCanvas {...props} ref={ref} viewKey="focused" />)
+  const frame = screen.getByRole('region', { name: /Graph canvas/ })
+  fireEvent.keyDown(frame, { key: 'ArrowRight' }); const focused = readCamera(frame)
+  rerender(<GraphCanvas {...props} ref={ref} viewKey="overview" overview />)
+  act(() => ref.current!.zoom(.2)); fireEvent.keyDown(frame, { key: 'ArrowUp' })
+  const overview = readCamera(frame)
+  rerender(<GraphCanvas {...props} ref={ref} viewKey="focused" />)
+  expect(readCamera(frame)).toEqual(focused)
+  rerender(<GraphCanvas {...props} ref={ref} viewKey="overview" overview />)
+  expect(readCamera(frame)).toEqual(overview)
+  expect(screen.getByRole('region', { name: /Graph canvas/ })).toBe(frame)
+})
+
+it('keeps every overview node and link accessible at semantic zoom with only a selected relationship label', async () => {
+  const user = userEvent.setup(), onSelect = vi.fn(), ref = createRef<GraphCanvasHandle>()
+  const props = { nodes, edges, layout, resetKey: 'run', busy: false, onSelect, onScale: vi.fn(), overview: true }
+  const { container, rerender } = render(<GraphCanvas {...props} ref={ref} selection={null} />)
+  act(() => ref.current!.zoom(.2))
+  expect(container.querySelector('.graph-semantic-compact')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /^Inspect / })).toHaveLength(3)
+  expect(container.querySelectorAll('.graph-edge-label')).toHaveLength(0)
+  const link = screen.getByRole('button', { name: /Inspect PROPAGATES_TO relationship/ })
+  expect(link.tagName).toBe('path')
+  expect(link).toHaveAttribute('vector-effect', 'non-scaling-stroke')
+  vi.spyOn(link, 'matches').mockReturnValue(true)
+  link.focus(); await user.keyboard('{Enter}')
+  expect(Number(screen.getByRole('region', { name: /Graph canvas/ }).dataset.graphScale)).toBe(1)
+  expect(onSelect).toHaveBeenCalledWith({ kind: 'edge', id: 'ac' })
+  rerender(<GraphCanvas {...props} ref={ref} selection={{ kind: 'edge', id: 'ac' }} />)
+  expect(screen.getAllByRole('button', { name: /Inspect PROPAGATES_TO relationship/ })).toHaveLength(1)
+  expect(container.querySelectorAll('.graph-edge-label')).toHaveLength(1)
+})
+
+it('does not overwrite a focused camera while visiting an empty filtered overview', () => {
+  const props = { layout, selection: null, resetKey: 'run', busy: false, onSelect: vi.fn(), onScale: vi.fn() }
+  const { rerender } = render(<GraphCanvas {...props} nodes={nodes} edges={edges} viewKey="focused" />)
+  const frame = screen.getByRole('region', { name: /Graph canvas/ })
+  fireEvent.keyDown(frame, { key: 'ArrowRight' }); const focused = readCamera(frame)
+  rerender(<GraphCanvas {...props} nodes={[]} edges={[]} overview viewKey="overview" />)
+  fireEvent.keyDown(frame, { key: 'ArrowUp' }); const emptyOverview = readCamera(frame)
+  rerender(<GraphCanvas {...props} nodes={nodes} edges={edges} viewKey="focused" />)
+  expect(readCamera(frame)).toEqual(focused)
+  rerender(<GraphCanvas {...props} nodes={[]} edges={[]} overview viewKey="overview" />)
+  expect(readCamera(frame)).toEqual(emptyOverview)
+})
+
+it('fits a filtered node at readable scale without including the old origin of its type group', () => {
+  const manyNodes = Array.from({ length: 80 }, (_, i) => ({ ...nodes[1], id: `code-${i}`, label: `Code ${i}` }))
+  const fullLayout = layoutGraph(manyNodes, [], true), target = manyNodes.at(-1)!, position = fullLayout.positions.get(target.id)!
+  const { container } = render(<GraphCanvas overview nodes={[target]} edges={[]} layout={fullLayout} selection={null} resetKey="run" busy={false} onSelect={vi.fn()} onScale={vi.fn()} />)
+  expect(readCamera(screen.getByRole('region', { name: /Graph canvas/ })).scale).toBe(1)
+  expect(container.querySelector('.graph-group-label')).toHaveStyle({ left: `${position.x}px`, top: `${position.y - 46}px` })
 })

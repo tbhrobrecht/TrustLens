@@ -97,4 +97,18 @@ describe('responsive stylesheet constraints', () => {
     expect(declarations('.graph-workspace.inspector-open', 375)('grid-template-columns')).toBe('minmax(0, 1fr)')
     expect(declarations('.dialog-body .graph-inspector-body', 375)('overflow')).toBe('visible')
   })
+  it('reflows overview controls at mobile and 200% zoom without reserving canvas space for filters', () => {
+    for (const width of [320, 375, 768, 720, 512]) {
+      expect(declarations('.graph-toolbar', width)('grid-template-columns')).toBe('minmax(0, 1fr) auto')
+      expect(declarations('.graph-mode', width)('grid-row')).toBe('1')
+      expect(declarations('.graph-assumption', width)('grid-row')).toBe('2')
+      expect(declarations('.graph-assumption', width)('grid-column')).toBe('1 / -1')
+      expect(declarations('.graph-navigation', width)('grid-row')).toBe('3')
+      expect(declarations('.graph-panel-actions', width)('grid-row')).toBe('3')
+      expect(declarations('.graph-assumption input', width)('min-width')).toBe('0')
+      expect(declarations('.graph-controls-form select', width)('min-width')).toBe('0')
+      expect(declarations('.graph-inspector-body pre', width)('white-space')).toBe('pre-wrap')
+      expect(declarations('.graph-query-actions .button', width)('overflow-wrap')).toBe('anywhere')
+    }
+  })
 })
