@@ -10,7 +10,7 @@ class StrictModel(BaseModel):
 
 
 class AnalysisRequest(StrictModel):
-    source: Literal["demo", "github", "benchmark"] = "demo"
+    source: Literal["demo", "github", "benchmark", "local"] = "demo"
     benchmark_id: str = Field(default="", max_length=100)
     analysis_method: Literal["default", "static", "hybrid"] = "default"
     repository_url: str = Field(default="", max_length=300)
@@ -38,7 +38,7 @@ class Snapshot(StrictModel):
     repository: str
     branch: str
     revision: str
-    source: Literal["demo", "github", "benchmark"]
+    source: Literal["demo", "github", "benchmark", "local"]
     scope: str
     artifacts: list[Artifact]
     warnings: list[str]
@@ -122,6 +122,8 @@ class Finding(Candidate):
 
 class LLMRun(StrictModel):
     request_sha256: str
+    response_sha256: str | None = None
+    provider_sha256: str | None = None
     response_model: str | None = None
     finish_reason: str | None = None
     elapsed_seconds: float = Field(ge=0)

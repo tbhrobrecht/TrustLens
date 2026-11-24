@@ -4,8 +4,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { api } from '../api'
 import { RepositoryDialog } from './RepositoryDialog'
 
-vi.mock('../api', () => ({ api: { benchmarks: vi.fn() } }))
-beforeEach(() => vi.resetAllMocks())
+vi.mock('../api', () => ({ api: { benchmarks: vi.fn(), llmStatus: vi.fn(), verifyLLM: vi.fn() } }))
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(api.llmStatus).mockResolvedValue({ configured: false, model: null, endpoint_scope: 'loopback', reachable: null, model_available: null, inference_verified: null, verified_at: null, error_code: null })
+})
 
 it('selects a synthetic scenario and requests automatic analysis without ground truth', async () => {
   const user = userEvent.setup(), onRun = vi.fn().mockResolvedValue(undefined)
@@ -24,6 +27,17 @@ it('allows an explicit semantic-plus-static request on the existing repository f
   await user.selectOptions(screen.getByRole('combobox', { name: 'Analysis method' }), 'hybrid')
   await user.click(screen.getByRole('button', { name: /Start review/ }))
   expect(onRun).toHaveBeenCalledWith({ source: 'demo', repository_url: '', branch: 'main', scope: '', max_files: 30, analysis_method: 'hybrid' })
+})
+
+it('requests the configured local working tree with bounded scope', async () => {
+  const user = userEvent.setup(), onRun = vi.fn().mockResolvedValue(undefined)
+  render(<RepositoryDialog open onOpenChange={vi.fn()} onRun={onRun} busy={false} />)
+  await user.click(screen.getByRole('button', { name: /Local repository/ }))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Analysis method' }), 'hybrid')
+  await user.type(screen.getByLabelText(/File or folder scope/), 'src')
+  await user.click(screen.getByRole('button', { name: /Start review/ }))
+  expect(onRun).toHaveBeenCalledWith({ source: 'local', repository_url: '', branch: 'main', scope: 'src', max_files: 30, analysis_method: 'hybrid' })
+  expect(screen.queryByText(/original demo uses explicitly labeled/)).not.toBeInTheDocument()
 })
 
 it('reports a failed benchmark listing instead of inventing scenario data', async () => {

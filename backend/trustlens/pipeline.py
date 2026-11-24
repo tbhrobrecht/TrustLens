@@ -19,7 +19,7 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     semantic_relationships = []
     if method != "static":
         if not settings.llm_configured:
-            raise AnalysisError("Semantic analysis requires LLM_BASE_URL, LLM_API_KEY and LLM_MODEL; select static analysis to work offline.")
+            raise AnalysisError("Semantic analysis requires LLM_BASE_URL, LLM_API_KEY and LLM_MODEL; select static analysis to work offline.", "not_configured")
         semantic_engine = engine or OpenAICompatibleEngine(settings)
         output = await semantic_engine.analyze_bundle(snapshot)
         llm_run = getattr(semantic_engine, "last_run", None)
@@ -41,6 +41,6 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     snapshot = snapshot.model_copy(deep=True)
     snapshot.warnings.extend(warnings)
     if not any(artifact.kind == "requirements" for artifact in snapshot.artifacts):
-        snapshot.warnings.append("No requirements artifact selected; absence of candidates does not establish authorization.")
+        snapshot.warnings.append("No requirements artifact selected; requirement-backed assumption findings are unavailable for this snapshot. Add a human-authored requirements document to establish the review baseline. Absence of findings does not establish authorization.")
     snapshot.warnings.append("Automatic static analysis uses bounded lexical/syntax rules for explicit gaps and introduced qualifiers; no code was executed." if method == "static" else "Semantic relationships are LLM-inferred hypotheses; static checks verify source/syntax, not human intent.")
     return Analysis(id=str(uuid4()), created_at=utc_now(), mode="static" if method == "static" else "hybrid" if method == "hybrid" else "llm", model=model, snapshot=snapshot, findings=[Finding(**candidate.model_dump(), id=str(uuid4())) for candidate in candidates], relationships=relationships, discovery_version=DISCOVERY_VERSION, semantic_promotions=semantic_promotions, llm_run=llm_run, semantic_relationships=semantic_relationships)

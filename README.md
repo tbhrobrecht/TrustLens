@@ -1,6 +1,14 @@
 # TrustLens
 
-**Current: executable research workflows.** Strict annotation/adjudication checks,
+**Current: local LLM integration with Ollama.** Use `qwen3:8b` through the existing
+semantic pipeline with no paid API credentials. Local working-tree and GitHub
+reviews retain exact citations, graph provenance and explicit human decisions.
+Readiness, model availability and verified inference are separate states; errors
+never fall back to demo findings or another provider. Local `qwen3:8b` inference was verified on 2026-11-24 using an explicit
+findings-only CPU profile with static graph links. The live comparison also
+exposed false positives. [Installation, configuration, comparison and limitations](docs/LOCAL_LLM.md).
+
+**Milestone 06: executable research workflows.** Strict annotation/adjudication checks,
 saved-prediction scoring, bounded resumable model repeats and counterbalanced
 participant collection are implemented. Discovery v4 also improves quantity words
 and numeric prose links. Fresh provisional synthetic F1 is **.909/.974/.750** for
@@ -70,11 +78,12 @@ Copy `.env.example` to `.env` and keep credentials server-side. Restart the back
 | Local demo, default method | Original explicitly labeled curated hypotheses. No LLM calls, even if configured. |
 | Public GitHub, default method, LLM unconfigured | Saves a browsable snapshot. **No analysis runs and no findings are generated.** |
 | Public GitHub, default method, LLM configured | Semantic findings/relationships plus static discovery; structured output and evidence validated before saving. |
+| Local repository | Reads only the server-configured `TRUSTLENS_LOCAL_ROOT`; default semantic behavior matches GitHub. Selected contents identify the working-tree revision. |
 | Any selected source, static method | Narrow offline automatic detector and Python relationship discovery. No LLM required; no code execution. |
 | Research benchmark, default method | Static automatic analysis of the selected synthetic input scenario, without annotations. |
 | Any selected source, hybrid method | Requires configured provider; failure is explicit and never silently replaced by static/demo findings. |
 
-Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` to enable GitHub analysis. The URL is the provider's API root, including `/v1` where required. The provider must support `response_format.type=json_schema`. Incompatibility, invalid JSON, unknown paths, or inexact line quotes fail the review; there is no silent fallback. Automated provider tests use mocked HTTP, not live credentials.
+The sample configuration uses `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_API_KEY=ollama` (a non-secret placeholder), and `LLM_MODEL=qwen3:8b`. Install and pull the model first; follow the [local LLM guide](docs/LOCAL_LLM.md) to allocate context and verify inference. Alternate models/providers remain configurable using the same settings. Remote endpoints require an explicit base URL. The provider must support `response_format.type=json_schema`; invalid responses fail without fallback. Set `TRUSTLENS_LOCAL_ROOT` to enable real local working-tree reviews in the existing dialog.
 
 Optional `GITHUB_TOKEN` raises public-read rate limits. Only canonical `https://github.com/owner/repository` URLs are accepted; branches may contain slashes. Private repositories are unsupported. GitHub access uses REST **GET only**, resolves a branch to a commit, and reads blobs from that tree. No clone, dependency installation, import, repository test, or script execution occurs during ingestion. The demo reads only the fixed bundled fixture, never an arbitrary local path.
 
@@ -134,12 +143,12 @@ SQLite defaults to `.local/trustlens.sqlite3` and is ignored by Git. Settings lo
 
 ## Scope and limitations
 
-This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, webhooks, or PR write-back. An additive, versioned migration introduces graph tables on startup; older snapshots backfill graphs on first access without changing analysis or decision payloads. Back up SQLite before upgrades. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process with a 150-second overall timeout. SQLite stores source text locally; deletion and cross-run matching are unfinished.
+This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, webhooks, or PR write-back. An additive, versioned migration introduces graph tables on startup; older snapshots backfill graphs on first access without changing analysis or decision payloads. Back up SQLite before upgrades. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process; `LLM_TIMEOUT_SECONDS` bounds inference and the overall request allows 60 extra seconds for ingestion. SQLite stores source text locally; deletion and cross-run matching are unfinished.
 
 Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The original demo remains curated. Static discovery v2 supports explicit ambiguity, introduced qualifiers and limited prose/string-return correspondence; broader semantics remain unreliable. On the provisional nine-case test split, assumption/relationship/promotion F1 is .667/.970/.333. Development F1 is 1.0 for each task after tuning; neither set is independently reviewed. AST extraction is Python-only. LLM-inferred links remain proposed and excluded from default traversal; opt in explicitly. The counterfactual CLI executes only two fixed first-party shipping functions, never ingested code; it is separate from review authorization and detection scores. General repository execution, semantic cross-commit matching, risk scoring, and VS Code integration remain outside current scope. See [architectural decisions](docs/architecture.md).
 
 ## Next three development tasks
 
 1. Obtain blinded independent labels and adjudication; create the next test version with an independent author and claim-level units.
-2. Execute configured LLM-only/hybrid comparisons and graph ablations with frozen budgets; current live-provider runs are skipped, not scored.
+2. Execute configured LLM-only/hybrid comparisons and graph ablations with frozen budgets; the small local smoke comparison is verified; full frozen-model comparisons remain pending.
 3. Run the planned participant comparison of source, graph and graph plus controlled observations. Human decision-support effectiveness remains unmeasured. See [current research priorities](docs/MILESTONE_05.md).

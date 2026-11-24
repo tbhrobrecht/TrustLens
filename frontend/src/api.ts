@@ -6,13 +6,14 @@ export interface Finding {
   rationale: string; alternatives: string[]; affected_artifacts: string[]; impact: string; confidence: number; evidence: Evidence[]; status: ReviewStatus; decisions: Decision[]
 }
 export interface Artifact { path: string; content: string; kind: 'requirements' | 'specification' | 'code' | 'test' | 'other'; size_bytes: number }
-export interface LLMRun { request_sha256: string; response_model: string | null; finish_reason: string | null; elapsed_seconds: number; prompt_tokens: number | null; completion_tokens: number | null; total_tokens: number | null }
+export interface LLMRun { request_sha256: string; response_sha256?: string | null; provider_sha256?: string | null; response_model: string | null; finish_reason: string | null; elapsed_seconds: number; prompt_tokens: number | null; completion_tokens: number | null; total_tokens: number | null }
+export interface LLMStatus { configured: boolean; model: string | null; output_scope?: 'full' | 'findings'; endpoint_scope: 'loopback' | 'explicit_remote'; reachable: boolean | null; model_available: boolean | null; inference_verified: boolean | null; verified_at: string | null; error_code: string | null; last_verification?: { inference_verified: boolean; verified_at: string; model: string } | null }
 export interface Analysis {
   id: string; created_at: string; mode: 'deterministic_demo' | 'llm' | 'unconfigured' | 'static' | 'hybrid'; model: string | null;
-  snapshot: { repository: string; branch: string; revision: string; source: 'demo' | 'github' | 'benchmark'; scope: string; artifacts: Artifact[]; warnings: string[] };
+  snapshot: { repository: string; branch: string; revision: string; source: 'demo' | 'github' | 'benchmark' | 'local'; scope: string; artifacts: Artifact[]; warnings: string[] };
   findings: Finding[]; llm_run?: LLMRun | null
 }
-export interface AnalysisRequest { source: 'demo' | 'github' | 'benchmark'; repository_url: string; branch: string; scope: string; max_files: number; benchmark_id?: string; analysis_method?: 'default' | 'static' | 'hybrid' }
+export interface AnalysisRequest { source: 'demo' | 'github' | 'benchmark' | 'local'; repository_url: string; branch: string; scope: string; max_files: number; benchmark_id?: string; analysis_method?: 'default' | 'static' | 'hybrid' }
 export interface BenchmarkSummary { id: string; domain: string }
 export interface RunSummary { id: string; created_at: string; repository: string }
 
@@ -37,6 +38,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  llmStatus: () => request<LLMStatus>('/llm/status'),
+  verifyLLM: () => request<LLMStatus>('/llm/verify', { method: 'POST' }),
   benchmarks: () => request<BenchmarkSummary[]>('/benchmarks'),
   list: () => request<RunSummary[]>('/analyses'),
   get: (id: string) => request<Analysis>(`/analyses/${id}`),
