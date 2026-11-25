@@ -473,3 +473,6 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .finding-list-item.selected, .nav-item.active { border-color: Highlight; } .graph-node.selected { outline-color: Highlight; } }
+
+.pdf-provenance { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--border); }
+.pdf-page-marker { display: block; white-space: nowrap; color: var(--accent); font-size: .7rem; }

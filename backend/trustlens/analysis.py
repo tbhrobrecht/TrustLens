@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from .config import Settings
 from .models import AnalysisOutput, Candidate, DiscoveredRelationship, Evidence, Snapshot
+from .token_budget import TokenBudgetError, input_budget
 
 
 class AnalysisError(ValueError):
@@ -96,6 +97,9 @@ RELATIONSHIP_PROMPT += """\nFor promotion, identify the value actually constrain
 
 
 def analysis_prompt(settings: Settings) -> str:
+    if settings.llm_request_format == "compact":
+        from .compact_analysis import COMPACT_PROMPT
+        return COMPACT_PROMPT
     prompt = SYSTEM_PROMPT + RELATIONSHIP_PROMPT
     if settings.llm_output_scope == "findings":
         prompt += "\nFor this run, return candidate findings only. Both relationships and promotions must be empty arrays. The static pipeline supplies graph links separately."
@@ -118,10 +122,13 @@ class OpenAICompatibleEngine:
             raise AnalysisError("Selected input exceeds configured semantic analysis bounds.", "input_limit")
         if not settings.llm_configured:
             raise AnalysisError("Configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL before semantic analysis.", "not_configured")
+        if settings.llm_request_format == "compact" and settings.llm_output_scope != "findings":
+            raise AnalysisError("Compact requests require LLM_OUTPUT_SCOPE=findings. Use full requests for semantic graph proposals.", "unsupported_request")
         files = [{"path": a.path, "classification_hint": a.kind, "lines": [{"number": i, "text": line} for i, line in enumerate(a.content.splitlines(), 1)]} for a in snapshot.artifacts]
         schema = AnalysisOutput.model_json_schema()
         # Strict OpenAI implementations require all object properties to be required.
         schema["required"] = list(schema["properties"])
+        schema["properties"]["findings"]["maxItems"] = settings.llm_max_findings
         if not any(artifact.kind == "requirements" for artifact in snapshot.artifacts):
             # Every accepted finding needs eligible human-requirement evidence.
             # Express that existing validation rule to the provider up front;
@@ -131,23 +138,28 @@ class OpenAICompatibleEngine:
             # An explicit request profile, never an error-triggered fallback.
             for key in ("relationships", "promotions"):
                 schema["properties"][key]["maxItems"] = 0
+        if settings.llm_request_format == "compact":
+            from .compact_analysis import request_material
+            files, schema = request_material(snapshot, settings.llm_max_findings)
         payload = {
             "model": settings.llm_model,
             "temperature": settings.llm_temperature,
             "max_tokens": settings.llm_max_output_tokens,
-            "messages": [{"role": "system", "content": analysis_prompt(settings)}, {"role": "user", "content": json.dumps({"untrusted_repository_files": files}, ensure_ascii=False, separators=(",", ":"))}],
+            "messages": [{"role": "system", "content": analysis_prompt(settings)}, {"role": "user", "content": json.dumps({("project_files" if settings.llm_request_format == "compact" else "untrusted_repository_files"): files}, ensure_ascii=False, separators=(",", ":"))}],
             "response_format": {"type": "json_schema", "json_schema": {"name": "assumption_analysis", "strict": True, "schema": schema}},
             "stream": False,
             **settings.llm_extra_body,
         }
         # Count the text the model receives, not a second JSON encoding of that
         # text. Transport escaping (e.g. \" -> \\\") is decoded before tokenization.
-        # One UTF-8 byte per estimated token remains deliberately conservative;
-        # include schema and framing, and never truncate source to fit the budget.
-        input_budget = sum(len(message["content"].encode("utf-8")) for message in payload["messages"])
-        input_budget += len(json.dumps(schema, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) + 512
-        if input_budget + settings.llm_max_output_tokens > settings.llm_context_window:
-            raise AnalysisError(f"Selected files exceed the configured context budget (conservative input estimate {input_budget:,} + output reserve {settings.llm_max_output_tokens:,} > {settings.llm_context_window:,}). Choose a smaller file/folder scope or reduce the maximum files.", "context_limit")
+        # Use an explicitly configured local vocabulary, or conservative UTF-8
+        # bytes; include schema/framing and never truncate source to fit.
+        try:
+            budget = input_budget(payload["messages"], schema, settings)
+        except TokenBudgetError as exc:
+            raise AnalysisError(str(exc), "tokenizer_configuration") from exc
+        if budget.tokens + settings.llm_max_output_tokens > settings.llm_context_window:
+            raise AnalysisError(f"Selected files exceed the configured context budget (input estimate {budget.tokens:,} + output reserve {settings.llm_max_output_tokens:,} > {settings.llm_context_window:,}). Choose a smaller file/folder scope or reduce the maximum files.", "context_limit")
         try:
             from .models import LLMRun
             started = perf_counter()
@@ -162,7 +174,18 @@ class OpenAICompatibleEngine:
                 if choice.get("finish_reason") not in {None, "stop"} or choice["message"].get("refusal"):
                     raise AnalysisError("Model refused or did not complete the review; no findings saved.", "refused")
                 content = choice["message"]["content"]
-                output = AnalysisOutput.model_validate_json(content)
+                if settings.llm_request_format == "compact":
+                    from .compact_analysis import resolve
+                    try:
+                        output = resolve(content, snapshot, settings.llm_max_findings)
+                    except ValidationError:
+                        raise
+                    except ValueError as exc:
+                        raise AnalysisError("Model selected unsupported evidence ranges; no findings saved.", "invalid_evidence") from exc
+                else:
+                    output = AnalysisOutput.model_validate_json(content)
+                if len(output.findings) > settings.llm_max_findings:
+                    raise AnalysisError("Model exceeded the configured candidate budget; no findings saved.", "malformed_response")
                 if settings.llm_output_scope == "findings" and (output.relationships or output.promotions):
                     raise AnalysisError("Model returned disabled proposal types; no findings saved.", "malformed_response")
                 try:
@@ -173,12 +196,12 @@ class OpenAICompatibleEngine:
                 except ValueError as exc:
                     raise AnalysisError("Model returned unsupported evidence or relationships; no findings saved.", "invalid_evidence") from exc
                 usage = body.get("usage") or {}
-                self.last_run = LLMRun(request_sha256=hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest(), response_sha256=hashlib.sha256(response.content).hexdigest(), provider_sha256=hashlib.sha256(settings.llm_base_url.rstrip("/").encode()).hexdigest(), response_model=body.get("model"), finish_reason=choice.get("finish_reason"), elapsed_seconds=perf_counter() - started, **{key: usage.get(key) for key in ("prompt_tokens", "completion_tokens", "total_tokens")})
+                self.last_run = LLMRun(request_sha256=hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest(), response_sha256=hashlib.sha256(response.content).hexdigest(), provider_sha256=hashlib.sha256(settings.llm_base_url.rstrip("/").encode()).hexdigest(), response_model=body.get("model"), finish_reason=choice.get("finish_reason"), elapsed_seconds=perf_counter() - started, estimated_input_tokens=budget.tokens, token_count_method=budget.method, tokenizer_sha256=budget.tokenizer_sha256, request_format=settings.llm_request_format, **{key: usage.get(key) for key in ("prompt_tokens", "completion_tokens", "total_tokens")})
                 return output
         except AnalysisError:
             raise
         except (httpx.TimeoutException, TimeoutError) as exc:
-            raise AnalysisError("LLM inference timed out. Allow a longer LLM_TIMEOUT_SECONDS for cold loading/CPU inference or narrow the scope.", "timeout") from exc
+            raise AnalysisError("LLM inference timed out. No review was saved. Check model speed, CPU/GPU use and prompt/context settings; a small repository can still be slow on a local model.", "timeout") from exc
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
             # Read only for classification; never expose provider-controlled text.

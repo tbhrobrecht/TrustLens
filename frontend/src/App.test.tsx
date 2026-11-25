@@ -26,6 +26,33 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
+it('shows the blocked assessment prominently when reopening an old zero-result review', async () => {
+  const saved = structuredClone(fixture)
+  saved.mode = 'hybrid'; saved.model = 'qwen3:8b'; saved.findings = []
+  saved.snapshot.artifacts = saved.snapshot.artifacts.filter(a => a.kind !== 'requirements')
+  vi.mocked(api.get).mockResolvedValue(saved)
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Requirements baseline missing' })).toBeInTheDocument()
+  expect(screen.getByText('Assumption assessment not run.')).toBeInTheDocument()
+  expect(screen.getByText('Needs requirements baseline')).toBeInTheDocument()
+  expect(screen.queryByText(/Review ready/)).not.toBeInTheDocument()
+})
+
+it('does not display green review-ready success after a request with missing requirements', async () => {
+  const saved = structuredClone(fixture)
+  saved.id = 'new-blocked-review'
+  saved.mode = 'hybrid'; saved.findings = []; saved.snapshot.artifacts = []
+  saved.assessment = { status: 'missing_requirements', message: 'No baseline', requirement_paths: [], llm_inference_performed: false }
+  vi.mocked(api.analyze).mockResolvedValue(saved)
+  const user = userEvent.setup()
+  render(<App />)
+  await screen.findByText('Deterministic demo')
+  await user.click(screen.getByRole('button', { name: 'New review' }))
+  await user.click(screen.getByRole('button', { name: 'Start review' }))
+  expect(await screen.findByText('Assumption assessment not run.')).toBeInTheDocument()
+  expect(screen.queryByText(/Review ready/)).not.toBeInTheDocument()
+})
+
 describe('review workflow', () => {
   it('opens overview from the rail and keeps the mode switch and active navigation synchronized', async () => {
     const user = userEvent.setup()

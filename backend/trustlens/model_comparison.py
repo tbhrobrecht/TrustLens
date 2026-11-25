@@ -17,6 +17,7 @@ from pydantic import Field, model_validator
 from .benchmark_inputs import list_benchmarks, load_benchmark
 from .benchmark_review import attested, validate_independent_review
 from .config import Settings
+from .token_budget import budget_identity
 from .evaluation import input_fingerprint, score_predictions
 from .models import Analysis, AnalysisRequest, StrictModel
 from .pipeline import automatic_analysis
@@ -35,7 +36,7 @@ def write_new(path, value):
 
 
 def bounds(settings):
-    return {"max_files": min(30, settings.max_files), "max_file_bytes": settings.max_file_bytes, "max_total_bytes": settings.max_total_bytes, "temperature": settings.llm_temperature, "max_output_tokens": settings.llm_max_output_tokens, "timeout_seconds": settings.llm_timeout_seconds, "context_window": settings.llm_context_window, "output_scope": settings.llm_output_scope, "extra_body_sha256": hashlib.sha256(json.dumps(settings.llm_extra_body, sort_keys=True).encode()).hexdigest(), "retries": 0}
+    return {**budget_identity(settings), "max_files": min(30, settings.max_files), "max_file_bytes": settings.max_file_bytes, "max_total_bytes": settings.max_total_bytes, "temperature": settings.llm_temperature, "max_output_tokens": settings.llm_max_output_tokens, "timeout_seconds": settings.llm_timeout_seconds, "context_window": settings.llm_context_window, "output_scope": settings.llm_output_scope, "extra_body_sha256": hashlib.sha256(json.dumps(settings.llm_extra_body, sort_keys=True).encode()).hexdigest(), "retries": 0}
 
 
 class ComparisonPlan(StrictModel):

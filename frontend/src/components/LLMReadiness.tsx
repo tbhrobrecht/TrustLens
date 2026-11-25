@@ -29,7 +29,7 @@ export function LLMReadiness() {
       {status.last_verification && <p>Last successful inference: {status.last_verification.verified_at} ({status.last_verification.model}). Current availability is checked separately.</p>}
       {status.error_code && <p>LLM check: {status.error_code.replaceAll('_', ' ')}</p>}
       <Button type="button" variant="outline" size="sm" disabled={busy || !status.configured || status.reachable === false || status.model_available === false} onClick={verify}>{busy ? 'Checking inference…' : 'Verify with synthetic input'}</Button>
-      <p className="small muted">Verification sends a bundled synthetic fixture to the configured endpoint.</p>
+      <p className="small muted">Verification sends a bundled synthetic fixture to the configured endpoint. A successful check confirms a valid response and source citations, not the correctness of its findings.</p>
     </> : <p>Checking LLM readiness…</p>}
     {error && <p role="alert">{error}</p>}
   </div>

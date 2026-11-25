@@ -40,6 +40,15 @@ it('requests the configured local working tree with bounded scope', async () => 
   expect(screen.queryByText(/original demo uses explicitly labeled/)).not.toBeInTheDocument()
 })
 
+it('includes an explicitly selected worksheet alongside a focused code scope', async () => {
+  const user = userEvent.setup(), onRun = vi.fn().mockResolvedValue(undefined)
+  render(<RepositoryDialog open onOpenChange={vi.fn()} onRun={onRun} busy={false} />)
+  await user.type(screen.getByLabelText(/File or folder scope/), 'game.py')
+  await user.type(screen.getByLabelText(/Requirements baseline paths/), 'workstations/game_py_student_worksheet.pdf')
+  await user.click(screen.getByRole('button', { name: /Start review/ }))
+  expect(onRun).toHaveBeenCalledWith({ source: 'demo', repository_url: '', branch: 'main', scope: 'game.py', max_files: 30, requirement_paths: ['workstations/game_py_student_worksheet.pdf'] })
+})
+
 it('reports a failed benchmark listing instead of inventing scenario data', async () => {
   const user = userEvent.setup()
   vi.mocked(api.benchmarks).mockRejectedValue(new Error('offline'))

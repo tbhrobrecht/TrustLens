@@ -40,6 +40,19 @@ it('does not substitute an unrelated file when the requested source is missing',
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
 
+it('maps extracted PDF lines to original pages and a pinned original document', () => {
+  const pdf = structuredClone(analysis)
+  pdf.snapshot.source = 'github'; pdf.snapshot.repository = 'owner / repo'
+  pdf.snapshot.artifacts = [{ path: 'workstations/game.pdf', kind: 'requirements', content: 'Title\nFirst page\n\nSecond page\nRule', size_bytes: 38, media_type: 'application/pdf', source_size_bytes: 1200, source_sha256: 'a'.repeat(64), extraction_method: 'test-extraction', page_count: 2, pages: [{ page: 1, start_line: 1, end_line: 2 }, { page: 2, start_line: 4, end_line: 5 }] }]
+  render(<RepositoryBrowser analysis={pdf} path="workstations/game.pdf" line={4} endLine={5} onSelect={vi.fn()} />)
+  expect(screen.getByText(/Extracted PDF text/)).toHaveTextContent('2 source pages - page 2')
+  const rows = within(screen.getByRole('table', { name: 'Source of workstations/game.pdf' })).getAllByRole('row')
+  expect(rows[3]).toHaveAttribute('data-pdf-page', '2')
+  expect(rows[3]).toHaveClass('highlight-line')
+  expect(rows[4]).toHaveClass('highlight-line')
+  expect(screen.getByRole('link', { name: 'Open original PDF' })).toHaveAttribute('href', 'https://github.com/owner/repo/blob/abc1234/workstations/game.pdf#page=2')
+})
+
 it('scrolls only the source container when jumping to a cited line', () => {
   const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo')
   const scroll = vi.fn()

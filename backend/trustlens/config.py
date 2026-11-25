@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     # Optional provider extensions, e.g. {"reasoning_effort": "none"}; never auto-detected.
     llm_extra_body: dict = Field(default_factory=dict)
     llm_output_scope: Literal["full", "findings"] = "full"
+    llm_tokenizer_path: str = ""
+    llm_tokenizer_model: str = ""
+    llm_request_format: Literal["full", "compact"] = "full"
+    llm_max_findings: int = Field(default=20, ge=1, le=20)
+    max_pdf_source_bytes: int = Field(default=2_000_000, ge=1000, le=10_000_000)
+    max_pdf_total_bytes: int = Field(default=10_000_000, ge=1000, le=50_000_000)
+    max_pdf_pages: int = Field(default=32, ge=1, le=100)
+    pdf_timeout_seconds: float = Field(default=20, ge=1, le=60)
+    ingestion_timeout_seconds: float = Field(default=180, ge=1, le=300, validation_alias="TRUSTLENS_INGESTION_TIMEOUT_SECONDS")
     local_root: str = Field(default="", validation_alias="TRUSTLENS_LOCAL_ROOT")
     max_files: int = Field(default=30, ge=1, le=100, validation_alias="TRUSTLENS_MAX_FILES")
     max_file_bytes: int = Field(default=40_000, ge=100, le=200_000, validation_alias="TRUSTLENS_MAX_FILE_BYTES")

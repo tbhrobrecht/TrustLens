@@ -11,6 +11,7 @@ from time import perf_counter
 
 from .benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
 from .config import ROOT, Settings
+from .token_budget import budget_identity
 from .discovery import DISCOVERY_VERSION
 from .analysis import analysis_prompt
 from .graph_algorithms import propagation_report
@@ -21,7 +22,7 @@ from .persistence_time import utc_now
 from .pipeline import automatic_analysis
 
 
-ALGORITHM_FILES = ("discovery.py", "text_signals.py", "pipeline.py", "analysis.py", "graph_algorithms.py", "graph_builder.py", "graph_models.py", "graph_validation.py", "models.py", "ast_analysis.py", "config.py", "benchmark_inputs.py")
+ALGORITHM_FILES = ("discovery.py", "text_signals.py", "pipeline.py", "analysis.py", "graph_algorithms.py", "graph_builder.py", "graph_models.py", "graph_validation.py", "models.py", "ast_analysis.py", "config.py", "benchmark_inputs.py", "ingestion.py", "pdf_text.py", "pdf_worker.py", "token_budget.py", "compact_analysis.py")
 
 
 def algorithm_fingerprint() -> dict:
@@ -106,7 +107,7 @@ async def evaluate(output: Path, settings: Settings, method: str = "static", inp
         raise ValueError("Test evaluation requires a frozen detector/input manifest")
     frozen = verify_freeze(input_root, freeze_path) if freeze_path else None
     output.parent.mkdir(parents=True, exist_ok=True)
-    header = {"created_at": utc_now(), "method": method, "discovery_version": DISCOVERY_VERSION, "benchmark": frozen.get("test_version", "prospective-test") if frozen else input_root.name, "split": split, "freeze_sha256": hashlib.sha256(freeze_path.read_bytes()).hexdigest() if frozen else None, "algorithm_sha256": algorithm_fingerprint(), "input_sha256": input_fingerprint(input_root), "model": settings.llm_model if method != "static" else None, "budget": {"max_files": min(30, settings.max_files), "max_file_bytes": settings.max_file_bytes, "max_total_bytes": settings.max_total_bytes, "max_output_tokens": settings.llm_max_output_tokens, "temperature": settings.llm_temperature, "calls_per_scenario": 0 if method == "static" else 1, "retries": 0, "timeout_seconds": settings.llm_timeout_seconds}, "prompt_sha256": hashlib.sha256(analysis_prompt(settings).encode()).hexdigest()}
+    header = {"created_at": utc_now(), "method": method, "discovery_version": DISCOVERY_VERSION, "benchmark": frozen.get("test_version", "prospective-test") if frozen else input_root.name, "split": split, "freeze_sha256": hashlib.sha256(freeze_path.read_bytes()).hexdigest() if frozen else None, "algorithm_sha256": algorithm_fingerprint(), "input_sha256": input_fingerprint(input_root), "model": settings.llm_model if method != "static" else None, "budget": {**budget_identity(settings, method != "static"), "max_files": min(30, settings.max_files), "max_file_bytes": settings.max_file_bytes, "max_total_bytes": settings.max_total_bytes, "max_output_tokens": settings.llm_max_output_tokens, "temperature": settings.llm_temperature, "calls_per_scenario": 0 if method == "static" else 1, "retries": 0, "timeout_seconds": settings.llm_timeout_seconds}, "prompt_sha256": hashlib.sha256(analysis_prompt(settings).encode()).hexdigest()}
     if method != "static" and not settings.llm_configured:
         result = {**header, "status": "skipped", "reason": "LLM is not configured; no provider calls or substitute predictions were made.", "metrics": None}
         output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

@@ -17,6 +17,14 @@ export function RepositoryDialog({ open, onOpenChange, onRun, busy }: { open: bo
   const [branch, setBranch] = useState('main')
   const [scope, setScope] = useState('')
   const [maxFiles, setMaxFiles] = useState(30)
+  const [requirements, setRequirements] = useState('')
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    if (!busy) { setElapsed(0); return }
+    const started = Date.now()
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => window.clearInterval(timer)
+  }, [busy])
   useEffect(() => {
     if (!open || source !== 'benchmark') return
     let active = true
@@ -27,11 +35,12 @@ export function RepositoryDialog({ open, onOpenChange, onRun, busy }: { open: bo
   function selectSource(next: AnalysisRequest['source']) { setSource(next); setError('') }
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return; setError('')
-    try { await onRun({ source, repository_url: url, branch, scope, max_files: maxFiles, ...(method !== 'default' ? { analysis_method: method } : {}), ...(source === 'benchmark' ? { benchmark_id: benchmark } : {}) }) }
+    try { await onRun({ source, repository_url: url, branch, scope, max_files: maxFiles, ...(method !== 'default' ? { analysis_method: method } : {}), ...(source === 'benchmark' ? { benchmark_id: benchmark } : {}), ...(requirements.trim() ? { requirement_paths: requirements.split(/[,\n]/).map(p => p.trim()).filter(Boolean) } : {}) }) }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not start the review. Try again.') }
   }
   return <Dialog open={open} onOpenChange={v => { if (!busy) onOpenChange(v) }} busy={busy} title="Start a repository review" description="Create a bounded, read-only snapshot. Existing reviews and decisions are retained.">
     <form onSubmit={submit} className="form-stack">
+      {busy && <p role="status" aria-live="off" className="scope-warning">Review running · elapsed {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}. Local model inference can take several minutes. A failed request does not save a review.</p>}
       <fieldset disabled={busy} className="form-fields">
       <div className="source-options">
         <button type="button" className={source === 'demo' ? 'source-option selected' : 'source-option'} onClick={() => selectSource('demo')} aria-pressed={source === 'demo'}><FlaskConical size={20} /><strong>Local demo</strong><span>Curated booking-service fixture</span></button>
@@ -45,6 +54,8 @@ export function RepositoryDialog({ open, onOpenChange, onRun, busy }: { open: bo
       {(method === 'hybrid' || (method === 'default' && (source === 'local' || source === 'github'))) && <LLMReadiness />}
       <p id="analysis-method-help" className="small muted">{method === 'static' ? 'Offline static discovery. No LLM or repository code execution.' : method === 'hybrid' ? 'Requires a configured LLM provider; combines semantic analysis with static discovery.' : source === 'demo' ? 'Original curated demo. No LLM is used.' : source === 'benchmark' ? 'Offline static discovery on synthetic inputs, without ground-truth labels.' : 'Uses semantic and static discovery when an LLM is configured; otherwise saves the snapshot without analysis.'}</p>
       <div className="form-row"><label>File or folder scope <span className="muted">optional</span><input placeholder="e.g. src/ or requirements.md" value={scope} maxLength={300} onChange={e => setScope(e.target.value)} /></label><label className="file-limit">Maximum files<input type="number" min={1} max={100} value={maxFiles} required onChange={e => setMaxFiles(Number(e.target.value))} /></label></div>
+      <label>Requirements baseline paths <span className="muted">optional</span><input aria-describedby="requirements-help" placeholder="e.g. workstations/game_py_student_worksheet.pdf" value={requirements} onChange={e => setRequirements(e.target.value)} /></label>
+      <p id="requirements-help" className="small muted">Comma-separated repository-relative PDF, Markdown or text paths. Included even outside the file scope, so you can compare one code file with its worksheet. Selecting a baseline does not establish authorship or approve decisions.</p>
       </fieldset>
       <p className="small muted flex-line"><LockKeyhole size={14} /> Read-only access. Repository code is never executed.</p>
       <Button type="submit" disabled={busy || (source === 'benchmark' && (!benchmark || benchmarkLoading))} className="full-width">{busy ? <><LoaderCircle size={16} className="spin" /> Ingesting and analyzing…</> : 'Start review'}</Button>

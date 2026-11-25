@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from .analysis import AnalysisError, analysis_prompt
 from .config import ROOT, Settings
+from .token_budget import budget_identity
 from .ingestion import ingest_local
 from .llm_status import probe_llm
 from .models import AnalysisRequest
@@ -56,7 +57,7 @@ async def run_smoke(settings: Settings, transport=None) -> dict:
             "readiness": readiness, "model": settings.llm_model,
             "provider_sha256": hashlib.sha256(settings.llm_base_url.encode()).hexdigest(),
             "prompt_sha256": hashlib.sha256(analysis_prompt(settings).encode()).hexdigest(),
-            "budget": {"timeout_seconds": settings.llm_timeout_seconds, "context_window": settings.llm_context_window, "output_scope": settings.llm_output_scope, "max_output_tokens": settings.llm_max_output_tokens, "temperature": settings.llm_temperature, "extra_body_sha256": hashlib.sha256(json.dumps(settings.llm_extra_body, sort_keys=True).encode()).hexdigest(), "retries": 0},
+            "budget": {**budget_identity(settings), "timeout_seconds": settings.llm_timeout_seconds, "context_window": settings.llm_context_window, "output_scope": settings.llm_output_scope, "max_output_tokens": settings.llm_max_output_tokens, "temperature": settings.llm_temperature, "extra_body_sha256": hashlib.sha256(json.dumps(settings.llm_extra_body, sort_keys=True).encode()).hexdigest(), "retries": 0},
             "comparison": rows,
             "scope": "Three first-party synthetic cases; identical selected source per method. Verified means schema and evidence validated, not correct or complete detection. No fallback, repository execution, human authorization or effectiveness claim."}
 

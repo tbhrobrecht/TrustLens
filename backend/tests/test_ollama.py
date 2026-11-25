@@ -182,10 +182,17 @@ def test_missing_requirements_are_explicit_without_inventing_a_baseline(settings
         assert not any(f["classification_hint"] == "requirements" for f in files)
         return completion(AnalysisOutput(findings=[]))
     engine = OpenAICompatibleEngine(settings, httpx.MockTransport(handler))
-    analysis = asyncio.run(automatic_analysis(snapshot, settings, "hybrid", engine))
-    assert analysis.llm_run is not None and not analysis.findings
+    # Direct adapter requests still enforce the output contract; production
+    # orchestration avoids wasting inference on an unassessable snapshot.
+    asyncio.run(engine.analyze_bundle(snapshot))
+    def forbidden(request):
+        raise AssertionError("No model call is useful without an eligible baseline")
+    analysis = asyncio.run(automatic_analysis(snapshot, settings, "hybrid", OpenAICompatibleEngine(settings, httpx.MockTransport(forbidden))))
+    assert analysis.llm_run is None and not analysis.findings
+    assert analysis.assessment.status == "missing_requirements"
+    assert not analysis.assessment.llm_inference_performed
     assert analysis.snapshot.artifacts == snapshot.artifacts
-    assert any("human-authored requirements document" in w for w in analysis.snapshot.warnings)
+    assert any("Assumption assessment not run" in w for w in analysis.snapshot.warnings)
 
 
 def test_provider_cannot_cite_other_files_as_a_missing_human_baseline(settings):

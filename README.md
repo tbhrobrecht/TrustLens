@@ -8,6 +8,18 @@ never fall back to demo findings or another provider. Local `qwen3:8b` inference
 findings-only CPU profile with static graph links. The live comparison also
 exposed false positives. [Installation, configuration, comparison and limitations](docs/LOCAL_LLM.md).
 
+Repository requirements can include text PDFs, including instruction worksheets.
+Snapshots retain original PDF hashes, extraction versions and page-to-line maps.
+Missing requirements are shown as **Assumption assessment not run**, rather than
+a successful clean review. New reviews are required to include documents omitted
+from older immutable snapshots. A focused code scope can include separately
+selected requirements paths in the existing review dialog.
+
+A configurable compact request profile lets the model select source line ranges
+and copies exact quotations from the snapshot, retaining evidence validation.
+The CPU setup can explicitly select a smaller local model; the 8B reference
+remains available. See the [local LLM guide](docs/LOCAL_LLM.md).
+
 **Milestone 06: executable research workflows.** Strict annotation/adjudication checks,
 saved-prediction scoring, bounded resumable model repeats and counterbalanced
 participant collection are implemented. Discovery v4 also improves quantity words
@@ -89,6 +101,12 @@ Optional `GITHUB_TOKEN` raises public-read rate limits. Only canonical `https://
 
 Default selection: allowlisted UTF-8 source/document formats, up to **30 files, 40,000 bytes per file, and 160,000 bytes total**. Configure hard bounds with `TRUSTLENS_MAX_FILES`, `TRUSTLENS_MAX_FILE_BYTES`, and `TRUSTLENS_MAX_TOTAL_BYTES`; requests cannot exceed server limits. Scope is an exact repository-relative file or folder prefix, not a glob. Lockfiles, build/dependency folders, symlinks, and common secret filenames are excluded. Filename exclusion is not secret scanning: inspect the scope before sending it to an LLM provider. Selection follows path order; skipped files and partial selections are reported. Truncated GitHub trees are rejected.
 
+Text PDFs additionally use a separate original-file budget (2 MB each, 10 MB
+total, 32 pages each by default). Extracted text obeys the existing text limits.
+Scanned PDFs and image files have no OCR support. Document warnings and selected
+baseline paths appear in review context; filename classification does not verify
+authorship. See the [PDF coverage and tokenizer settings](docs/LOCAL_LLM.md).
+
 ## Project structure
 
 ```text
@@ -143,7 +161,7 @@ SQLite defaults to `.local/trustlens.sqlite3` and is ignored by Git. Settings lo
 
 ## Scope and limitations
 
-This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, webhooks, or PR write-back. An additive, versioned migration introduces graph tables on startup; older snapshots backfill graphs on first access without changing analysis or decision payloads. Back up SQLite before upgrades. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process; `LLM_TIMEOUT_SECONDS` bounds inference and the overall request allows 60 extra seconds for ingestion. SQLite stores source text locally; deletion and cross-run matching are unfinished.
+This localhost prototype has no authentication, verified reviewer identities, job queue, progress streaming, webhooks, or PR write-back. An additive, versioned migration introduces graph tables on startup; older snapshots backfill graphs on first access without changing analysis or decision payloads. Back up SQLite before upgrades. Reviewer names are self-declared. Approval applies to one finding in one snapshot and never changes GitHub. New analyses start pending and do not inherit approvals. One analysis runs at a time per backend process; `LLM_TIMEOUT_SECONDS` bounds inference and acquisition has a separate `TRUSTLENS_INGESTION_TIMEOUT_SECONDS` budget (180 seconds by default); analysis allows 60 extra seconds for orchestration. SQLite stores source text locally; deletion and cross-run matching are unfinished.
 
 Evidence validation establishes cited text exists at the stated lines. It cannot prove authorship, semantic entailment, calibrated confidence, or absence of other assumptions. File kinds use filename heuristics; the LLM must rely on content/provenance statements. Missing context may yield no candidates. The original demo remains curated. Static discovery v2 supports explicit ambiguity, introduced qualifiers and limited prose/string-return correspondence; broader semantics remain unreliable. On the provisional nine-case test split, assumption/relationship/promotion F1 is .667/.970/.333. Development F1 is 1.0 for each task after tuning; neither set is independently reviewed. AST extraction is Python-only. LLM-inferred links remain proposed and excluded from default traversal; opt in explicitly. The counterfactual CLI executes only two fixed first-party shipping functions, never ingested code; it is separate from review authorization and detection scores. General repository execution, semantic cross-commit matching, risk scoring, and VS Code integration remain outside current scope. See [architectural decisions](docs/architecture.md).
 

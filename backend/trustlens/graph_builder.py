@@ -48,7 +48,10 @@ def build_graph(analysis: Analysis, verifications: list[VerificationAttachment] 
 
     def cite(path, start, end, quote):
         key = f"{path}:{start}:{end}"
-        return add_node("Evidence", key, f"{path}:L{start}–{end}", source(path, start, end), attributes={"quote": quote})
+        artifact = next(a for a in snapshot.artifacts if a.path == path)
+        pages = [p.page for p in artifact.pages if p.start_line <= end and p.end_line >= start]
+        page_label = f" · PDF p.{pages[0]}" + (f"–{pages[-1]}" if pages[-1] != pages[0] else "") if pages else ""
+        return add_node("Evidence", key, f"{path}:L{start}–{end}{page_label}", source(path, start, end), attributes={"quote": quote, **({"pdf_pages": pages, "source_sha256": artifact.source_sha256} if pages else {})})
 
     def link(kind, left, right, evidence, rule, explanation, provenance="deterministic", verification="hypothesis", confidence=None, value_expectation=None):
         edge_id = identity("Edge", kind, left.id, right.id, rule)
@@ -60,6 +63,11 @@ def build_graph(analysis: Analysis, verifications: list[VerificationAttachment] 
         lines = artifact.content.splitlines()
         file_node = add_node(kind, "file:" + artifact.path, artifact.path, source(artifact.path, 1, len(lines)) if lines else None, attributes={"structure_kind": "file", "classification": "filename_heuristic"})
         file_nodes[artifact.path] = file_node
+        if artifact.media_type == "application/pdf":
+            file_node.attributes.update({"source_format": "pdf", "source_sha256": artifact.source_sha256,
+                                         "extraction_method": artifact.extraction_method,
+                                         "pdf_pages": [p.model_dump() for p in artifact.pages],
+                                         "classification": "document_name_heuristic_unverified"})
         structures_by_path[artifact.path] = []
         if not artifact.path.endswith(".py"):
             continue

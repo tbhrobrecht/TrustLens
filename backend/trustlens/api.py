@@ -88,9 +88,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if app.state.analysis_lock.locked():
             raise HTTPException(409, "An analysis is already running. Please wait for it to finish.")
         async with app.state.analysis_lock:
+            phase = "repository acquisition"
             try:
-                async with asyncio.timeout(config.llm_timeout_seconds + 60):
+                async with asyncio.timeout(config.ingestion_timeout_seconds):
                     snapshot = ingest_demo(request, config) if request.source == "demo" else ingest_local(request, config) if request.source == "local" else load_benchmark(request, config) if request.source == "benchmark" else await ingest_github(request, config)
+                phase = "analysis"
+                async with asyncio.timeout(config.llm_timeout_seconds + 60):
                     method = request.analysis_method
                     if request.source == "benchmark" and method == "default":
                         method = "static"
@@ -115,8 +118,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(422, str(exc)) from exc
             except AnalysisError as exc:
                 raise HTTPException(504 if exc.code == "timeout" else 502, str(exc), headers={"X-TrustLens-Error": exc.code}) from exc
-            except (httpx.HTTPError, TimeoutError) as exc:
-                raise HTTPException(504, "Repository ingestion or analysis timed out or could not connect. Try a smaller scope.") from exc
+            except TimeoutError as exc:
+                raise HTTPException(504, f"The {phase} exceeded the request deadline. No review was saved. For local inference, check model speed and prompt/context settings; repository size alone does not determine runtime.", headers={"X-TrustLens-Error": "analysis_deadline" if phase == "analysis" else "ingestion_timeout"}) from exc
+            except httpx.TimeoutException as exc:
+                raise HTTPException(504, "GitHub repository acquisition timed out. No review was saved; check connectivity to GitHub.", headers={"X-TrustLens-Error": "ingestion_timeout"}) from exc
+            except httpx.HTTPError as exc:
+                raise HTTPException(502, "GitHub repository acquisition could not connect. No review was saved; check connectivity to GitHub.", headers={"X-TrustLens-Error": "ingestion_connection"}) from exc
 
     def require_graph(analysis_id: str):
         graph = app.state.store.get_graph(analysis_id)
