@@ -115,6 +115,7 @@ class OpenAICompatibleEngine:
         try:
             import hashlib
             from time import perf_counter
+
             from .models import LLMRun
             started = perf_counter()
             async with httpx.AsyncClient(timeout=90, transport=self.transport, follow_redirects=False) as client:

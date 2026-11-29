@@ -11,6 +11,7 @@ dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "httpx>=0.28,<1", "pyda
 
 [project.optional-dependencies]
 test = ["pytest>=8.3,<10"]
+lint = ["ruff>=0.8,<1"]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -19,3 +20,13 @@ include = ["trustlens*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+# Correctness-focused rules: pyflakes, pycodestyle errors, bugbear, import hygiene, pyupgrade.
+select = ["F", "E", "W", "B", "I", "UP"]
+# Long lines are a known readability debt; tracked separately rather than blocking CI.
+ignore = ["E501"]

@@ -1,22 +1,22 @@
 import asyncio
 from contextlib import asynccontextmanager
-from uuid import uuid4
 from typing import Literal
+from uuid import uuid4
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from .analysis import AnalysisError, DemoEngine
+from .benchmark_inputs import list_benchmarks, load_benchmark
 from .config import Settings
+from .controlled_experiments import VerificationAttachment, VerificationRequest
+from .graph_algorithms import propagation_report, traverse
+from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
 from .ingestion import IngestionError, ingest_demo, ingest_github
 from .models import Analysis, AnalysisRequest, DecisionRequest, Finding
 from .persistence import Store, utc_now
-from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
-from .graph_algorithms import propagation_report, traverse
 from .pipeline import automatic_analysis
-from .benchmark_inputs import list_benchmarks, load_benchmark
-from .controlled_experiments import VerificationRequest, VerificationAttachment
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

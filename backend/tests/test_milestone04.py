@@ -12,7 +12,7 @@ from trustlens.discovery import discover_assumptions, discover_relationships, va
 from trustlens.evaluation import algorithm_fingerprint, evaluate, input_fingerprint, verify_freeze
 from trustlens.graph_algorithms import propagation_report
 from trustlens.graph_builder import build_graph
-from trustlens.models import AnalysisRequest, Artifact, Snapshot, DecisionRequest
+from trustlens.models import AnalysisRequest, Artifact, DecisionRequest, Snapshot
 from trustlens.pipeline import automatic_analysis
 
 
@@ -133,6 +133,7 @@ def test_controlled_counterfactual_observes_boundaries_without_repository_execut
 
 def test_llm_budget_is_shared_and_explicit(settings):
     import httpx
+
     from trustlens.analysis import OpenAICompatibleEngine
     captured = []
     def handler(request):

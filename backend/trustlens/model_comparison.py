@@ -19,8 +19,8 @@ from .benchmark_review import attested, validate_independent_review
 from .config import Settings
 from .evaluation import input_fingerprint, score_predictions
 from .models import Analysis, AnalysisRequest, StrictModel
-from .pipeline import automatic_analysis
 from .persistence_time import utc_now
+from .pipeline import automatic_analysis
 from .research import ablate, source_fingerprint
 
 

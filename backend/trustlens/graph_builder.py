@@ -2,10 +2,10 @@
 import hashlib
 
 from .ast_analysis import extract_python
+from .controlled_experiments import VerificationAttachment
 from .graph_models import GraphEdge, GraphNode, KnowledgeGraph, SourceRef
 from .graph_validation import validate_graph
 from .models import Analysis, Evidence
-from .controlled_experiments import VerificationAttachment
 
 BUILDER_VERSION = 5
 # Explicit research fixture annotations, not inferred runtime dependencies. Each
@@ -147,6 +147,7 @@ def build_graph(analysis: Analysis, verifications: list[VerificationAttachment] 
             expectation = None
             if relation.kind == "TESTS":
                 import ast
+
                 from .discovery import value_assertion
                 name = right.label
                 aliases = {name}
@@ -169,7 +170,8 @@ def build_graph(analysis: Analysis, verifications: list[VerificationAttachment] 
             while stack:
                 for target in flow.get(stack.pop(), set()):
                     if target not in reachable:
-                        reachable.add(target); stack.append(target)
+                        reachable.add(target)
+                        stack.append(target)
             for key, edge in list(edges.items()):
                 if edge.source == assumption.id and edge.rule == "candidate_supporting_citation_v1" and edge.target in reachable:
                     del edges[key]

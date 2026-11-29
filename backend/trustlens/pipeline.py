@@ -3,7 +3,14 @@ from uuid import uuid4
 
 from .analysis import AnalysisError, OpenAICompatibleEngine, validate_evidence
 from .config import Settings
-from .discovery import DISCOVERY_VERSION, discover_assumptions, discover_relationships, relationship_key, validate_promotion_proposals, validate_relationships
+from .discovery import (
+    DISCOVERY_VERSION,
+    discover_assumptions,
+    discover_relationships,
+    relationship_key,
+    validate_promotion_proposals,
+    validate_relationships,
+)
 from .models import Analysis, DiscoveredRelationship, Finding, Snapshot
 from .persistence_time import utc_now
 

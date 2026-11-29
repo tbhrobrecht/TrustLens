@@ -5,8 +5,15 @@ import httpx
 import pytest
 
 from trustlens.analysis import AnalysisError, OpenAICompatibleEngine
-from trustlens.benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
-from trustlens.discovery import DISCOVERY_VERSION, anchor_for, discover_assumptions, discover_relationships, validate_promotion_proposals, validate_relationships
+from trustlens.benchmark_inputs import load_benchmark
+from trustlens.discovery import (
+    DISCOVERY_VERSION,
+    anchor_for,
+    discover_assumptions,
+    discover_relationships,
+    validate_promotion_proposals,
+    validate_relationships,
+)
 from trustlens.graph_algorithms import propagation_report
 from trustlens.graph_builder import build_graph
 from trustlens.ingestion import IngestionError

@@ -1,12 +1,13 @@
 import asyncio
 import json
+
 import httpx
 import pytest
+from test_discovery import sample
 
 from trustlens.analysis import AnalysisError, OpenAICompatibleEngine, validate_evidence
 from trustlens.discovery import discover_assumptions, discover_relationships, validate_relationships
 from trustlens.pipeline import automatic_analysis
-from test_discovery import sample
 
 
 def test_real_response_metadata_is_recorded_but_missing_usage_is_not_invented(settings):

@@ -8,8 +8,8 @@ PARAPHRASES = ((r"\belectronic[ -]mail\b|\be-mail\b", "email"), (r"\bexclusively
 UNITS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400, "week": 604800}
 EXAMPLE = re.compile(r"\b(?:for example|walkthrough|sample only|illustrative|example only|not (?:a )?(?:selected|approved|chosen) policy|not a policy decision|for illustration|hypothetical)\b", re.I)
 OPEN = re.compile(r"\b(?:remain\w*|still|left|not yet|to be)\b.*\b(?:unspecified|undecided|unclear|open|decided|determined)\b", re.I)
-SMALL = dict(zip("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(),range(20)))
-TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(),range(20,100,10)))
+SMALL = dict(zip("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(),range(20),strict=True))
+TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(),range(20,100,10),strict=True))
 UNIT_PATTERN = r"seconds?|minutes?|hours?|days?|weeks?|attempts?|retries|items?|bytes?"
 NUMBER_WORD = "|".join([*SMALL,*TENS,"hundred","and"])
 WORD_AMOUNT = re.compile(r"\b((?:"+NUMBER_WORD+r")(?:[ -]+(?:"+NUMBER_WORD+r")){0,6})\s+("+UNIT_PATTERN+r")\b",re.I)

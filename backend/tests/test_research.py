@@ -3,12 +3,12 @@ import json
 from pathlib import Path
 
 import pytest
+from test_milestone04 import repository
 
 from trustlens.benchmark_inputs import INPUT_ROOT
 from trustlens.evaluation import metrics
 from trustlens.pipeline import automatic_analysis
 from trustlens.research import ablate, paired_interval, predict_study, run_study
-from test_milestone04 import repository
 
 
 def test_ablation_holds_findings_fixed_and_exposes_wrapper_false_promotion(settings):
@@ -85,8 +85,8 @@ def test_failed_study_is_incomplete_with_no_static_metrics(settings,tmp_path,mon
 
 
 def test_frozen_study_refuses_budget_changes_before_inference(settings,tmp_path):
-    from trustlens.research import source_fingerprint,frozen_budget
     from trustlens.evaluation import input_fingerprint
+    from trustlens.research import frozen_budget, source_fingerprint
     freeze=tmp_path/"freeze.json"
     freeze.write_text(json.dumps({"source_sha256":source_fingerprint(),"input_sha256":input_fingerprint(INPUT_ROOT),"budget":frozen_budget(settings)}))
     settings.llm_temperature=1

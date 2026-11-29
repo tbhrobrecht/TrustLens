@@ -1,15 +1,15 @@
 import asyncio
-from datetime import datetime, timedelta, timezone
 import json
-from pathlib import Path
 import shutil
 import sqlite3
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from trustlens.benchmark_review import make_packet
 from trustlens.config import ROOT
-from trustlens.participant_study import prepare, StudyStore, analyze
+from trustlens.participant_study import StudyStore, analyze, prepare
 
 
 def dataset(tmp_path):
@@ -25,7 +25,7 @@ def dataset(tmp_path):
 
 class Clock:
     def __init__(self):
-        self.now=datetime(2026,1,1,tzinfo=timezone.utc)
+        self.now=datetime(2026,1,1,tzinfo=UTC)
     def __call__(self):
         return self.now.isoformat()
 

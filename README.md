@@ -118,6 +118,8 @@ docs/architecture.md # architectural decisions and unfinished features
 
 ## Verify
 
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs ruff and pytest on Python 3.11/3.12, plus ESLint, Vitest and the production build on Node 22, for every push to `main` and every pull request. To lint locally: `.venv/Scripts/python.exe -m pip install -e "./backend[lint]"`, then `.venv/Scripts/ruff.exe check backend` and, in `frontend`, `npm.cmd run lint`.
+
 ```powershell
 .venv/Scripts/python.exe -m pytest backend/tests -q
 .venv/Scripts/python.exe -m trustlens.evaluation --output .local/evaluation-static.json

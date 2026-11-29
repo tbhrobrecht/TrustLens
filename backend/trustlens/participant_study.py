@@ -6,15 +6,15 @@ does not recruit, consent, start, submit, or simulate any human response.
 """
 import argparse
 import asyncio
-from contextlib import contextmanager
-from datetime import datetime
 import hashlib
 import json
-from pathlib import Path
 import random
 import re
 import sqlite3
 import statistics
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -26,10 +26,10 @@ from .controlled_experiments import ExperimentName, VerificationAttachment, run_
 from .discovery import check_anchor
 from .evaluation import anchor_key, input_fingerprint
 from .graph_builder import build_graph
-from .models import AnalysisRequest, SourceAnchor, StrictModel
 from .model_comparison import digest, write_new
-from .pipeline import automatic_analysis
+from .models import AnalysisRequest, SourceAnchor, StrictModel
 from .persistence_time import utc_now
+from .pipeline import automatic_analysis
 from .research import source_fingerprint
 
 Condition = Literal["source", "graph", "graph_observations"]

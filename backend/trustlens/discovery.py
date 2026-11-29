@@ -189,10 +189,10 @@ def discover_relationships(snapshot: Snapshot) -> tuple[list[DiscoveredRelations
         imports = {}
         counts = {}
         def bind(local, module_path, symbol=None):
-            counts[local] = counts.get(local, 0) + 1
+            counts[local] = counts.get(local, 0) + 1  # noqa: B023 - closure is only called within this iteration
             for fn in functions:
                 if fn.path in {module_path + ".py", module_path + "/__init__.py"} and (symbol is None or fn.name == symbol):
-                    imports[local if symbol else local + "." + fn.name] = fn
+                    imports[local if symbol else local + "." + fn.name] = fn  # noqa: B023
         for statement in tree.body:
             if isinstance(statement, ast.ImportFrom) and statement.module and statement.level == 0:
                 module_path = statement.module.replace(".", "/")

@@ -1,12 +1,13 @@
 import asyncio
+
 import pytest
+from test_milestone04 import repository
 
 from trustlens.discovery import discover_assumptions, discover_relationships
 from trustlens.graph_algorithms import propagation_report
 from trustlens.graph_builder import build_graph
-from trustlens.text_signals import quantities
 from trustlens.pipeline import automatic_analysis
-from test_milestone04 import repository
+from trustlens.text_signals import quantities
 
 
 def test_time_constraints_are_unit_aware_and_authorization_is_not_just_a_cue():

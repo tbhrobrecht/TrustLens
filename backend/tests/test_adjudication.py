@@ -1,8 +1,15 @@
 import copy
+
 import pytest
 
 from trustlens.benchmark_inputs import INPUT_ROOT
-from trustlens.benchmark_review import make_packet, prepare_adjudication, finalize_adjudication, validate_independent_review, compare_reviews
+from trustlens.benchmark_review import (
+    compare_reviews,
+    finalize_adjudication,
+    make_packet,
+    prepare_adjudication,
+    validate_independent_review,
+)
 
 
 def test_human_workflow_requires_distinct_attested_reviewers_and_complete_audit(settings, tmp_path):

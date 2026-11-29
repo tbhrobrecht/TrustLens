@@ -9,17 +9,16 @@ import json
 from pathlib import Path
 from time import perf_counter
 
+from .analysis import RELATIONSHIP_PROMPT, SYSTEM_PROMPT
 from .benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
 from .config import ROOT, Settings
 from .discovery import DISCOVERY_VERSION
-from .analysis import SYSTEM_PROMPT, RELATIONSHIP_PROMPT
 from .graph_algorithms import propagation_report
 from .graph_builder import build_graph
 from .models import AnalysisRequest
 from .persistence import Store
 from .persistence_time import utc_now
 from .pipeline import automatic_analysis
-
 
 ALGORITHM_FILES = ("discovery.py", "text_signals.py", "pipeline.py", "analysis.py", "graph_algorithms.py", "graph_builder.py", "graph_models.py", "graph_validation.py", "models.py", "ast_analysis.py", "config.py", "benchmark_inputs.py")
 

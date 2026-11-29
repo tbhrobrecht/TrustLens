@@ -2,7 +2,7 @@
 import base64
 import hashlib
 import re
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 from urllib.parse import quote, urlparse
 
 import httpx

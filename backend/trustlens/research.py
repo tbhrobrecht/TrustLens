@@ -19,8 +19,8 @@ from .evaluation import anchor_key, input_fingerprint, score_predictions
 from .graph_algorithms import propagation_report
 from .graph_builder import build_graph
 from .models import AnalysisRequest
-from .pipeline import automatic_analysis
 from .persistence_time import utc_now
+from .pipeline import automatic_analysis
 
 STATIC_VARIANTS = ("static_full", "citation_only", "without_value_guard", "without_prose_links")
 

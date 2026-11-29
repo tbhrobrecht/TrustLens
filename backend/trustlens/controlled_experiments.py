@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from pydantic import Field
 
-from .counterfactual import before_discount, after_discount, CASES
+from .counterfactual import CASES, after_discount, before_discount
 from .models import StrictModel
 from .persistence_time import utc_now
 

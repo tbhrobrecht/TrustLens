@@ -4,19 +4,18 @@ Packets read detector inputs only, never annotations or predictions. Reviewers
 must work independently before seeing model output or provisional labels.
 """
 import argparse
-import json
-import hashlib
 import ast
+import hashlib
+import json
 from pathlib import Path
 from typing import Literal
 
 from pydantic import StrictBool
-from .models import StrictModel
 
 from .benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
 from .config import ROOT, Settings
 from .evaluation import input_fingerprint, metrics
-from .models import AnalysisRequest
+from .models import AnalysisRequest, StrictModel
 
 
 class ReviewIdentity(StrictModel):
@@ -88,7 +87,7 @@ def validate_review(labels: dict, root: Path, allow_uncertainties=False):
                 start, end = int(start), int(end)
             except (ValueError, AttributeError) as exc:
                 raise ValueError("Review anchor must be path:start:end") from exc
-            artifact = files.get(path)
+            artifact = files.get(path)  # noqa: B023 - closure is only called within this iteration
             if artifact is None or artifact.kind not in kinds or not 1 <= start <= end <= len(artifact.content.splitlines()):
                 raise ValueError("Review anchor has invalid range or artifact kind")
             if syntax and path.endswith(".py"):
@@ -124,7 +123,7 @@ def compare_reviews(left: dict, right: dict) -> dict:
         result["tasks"][task] = {"pairwise_f1": score["f1"], "left_only": score["false_positives"], "right_only": score["false_negatives"]}
         x, y = [bool(a[key][task]) for key in a], [bool(b[key][task]) for key in a]
         n = len(x)
-        observed = sum(i == j for i, j in zip(x, y)) / n if n else None
+        observed = sum(i == j for i, j in zip(x, y, strict=True)) / n if n else None
         px, py = sum(x) / n if n else 0, sum(y) / n if n else 0
         expected = px * py + (1 - px) * (1 - py)
         result["tasks"][task]["scenario_presence_agreement"] = {"n": n, "observed_agreement": observed, "cohen_kappa": (observed - expected) / (1 - expected) if n and expected != 1 else None, "scope": "Any labeled unit present per scenario; not unit-level kappa or detector accuracy"}

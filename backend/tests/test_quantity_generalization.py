@@ -1,12 +1,12 @@
 import asyncio
 
 import pytest
+from test_milestone04 import repository
 
 from trustlens.discovery import discover_assumptions, discover_relationships, tokens
 from trustlens.pipeline import automatic_analysis
 from trustlens.research import ablate
 from trustlens.text_signals import quantities, word_number
-from test_milestone04 import repository
 
 
 @pytest.mark.parametrize("words,digits",[("one day","24 hours"),("two weeks","14 days"),("one hundred and twenty minutes","2 hours"),("twenty-one days","3 weeks"),("three retries","3 retries")])
