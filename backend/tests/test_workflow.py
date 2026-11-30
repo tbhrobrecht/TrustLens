@@ -10,7 +10,7 @@ def test_demo_to_review_survives_restart_and_preserves_original(client, settings
     assert response.status_code == 201
     analysis = response.json()
     assert analysis["mode"] == "deterministic_demo"
-    assert len(analysis["findings"]) == 3
+    assert len(analysis["findings"]) == 6
     assert all(f["status"] == "pending" for f in analysis["findings"])
     finding = analysis["findings"][0]
     endpoint = f"/api/analyses/{analysis['id']}/findings/{finding['id']}/decisions"

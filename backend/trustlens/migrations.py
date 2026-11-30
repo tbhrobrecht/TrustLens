@@ -34,7 +34,7 @@ def migrate(db: sqlite3.Connection):
     db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, description TEXT NOT NULL)")
     db.execute("BEGIN IMMEDIATE")
     version = db.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()[0]
-    if version > 2:
+    if version > 4:
         raise ValueError("Database schema is newer than this application; refusing to modify it")
     if version == 0:
         for statement in GRAPH_SCHEMA.split(";"):
@@ -44,4 +44,9 @@ def migrate(db: sqlite3.Connection):
     if version < 2:
         db.execute("CREATE TABLE verification_results (result_id TEXT PRIMARY KEY, analysis_id TEXT NOT NULL REFERENCES analyses(id), finding_id TEXT NOT NULL, payload TEXT NOT NULL)")
         db.execute("INSERT INTO schema_migrations VALUES (2, 'Add independent controlled verification observations')")
-
+    if version < 3:
+        db.execute("CREATE TABLE assumption_links (sequence INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT NOT NULL REFERENCES analyses(id), created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+        db.execute("INSERT INTO schema_migrations VALUES (3, 'Add reviewer-edited assumption dependencies')")
+    if version < 4:
+        db.execute("CREATE TABLE area_assignments (sequence INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT NOT NULL REFERENCES analyses(id), created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+        db.execute("INSERT INTO schema_migrations VALUES (4, 'Add reviewer area assignments for scoping')")

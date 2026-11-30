@@ -16,7 +16,7 @@ def fixture_findings(settings):
 
 def test_demo_evidence_quotes_and_ranges_are_exact(settings):
     snapshot, findings = fixture_findings(settings)
-    assert len(validate_evidence(findings, snapshot)) == 3
+    assert len(validate_evidence(findings, snapshot)) == 6
     for finding in findings:
         roles = {e.role for e in finding.evidence}
         assert {"human_requirement", "generated_decision"}.issubset(roles)
@@ -52,7 +52,7 @@ def test_provider_adapter_sends_schema_and_validates_output(settings):
         assert "untrusted_repository_files" in body["messages"][1]["content"]
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps({"findings": [f.model_dump() for f in findings]})}}]})
     result = asyncio.run(OpenAICompatibleEngine(settings, httpx.MockTransport(handler)).analyze(snapshot))
-    assert len(result) == 3
+    assert len(result) == 6
 
 
 @pytest.mark.parametrize("response", [httpx.Response(401, text="sensitive provider body"), httpx.Response(200, json={"choices": [{"message": {"content": '{"findings": [{"fake": true}]}'}}]}), httpx.Response(200, json={"choices": []})])
