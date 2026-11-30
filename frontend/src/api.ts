@@ -26,6 +26,18 @@ export interface TraversalResult { start: string; direction: 'upstream' | 'downs
 export interface Promotion { rule: string; finding_id: string; explanation: string; path: GraphPath; evidence_ids: string[] }
 export interface PropagationReport { finding_id: string; assumption_node_id: string; authorization: ReviewStatus; paths: GraphPath[]; affected_artifacts: string[]; max_depth: number; truncated: boolean; promotions: Promotion[]; impact_kind: 'graph_derived_potential'; clarification_question: string }
 
+export type ChainState = 'open' | 'blocked' | 'covered' | 'invalidated' | 'approved' | 'rejected' | 'clarify'
+export type ChainRelation = 'follows_from' | 'builds_on'
+export interface AssumptionLink { id: string; upstream_id: string; downstream_id: string; relation: ChainRelation; origin: 'curated' | 'inferred' | 'human'; explanation: string; reviewer: string | null }
+export interface AssumptionState { finding_id: string; state: ChainState; still_assumption: boolean; reason: string; because_of: string[] }
+export interface StateChange { finding_id: string; before: ChainState; after: ChainState }
+export interface AssumptionMap { links: AssumptionLink[]; states: AssumptionState[]; impact: Record<string, Partial<Record<'approved' | 'rejected', StateChange[]>>> }
+export interface LinkRequest { upstream_id: string; downstream_id: string; relation?: ChainRelation; action?: 'add' | 'remove'; reviewer: string; note?: string }
+
+export interface AreaSummary { id: string; label: string; count: number; open: number }
+export interface AreaAssignment { finding_id: string; area: string; label: string; origin: 'inferred' | 'human'; reason: string }
+export interface AreaMap { areas: AreaSummary[]; assignments: AreaAssignment[] }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
   if (!response.ok) {
@@ -42,6 +54,10 @@ export const api = {
   get: (id: string) => request<Analysis>(`/analyses/${id}`),
   analyze: (data: AnalysisRequest) => request<Analysis>('/analyses', { method: 'POST', body: JSON.stringify(data) }),
   decide: (analysis: string, finding: string, data: Pick<Decision, 'action' | 'reviewer' | 'note'>) => request<Analysis>(`/analyses/${analysis}/findings/${finding}/decisions`, { method: 'POST', body: JSON.stringify(data) }),
+  areas: (analysis: string) => request<AreaMap>(`/analyses/${analysis}/areas`),
+  setArea: (analysis: string, finding: string, data: { label: string; reviewer: string }) => request<AreaMap>(`/analyses/${analysis}/findings/${finding}/area`, { method: 'POST', body: JSON.stringify(data) }),
+  assumptionMap: (analysis: string) => request<AssumptionMap>(`/analyses/${analysis}/assumption-map`),
+  link: (analysis: string, data: LinkRequest) => request<AssumptionMap>(`/analyses/${analysis}/assumption-map/links`, { method: 'POST', body: JSON.stringify(data) }),
   graph: (analysis: string) => request<KnowledgeGraph>(`/analyses/${analysis}/graph`),
   propagation: (analysis: string, finding: string, includeProposed = false) => request<PropagationReport>(`/analyses/${analysis}/findings/${finding}/propagation?include_proposed=${includeProposed}`),
   traverse: (analysis: string, node: string, direction: 'upstream' | 'downstream', includeProposed = false) => request<TraversalResult>(`/analyses/${analysis}/graph/traverse?start=${encodeURIComponent(node)}&direction=${direction}&include_proposed=${includeProposed}`),

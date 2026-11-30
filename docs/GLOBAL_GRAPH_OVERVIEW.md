@@ -1,5 +1,20 @@
 # Global graph overview assessment and implementation
 
+> **2026-11-29 grouped overview.** The overview now opens **Grouped**: one box per
+> source file (stacked card, record count), with assumptions, human decisions and
+> verification results always drawn individually. Citation (Evidence) snippets are
+> hidden by default and can be shown from graph controls. Containment inside a
+> collapsed file is not drawn, and links between the same two boxes are bundled
+> into one line labelled with the kind and count. A bundle is drawn with its least
+> certain member's style (any LLM proposal makes it dotted, any hypothesis
+> dashed), so grouping never makes a link look more certain. Clicking a file or a
+> bundle expands the files involved; selecting a record inside a collapsed file
+> expands it. **All records** restores the exact, complete view described below,
+> citations included, with unchanged layout caching. Grouping is display-only: it
+> is computed in `frontend/src/lib/graph-aggregate.ts` and never persisted, sent to
+> the backend or used by traversal. On a static review of `pallets/itsdangerous`
+> (525 nodes, 248 links, 29 files) grouping draws 29 boxes instead of 525.
+
 The subsequent [2026-11-23 routing refinement](GRAPH_READABILITY.md) replaces the
 overview's fixed type grid and single-label rendering with directed layering,
 obstacle-free corridor routing and progressive relationship detail. The original

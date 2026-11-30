@@ -18,10 +18,10 @@ export function WorkspaceHeader({ title, analysis, runs, busy, contextOpen, onCo
     <header className="topbar workspace-header">
       <div className="header-identity"><h1>{title}</h1>{analysis && <strong className="header-repository" title={analysis.snapshot.repository}>{analysis.snapshot.repository}</strong>}</div>
       {analysis && <>
-        <div className="header-context"><span className="mode-badge">{modeLabels[analysis.mode]}</span><Button variant="ghost" size="sm" onClick={() => onContextOpen(true)} aria-label="Review context and provenance"><Info size={15} />Context</Button>{warnings.length > 0 && <Button variant="ghost" size="sm" className="warning-indicator" title={warnings[0]} aria-label={`Review ${warnings.length} scope warnings`} onClick={() => onContextOpen(true)}><ShieldQuestion size={15} />{warnings.length} warnings</Button>}</div>
+        <div className="header-context"><Button variant="ghost" size="sm" className="context-button" onClick={() => onContextOpen(true)} aria-label="Review context and provenance" title="Review context and provenance"><Info size={14} /><span>{modeLabels[analysis.mode]}</span></Button>{warnings.length > 0 && <Button variant="ghost" size="sm" className="warning-indicator" title={warnings[0]} aria-label={`Review ${warnings.length} scope warnings`} onClick={() => onContextOpen(true)}><ShieldQuestion size={15} />{warnings.length} warnings</Button>}</div>
         <label className="run-selector"><span className="visually-hidden">Review history</span><select aria-label="Review history" title="Switch saved review" value={analysis.id} onChange={e => onRun(e.target.value)} disabled={busy}>{runs.map(r => <option key={r.id} value={r.id}>{new Date(r.created_at).toLocaleString()} · {r.repository} · {r.id.slice(0, 8)}</option>)}</select></label>
       </>}
-      <Button className="new-review" onClick={onNew} disabled={busy}><Plus size={16} />New review</Button>
+      <Button className="new-review" onClick={onNew} disabled={busy}><Plus size={15} />New review</Button>
     </header>
     {analysis && <Dialog open={contextOpen} onOpenChange={onContextOpen} title="Review context and provenance" description="Candidate hypotheses and human authorization are separate from verified correctness.">
       <div className="review-context-content">
