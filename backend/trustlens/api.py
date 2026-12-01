@@ -16,6 +16,8 @@ from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
 from .graph_algorithms import propagation_report, traverse
 from .pipeline import automatic_analysis
 from .benchmark_inputs import list_benchmarks, load_benchmark
+from .areas import AreaMap, AreaRecord, AreaRequest
+from .assumption_chain import AssumptionMap, DependencyRequest
 from .controlled_experiments import VerificationRequest, VerificationAttachment
 
 
@@ -115,6 +117,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         result = app.state.store.decide(analysis_id, finding_id, request)
         if result is None:
             raise HTTPException(404, "Analysis or finding not found")
+        return result
+
+    @app.get("/api/analyses/{analysis_id}/areas", response_model=AreaMap)
+    def get_areas(analysis_id: str):
+        result = app.state.store.areas(analysis_id)
+        if result is None:
+            raise HTTPException(404, "Analysis not found")
+        return result
+
+    @app.post("/api/analyses/{analysis_id}/findings/{finding_id}/area", response_model=AreaMap)
+    def set_area(analysis_id: str, finding_id: str, request: AreaRequest):
+        result = app.state.store.assign_area(analysis_id, AreaRecord(**request.model_dump(), finding_id=finding_id))
+        if result is None:
+            raise HTTPException(404, "Analysis or finding not found")
+        return result
+
+    @app.get("/api/analyses/{analysis_id}/assumption-map", response_model=AssumptionMap)
+    def get_assumption_map(analysis_id: str):
+        result = app.state.store.assumption_map(analysis_id)
+        if result is None:
+            raise HTTPException(404, "Analysis not found")
+        return result
+
+    @app.post("/api/analyses/{analysis_id}/assumption-map/links", response_model=AssumptionMap)
+    def edit_assumption_link(analysis_id: str, request: DependencyRequest):
+        try:
+            result = app.state.store.link(analysis_id, request)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if result is None:
+            raise HTTPException(404, "Analysis not found")
         return result
 
     @app.get("/api/analyses/{analysis_id}/findings/{finding_id}/verifications", response_model=list[VerificationAttachment])

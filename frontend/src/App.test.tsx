@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { api, type Analysis } from './api'
 
-vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn(), graph: vi.fn(), propagation: vi.fn(), traverse: vi.fn() } }))
+vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn(), graph: vi.fn(), propagation: vi.fn(), traverse: vi.fn(), assumptionMap: vi.fn(), link: vi.fn(), areas: vi.fn(), setArea: vi.fn() } }))
+import type { AssumptionMap as ChainMap } from './api'
 
 const fixture: Analysis = {
   id: 'run-1', created_at: '2026-11-18T10:00:00Z', mode: 'deterministic_demo', model: null,
@@ -25,6 +26,106 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
+describe('assumption map', () => {
+  const chained = () => {
+    const data = structuredClone(fixture)
+    data.findings.push({ ...structuredClone(fixture.findings[0]), id: 'finding-2', title: 'Test locks in the cutoff', severity: 'medium' })
+    return data
+  }
+  const map = (root: 'open' | 'approved', child: 'blocked' | 'covered'): ChainMap => ({
+    links: [{ id: 'finding-1->finding-2', upstream_id: 'finding-1', downstream_id: 'finding-2', relation: 'follows_from', origin: 'curated', explanation: 'Restates it.', reviewer: null }],
+    states: [{ finding_id: 'finding-1', state: root, still_assumption: root === 'open', reason: 'Needs review.', because_of: [] }, { finding_id: 'finding-2', state: child, still_assumption: child === 'blocked', reason: child === 'blocked' ? 'Depends on an assumption that is still undecided.' : 'Follows directly from an approved assumption.', because_of: ['finding-1'] }],
+    impact: root === 'open' ? { 'finding-1': { approved: [{ finding_id: 'finding-2', before: 'blocked', after: 'covered' }], rejected: [{ finding_id: 'finding-2', before: 'blocked', after: 'invalidated' }] } } : {},
+  })
+
+  it('previews downstream impact and reports what a decision recalculated', async () => {
+    const user = userEvent.setup()
+    const data = chained()
+    const saved = structuredClone(data)
+    saved.findings[0].status = 'approved'
+    saved.findings[0].decisions = [{ id: 'd1', action: 'approved', reviewer: 'Alex', note: 'Agreed.', created_at: fixture.created_at }]
+    vi.mocked(api.get).mockResolvedValue(data)
+    vi.mocked(api.assumptionMap).mockResolvedValueOnce(map('open', 'blocked')).mockResolvedValueOnce(map('approved', 'covered'))
+    vi.mocked(api.decide).mockResolvedValue(saved)
+    render(<App />)
+    expect(await screen.findByText('Waiting on upstream')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Map' }))
+    const region = screen.getByRole('region', { name: 'Assumption dependency map' })
+    await user.click(within(region).getByRole('button', { name: /ASM-001/ }))
+    const preview = screen.getByRole('region', { name: 'Downstream impact preview' })
+    expect(preview).toHaveTextContent('Covered by approval')
+    expect(preview).toHaveTextContent('Invalidated')
+    await user.click(within(screen.getByRole('complementary', { name: 'Selected assumption' })).getByRole('button', { name: 'Approve' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Reviewer name'), 'Alex')
+    await user.type(within(dialog).getByLabelText('Decision note'), 'Agreed.')
+    await user.click(within(dialog).getByRole('button', { name: 'Record decision' }))
+    expect(await screen.findByText('Decision recorded. Recalculated 1 downstream: ASM-002 is now covered by approval.')).toBeInTheDocument()
+  })
+
+  it('adds a reviewer link from the map', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.get).mockResolvedValue(chained())
+    vi.mocked(api.assumptionMap).mockResolvedValue({ links: [], states: [], impact: {} })
+    vi.mocked(api.link).mockResolvedValue(map('open', 'blocked'))
+    render(<App />)
+    await screen.findByText('Deterministic demo')
+    await user.click(screen.getByRole('button', { name: 'Map' }))
+    await user.click(screen.getByRole('button', { name: /ASM-002/ }))
+    await user.click(screen.getByRole('button', { name: 'Link to an upstream assumption' }))
+    await user.selectOptions(screen.getByLabelText('This assumption depends on'), 'finding-1')
+    await user.selectOptions(screen.getByLabelText('Relationship'), 'follows_from')
+    await user.type(screen.getByLabelText('Your name'), 'Alex')
+    await user.click(screen.getByRole('button', { name: 'Add link' }))
+    await waitFor(() => expect(api.link).toHaveBeenCalledWith('run-1', { upstream_id: 'finding-1', downstream_id: 'finding-2', relation: 'follows_from', action: 'add', reviewer: 'Alex' }))
+    expect(await screen.findByRole('button', { name: 'Remove link to Cancellation cutoff needs approval' })).toBeInTheDocument()
+  })
+})
+
+describe('scoping by area', () => {
+  const twoAreas = () => {
+    const data = structuredClone(fixture)
+    data.findings.push({ ...structuredClone(fixture.findings[0]), id: 'finding-2', title: 'Signing keys never rotate', category: 'security' })
+    return data
+  }
+  const areas = (second = { area: 'security', label: 'Security & access' }) => ({
+    areas: [{ id: 'rules', label: 'Business rules', count: 1, open: 1 }, { id: second.area, label: second.label, count: 1, open: 1 }],
+    assignments: [{ finding_id: 'finding-1', area: 'rules', label: 'Business rules', origin: 'inferred' as const, reason: 'Inferred from wording: cancel.' }, { finding_id: 'finding-2', area: second.area, label: second.label, origin: 'inferred' as const, reason: 'Inferred from wording: key.' }],
+  })
+
+  it('scopes the pool to one area with a chip', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.get).mockResolvedValue(twoAreas())
+    vi.mocked(api.areas).mockResolvedValue(areas())
+    render(<App />)
+    const bar = await screen.findByRole('group', { name: 'Scope by area' })
+    const list = screen.getByRole('region', { name: 'Candidate assumptions' })
+    expect(within(list).getAllByRole('button', { pressed: undefined }).filter(b => b.hasAttribute('data-finding'))).toHaveLength(2)
+    await user.click(within(bar).getByRole('button', { name: /Security & access/ }))
+    expect(within(list).queryByText('Cancellation cutoff needs approval')).not.toBeInTheDocument()
+    expect(within(list).getByText('Signing keys never rotate')).toBeInTheDocument()
+    await user.click(within(bar).getByRole('button', { name: /All areas/ }))
+    expect(within(list).getByText('Cancellation cutoff needs approval')).toBeInTheDocument()
+  })
+
+  it('lets a reviewer move an assumption to a new area', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.get).mockResolvedValue(twoAreas())
+    vi.mocked(api.areas).mockResolvedValue(areas())
+    vi.mocked(api.setArea).mockResolvedValue(areas({ area: 'payments', label: 'Payments' }))
+    render(<App />)
+    await screen.findByRole('group', { name: 'Scope by area' })
+    await user.click(within(screen.getByRole('region', { name: 'Candidate assumptions' })).getByText('Signing keys never rotate'))
+    await user.click(screen.getByRole('button', { name: /Security & access · inferred/ }))
+    await user.selectOptions(screen.getByLabelText('Area'), '__new')
+    await user.type(screen.getByLabelText('New area name'), 'Payments')
+    await user.type(screen.getByLabelText('Your name'), 'Alex')
+    await user.click(screen.getByRole('button', { name: 'Move' }))
+    await waitFor(() => expect(api.setArea).toHaveBeenCalledWith('run-1', 'finding-2', { label: 'Payments', reviewer: 'Alex' }))
+    expect(await within(screen.getByRole('group', { name: 'Scope by area' })).findByRole('button', { name: /Payments/ })).toBeInTheDocument()
+  })
+})
+
 describe('review workflow', () => {
   it('opens overview from the rail and keeps the mode switch and active navigation synchronized', async () => {
     const user = userEvent.setup()
@@ -33,14 +134,13 @@ describe('review workflow', () => {
     render(<App />)
     await screen.findByText('Deterministic demo')
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
-    await user.click(within(nav).getByRole('button', { name: 'Global graph overview' }))
+    await user.click(within(nav).getByRole('button', { name: 'Graph' }))
+    await user.click(await screen.findByRole('button', { name: 'Overview' }))
     await screen.findByRole('searchbox', { name: 'Search overview nodes' })
-    expect(within(nav).getByRole('button', { name: 'Global graph overview' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('button', { name: 'Traceability graph' })).not.toHaveAttribute('aria-current')
-    expect(api.propagation).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Focused' }))
+    expect(within(nav).getByRole('button', { name: 'Graph' })).toHaveAttribute('aria-current', 'page')
+    await user.click(screen.getByRole('button', { name: 'Assumption' }))
     await screen.findByLabelText('Graph assumption')
-    expect(within(nav).getByRole('button', { name: 'Traceability graph' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('button', { name: 'Graph' })).toHaveAttribute('aria-current', 'page')
     await waitFor(() => expect(api.propagation).toHaveBeenCalledWith(fixture.id, fixture.findings[0].id, false))
     expect(api.graph).toHaveBeenCalledTimes(1)
   })
@@ -53,7 +153,7 @@ describe('review workflow', () => {
     await user.click(await screen.findByRole('button', { name: 'Trace provenance' }))
     expect(await screen.findByRole('status', { name: '1 persisted nodes · 0 relationships' })).toBeInTheDocument()
     expect(api.graph).toHaveBeenCalledWith(fixture.id)
-    expect(screen.getByRole('heading', { name: /Traceability graph/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Graph' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: `Inspect Assumption: ${fixture.findings[0].title}` })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Toggle graph inspector' }))
     expect(screen.getByText('0.9 · uncalibrated')).toBeInTheDocument()
@@ -259,8 +359,8 @@ describe('efficient review queue', () => {
     await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
     expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true')
     expect(localStorage.getItem('trustlens.navExpanded')).toBe('true')
-    await user.click(within(nav).getByRole('button', { name: 'Repository' }))
-    expect(within(nav).getByRole('button', { name: 'Repository' })).toHaveAttribute('aria-current', 'page')
+    await user.click(within(nav).getByRole('button', { name: 'Source' }))
+    expect(within(nav).getByRole('button', { name: 'Source' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('combobox', { name: 'Review history' })).toBeInTheDocument()
     localStorage.clear()
   })
@@ -305,8 +405,8 @@ describe('mobile review context', () => {
     await user.click(screen.getByRole('button', { name: 'Close navigation' }))
     expect(screen.getByRole('main').parentElement).not.toHaveAttribute('inert')
     await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
-    await user.click(screen.getByRole('button', { name: 'Repository' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Repository' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Source' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Source' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument()
   })
 
@@ -320,8 +420,8 @@ describe('mobile review context', () => {
     await user.click(row)
     const heading = within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })
     expect(heading).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Repository' }))
-    await user.click(screen.getByRole('button', { name: 'Assumption pool' }))
+    await user.click(screen.getByRole('button', { name: 'Source' }))
+    await user.click(screen.getByRole('button', { name: 'Assumptions' }))
     expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Retention duration')
     expect(screen.getByRole('region', { name: 'Assumption inspector' }).parentElement).toHaveClass('show-detail')
     await user.click(screen.getByRole('button', { name: 'List' }))
@@ -360,7 +460,7 @@ describe('QA stress and context regressions', () => {
     await user.click(screen.getByRole('button', { name: 'Trace provenance' }))
     await screen.findByRole('status', { name: '0 persisted nodes · 0 relationships' })
     await user.selectOptions(screen.getByLabelText('Graph assumption'), 'finding-3')
-    await user.click(screen.getByRole('button', { name: 'Assumption pool' }))
+    await user.click(screen.getByRole('button', { name: 'Assumptions' }))
     expect(screen.getByLabelText('Filter by category')).toHaveValue('all')
     expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Access policy')
   })
@@ -372,7 +472,7 @@ it('returns from decision activity to the intended candidate even when the queue
   render(<App />)
   await screen.findByText('Deterministic demo')
   await user.selectOptions(screen.getByLabelText('Filter by category'), 'data')
-  await user.click(screen.getByRole('button', { name: 'Decision activity' }))
+  await user.click(screen.getByRole('button', { name: 'Activity' }))
   expect(screen.getByText('Morgan')).toBeInTheDocument()
   expect(screen.getByText('Restricted to pilot.')).toBeInTheDocument()
   expect(screen.getByLabelText('Review history')).toBeInTheDocument()
@@ -387,7 +487,7 @@ it('handles an unconfigured, empty snapshot in both the review queue and reposit
   render(<App />)
   expect(await screen.findByRole('heading', { name: 'Analysis is not configured' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Repository' }))
+  await user.click(screen.getByRole('button', { name: 'Source' }))
   expect(screen.getByRole('heading', { name: 'No source files' })).toBeInTheDocument()
   expect(screen.getByLabelText('Review history')).toBeInTheDocument()
 })
@@ -401,7 +501,7 @@ describe('compact viewport workspace', () => {
     render(<App />)
     await screen.findByText('Deterministic demo')
     const header = screen.getByRole('banner'), inspector = screen.getByRole('region', { name: 'Assumption inspector' })
-    expect(within(header).getByRole('heading', { name: 'Assumption pool' })).toBeInTheDocument()
+    expect(within(header).getByRole('heading', { name: 'Assumptions' })).toBeInTheDocument()
     expect(within(header).getByText(data.snapshot.repository)).toBeInTheDocument()
     expect(within(header).getByLabelText('Review history')).toBeInTheDocument()
     expect(within(header).getByRole('button', { name: 'New review' })).toBeInTheDocument()

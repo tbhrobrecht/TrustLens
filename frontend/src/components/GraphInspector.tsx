@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react'
 import { ChevronRight, FileCode2, Network, ShieldQuestion } from 'lucide-react'
 import type { GraphEdge, GraphNode, KnowledgeGraph, PropagationReport, TraversalResult } from '../api'
 import { statusLabel } from './FindingDetail'
-import { kindLabels } from './GraphCanvas'
+import { kindLabels } from '../lib/graph-kinds'
 import { Button } from './ui/button'
 
 export type InspectorTab = 'details' | 'impact' | 'notes'

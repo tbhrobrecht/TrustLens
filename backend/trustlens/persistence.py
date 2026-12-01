@@ -6,6 +6,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from .models import Analysis, Decision, DecisionRequest
+from .areas import AreaMap, AreaRecord, area_map
+from .assumption_chain import AssumptionMap, DependencyRequest, assumption_map, creates_cycle, infer_links, link_id, merge_links
 from .graph_builder import BUILDER_VERSION, build_graph
 from .graph_models import GraphEdge, GraphNode, KnowledgeGraph
 from .graph_validation import validate_graph
@@ -136,3 +138,49 @@ class Store:
             db.execute("INSERT INTO verification_results VALUES (?, ?, ?, ?)", (record.result.id, analysis_id, finding_id, record.model_dump_json()))
             self._write_graph(db, build_graph(analysis, self._read_verifications(db, analysis_id)))
             return record
+
+    @staticmethod
+    def _read_links(db, analysis_id):
+        return [DependencyRequest.model_validate_json(row[0]) for row in db.execute("SELECT payload FROM assumption_links WHERE analysis_id=? ORDER BY sequence", (analysis_id,))]
+
+    def assumption_map(self, analysis_id: str) -> AssumptionMap | None:
+        with self.connect() as db:
+            analysis = self._read_analysis(db, analysis_id)
+            return None if analysis is None else assumption_map(analysis, self._read_links(db, analysis_id))
+
+    def link(self, analysis_id: str, request: DependencyRequest) -> AssumptionMap | None:
+        """Raises ValueError for unknown findings or a link that would create a cycle."""
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            analysis = self._read_analysis(db, analysis_id)
+            if analysis is None:
+                return None
+            ids = {f.id for f in analysis.findings}
+            if request.upstream_id not in ids or request.downstream_id not in ids:
+                raise ValueError("Both assumptions must belong to this review")
+            records = self._read_links(db, analysis_id)
+            if request.action == "add":
+                key = link_id(request.upstream_id, request.downstream_id)
+                existing = [link for link in merge_links(infer_links(analysis), records, ids) if link.id != key]
+                if creates_cycle(existing, request.upstream_id, request.downstream_id):
+                    raise ValueError("That link would make an assumption depend on itself")
+            db.execute("INSERT INTO assumption_links (analysis_id, created_at, payload) VALUES (?, ?, ?)", (analysis_id, utc_now(), request.model_dump_json()))
+            return assumption_map(analysis, [*records, request])
+
+    @staticmethod
+    def _read_areas(db, analysis_id):
+        return [AreaRecord.model_validate_json(row[0]) for row in db.execute("SELECT payload FROM area_assignments WHERE analysis_id=? ORDER BY sequence", (analysis_id,))]
+
+    def areas(self, analysis_id: str) -> AreaMap | None:
+        with self.connect() as db:
+            analysis = self._read_analysis(db, analysis_id)
+            return None if analysis is None else area_map(analysis, self._read_areas(db, analysis_id))
+
+    def assign_area(self, analysis_id: str, record: AreaRecord) -> AreaMap | None:
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            analysis = self._read_analysis(db, analysis_id)
+            if analysis is None or not any(f.id == record.finding_id for f in analysis.findings):
+                return None
+            db.execute("INSERT INTO area_assignments (analysis_id, created_at, payload) VALUES (?, ?, ?)", (analysis_id, utc_now(), record.model_dump_json()))
+            return area_map(analysis, self._read_areas(db, analysis_id))
