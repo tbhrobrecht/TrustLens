@@ -48,7 +48,7 @@ export default function App() {
   const [comparisonIds, setComparisonIds] = useState<string[]>([])
   const [comparing, setComparing] = useState(false)
   const [mobileDetail, setMobileDetail] = useState(false)
-  const [source, setSource] = useState({ path: '', line: 1, endLine: 1 })
+  const [source, setSource] = useState({ path: '', line: 1, endLine: 0 })
   const [sourcePreview, setSourcePreview] = useState(false)
   const [reviewAction, setReviewAction] = useState<Decision['action'] | null>(null)
   const [reviewError, setReviewError] = useState('')
@@ -56,6 +56,7 @@ export default function App() {
   const [chainMap, setChainMap] = useState<ChainMap | null>(null)
   const [linkBusy, setLinkBusy] = useState(false)
   const [linkError, setLinkError] = useState('')
+  const [chainFailed, setChainFailed] = useState(false)
   const [areaMap, setAreaMap] = useState<AreaMap | null>(null)
   const [area, setArea] = useState('all')
   const [history, setHistory] = useState<AnalysisHistory | null>(null)
@@ -70,13 +71,19 @@ export default function App() {
   const focusListOnReturn = useRef(false)
   const detailPanel = useRef<HTMLDivElement>(null)
   const loadGeneration = useRef(0)
+  /** The review on screen; async results for any other review are ignored. */
+  const currentId = useRef('')
+  const isCurrent = (id: string) => currentId.current === id
 
   async function loadWorkspace() {
     const generation = ++loadGeneration.current
+    const linked = new URLSearchParams(window.location.search).get('review')
     setLoading(true); setError('')
     try {
       const history = await api.list()
-      const latest = history[0] ? await api.get(history[0].id) : null
+      // A `?review=<id>` deep link opens that review; an unknown id falls back to the latest.
+      const wanted = linked ? await Promise.resolve().then(() => api.get(linked)).catch(() => null) : null
+      const latest = wanted ?? (history[0] ? await api.get(history[0].id) : null)
       if (generation !== loadGeneration.current) return
       setRuns(history); setAnalysis(latest); setSelectedId(latest ? reviewQueue(latest.findings, initialFilters, 'priority')[0]?.id ?? '' : '')
     } catch (e) { if (generation === loadGeneration.current) setError(message(e)) }
@@ -97,14 +104,25 @@ export default function App() {
 
   const analysisId = analysis?.id
   useEffect(() => {
+    currentId.current = analysisId ?? ''
     setChainMap(null); setLinkError(''); setAreaMap(null); setArea('all'); setHistory(null)
     if (!analysisId) return
     let live = true
-    loadChain(analysisId).then(map => { if (live) setChainMap(map) })
+    setChainFailed(false)
+    fetchChain(analysisId, map => { if (live) setChainMap(map) }, () => { if (live) setChainFailed(true) })
     loadAreas(analysisId).then(map => { if (live) setAreaMap(map) })
     loadHistory(analysisId).then(h => { if (live) setHistory(h) })
     return () => { live = false }
   }, [analysisId])
+  // Keep the address bar in step with the view so a reload or shared link reopens it.
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+    if (view === 'pool') query.delete('view'); else query.set('view', view)
+    if (view === 'graph') query.set('mode', graphMode); else query.delete('mode')
+    if (analysisId) query.set('review', analysisId)
+    const search = query.toString()
+    if (search !== window.location.search.slice(1)) window.history.replaceState(window.history.state, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`)
+  }, [view, graphMode, analysisId])
   const chainStates = useMemo(() => stateById(chainMap), [chainMap])
   const historyOf = useMemo(() => new Map((history?.findings ?? []).map(h => [h.finding_id, h])), [history])
   const areaOf = useMemo(() => new Map((areaMap?.assignments ?? []).map(a => [a.finding_id, a])), [areaMap])
@@ -123,6 +141,13 @@ export default function App() {
     if (view !== 'pool' || comparing || reviewAction) return
     if (!visible.some(f => f.id === selectedId)) setSelectedId(visible[0]?.id ?? '')
   }, [visible, selectedId, view, comparing, reviewAction])
+  // The map side panel and the review dialog must always act on the same in-scope assumption.
+  useEffect(() => {
+    if (view !== 'map' || !inArea || reviewAction || inArea.has(selectedId)) return
+    const first = findings.find(f => inArea.has(f.id))
+    if (first) setSelectedId(first.id)
+  }, [view, inArea, selectedId, reviewAction, findings])
+  useEffect(() => { setLinkError('') }, [selectedId])
   useEffect(() => { detailPanel.current?.querySelector('.detail-content')?.scrollTo?.({ top: 0 }) }, [selectedId])
   useEffect(() => {
     if (view !== 'pool' || comparing) return
@@ -134,9 +159,9 @@ export default function App() {
     }
   }, [view, comparing, narrow, mobileDetail, selectedId])
 
-  function activate(result: Analysis) {
+  function activate(result: Analysis, keepView = false) {
     setAnalysis(result); setSelectedId(reviewQueue(result.findings, initialFilters, 'priority')[0]?.id ?? '')
-    setFilters(initialFilters); setSort('priority'); setView('pool'); setSource({ path: '', line: 1, endLine: 1 })
+    setFilters(initialFilters); setSort('priority'); if (!keepView) setView('pool'); setSource({ path: '', line: 1, endLine: 0 })
     setComparisonIds([]); setComparing(false); setMobileDetail(false); setNotice('')
     setReviewAction(null); setSourcePreview(false); setContextOpen(false)
   }
@@ -152,7 +177,7 @@ export default function App() {
   async function loadRun(id: string) {
     if (!id || busy || saving) return
     setBusy(true); setError(''); setNotice('')
-    try { activate(await api.get(id)) } catch (e) { setError(message(e)) } finally { setBusy(false) }
+    try { activate(await api.get(id), true) } catch (e) { setError(message(e)) } finally { setBusy(false) }
   }
   async function saveDecision(data: Pick<Decision, 'action' | 'reviewer' | 'note'>, advance: boolean) {
     if (!analysis || !selected || saving) return
@@ -162,8 +187,8 @@ export default function App() {
       setAnalysis(saved); setReviewer(data.reviewer); setReviewAction(null)
       const map = await loadChain(saved.id)
       const moved = map ? changes(chainMap, map, selected.id) : []
-      if (map) setChainMap(map)
-      void loadAreas(saved.id).then(areas => { if (areas) setAreaMap(areas) })
+      if (map && isCurrent(saved.id)) setChainMap(map)
+      void loadAreas(saved.id).then(areas => { if (areas && isCurrent(saved.id)) setAreaMap(areas) })
       const code = (id: string) => `ASM-${String(saved.findings.findIndex(f => f.id === id) + 1).padStart(3, '0')}`
       setNotice(moved.length ? `Decision recorded. Recalculated ${moved.length} downstream: ${moved.map(c => `${code(c.finding_id)} is now ${chainLabel[c.after].toLowerCase()}`).join(', ')}.` : 'Human decision recorded. The original analysis is preserved.')
       if (advance) {
@@ -178,29 +203,33 @@ export default function App() {
     try {
       const saved = await api.carryOver(analysis.id, selected.id, { reviewer: name, note })
       setAnalysis(saved); setReviewer(name); setCarryOpen(false)
-      void loadChain(saved.id).then(map => { if (map) setChainMap(map) })
-      void loadAreas(saved.id).then(areas => { if (areas) setAreaMap(areas) })
+      void loadChain(saved.id).then(map => { if (map && isCurrent(saved.id)) setChainMap(map) })
+      void loadAreas(saved.id).then(areas => { if (areas && isCurrent(saved.id)) setAreaMap(areas) })
       setNotice('Prior decision accepted and recorded as a new decision under your name.')
     } catch (e) { setCarryError(message(e)) } finally { setSaving(false) }
   }
   async function editLink(data: LinkRequest) {
     if (!analysis) return false
+    const id = analysis.id
     setLinkBusy(true); setLinkError('')
-    try { setChainMap(await api.link(analysis.id, data)); setReviewer(data.reviewer); return true } catch (e) { setLinkError(message(e)); return false } finally { setLinkBusy(false) }
+    try { const map = await api.link(id, data); if (!isCurrent(id)) return false; setChainMap(map); setReviewer(data.reviewer); return true } catch (e) { if (isCurrent(id)) setLinkError(message(e)); return false } finally { setLinkBusy(false) }
   }
   async function moveArea(findingId: string, label: string, name: string) {
     if (!analysis) return false
-    try { setAreaMap(await api.setArea(analysis.id, findingId, { label, reviewer: name })); setReviewer(name); return true } catch (e) { setError(message(e)); return false }
+    const id = analysis.id
+    try { const map = await api.setArea(id, findingId, { label, reviewer: name }); if (!isCurrent(id)) return false; setAreaMap(map); setReviewer(name); return true } catch (e) { if (isCurrent(id)) setError(message(e)); return false }
   }
   function openSource(path: string, line: number, endLine = line) { setSource({ path, line, endLine }); setSourcePreview(true) }
   function inspect(id: string) { setSelectedId(id); setMobileDetail(true); setComparing(false) }
-  function openFinding(id: string) { if (!visible.some(f => f.id === id)) setFilters(initialFilters); setView('pool'); inspect(id) }
+  function openFinding(id: string) { if (!visible.some(f => f.id === id)) setFilters(initialFilters); if (inArea && !inArea.has(id)) setArea('all'); setView('pool'); inspect(id) }
+  function selectMapFinding(id: string) { if (inArea && !inArea.has(id)) setArea('all'); setSelectedId(id) }
   function closeNavigation() { setCollapsed(true); navToggle.current?.focus({ preventScroll: true }) }
   function changeView(next: View, mode?: GraphMode) { if (mode) setGraphMode(mode); setView(next); if (narrow) closeNavigation() }
   function returnToList() { focusListOnReturn.current = true; setMobileDetail(false) }
   function selectGraphFinding(id: string) {
     setSelectedId(id); setMobileDetail(true); setComparing(false)
     if (!visible.some(f => f.id === id)) setFilters(initialFilters)
+    if (inArea && !inArea.has(id)) setArea('all')
   }
   function changeFilter<K extends keyof ReviewFilters>(key: K, value: ReviewFilters[K]) { setFilters(current => ({ ...current, [key]: value })); setMobileDetail(false); setComparing(false) }
   function navigateFinding(delta: number) { const next = visible[selectedIndex + delta]; if (next) inspect(next.id) }
@@ -245,7 +274,7 @@ export default function App() {
               } detail={
                 <div className="detail-panel" ref={detailPanel} role="region" aria-label="Assumption inspector">{selected && visible.some(f => f.id === selected.id) ? <><div className="inspector-navigation"><Button variant="ghost" size="sm" className="mobile-back" onClick={returnToList}><ArrowLeft size={16} />List</Button><span>{selectedIndex + 1} of {visible.length}</span><Button variant="ghost" size="icon" aria-label="Previous assumption" disabled={selectedIndex <= 0} onClick={() => navigateFinding(-1)}><ChevronLeft size={18} /></Button><Button variant="ghost" size="icon" aria-label="Next assumption" disabled={selectedIndex >= visible.length - 1} onClick={() => navigateFinding(1)}><ChevronRight size={18} /></Button></div><FindingDetail artifacts={analysis.snapshot.artifacts} key={selected.id} finding={selected} number={findings.indexOf(selected) + 1} chain={chainStates.get(selected.id)} areaSlot={<AreaPicker key={areaOf.get(selected.id)?.label} assignment={areaOf.get(selected.id)} map={areaMap} reviewer={reviewer} onSave={(label, name) => moveArea(selected.id, label, name)} />} historySlot={(() => { const h = activeHistory(selected, historyOf.get(selected.id)); return h && <HistoryBanner entry={h} onAccept={() => { setCarryError(''); setCarryOpen(true) }} onReview={() => { setReviewError(''); setReviewAction(h.prior!.action) }} /> })()} onChain={() => changeView('map')} onSource={openSource} onReview={action => { setReviewError(''); setReviewAction(action) }} onTrace={() => changeView('graph', 'focused')} /></> : <div className="detail-placeholder"><p>Select a candidate to inspect source evidence and decision provenance.</p></div>}</div>
               } />}
-            </> : view === 'map' ? <div className="map-column"><AreaBar map={areaMap} value={area} onChange={setArea} /><AssumptionMap scope={inArea} areas={areaOf} findings={findings} map={chainMap} selectedId={selectedId} reviewer={reviewer} busy={linkBusy} error={linkError} onSelect={setSelectedId} onReview={action => { setReviewError(''); setReviewAction(action) }} onOpen={openFinding} onLink={editLink} /></div> : view === 'graph' ? <TraceabilityView mode={graphMode} onModeChange={setGraphMode} narrow={narrow} analysis={analysis} selectedFindingId={selectedId} onFinding={selectGraphFinding} onSource={openSource} /> : view === 'repository' ? <><div className="view-context"><span>Immutable source snapshot</span>{selected && <Button size="sm" variant="outline" onClick={() => openFinding(selected.id)}>Return to assumption</Button>}</div><RepositoryBrowser analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line })} /></> : <div className="activity-list"><p className="view-context">Append-only human decisions · reviewer names are self-declared.</p>{activity.length ? activity.map(d => <article className="activity-entry" key={d.id}><div><div><strong>{d.reviewer}</strong><span className={`status status-${d.action}`}>{statusLabel[d.action]}</span><time>{new Date(d.created_at).toLocaleString()}</time></div><button className="text-button" onClick={() => openFinding(d.finding.id)}>{d.finding.title}</button><p>{d.note}</p></div></article>) : <div className="detail-placeholder"><Activity size={24} /><h2>No human decisions recorded</h2><p>Approve, reject, or request clarification from the assumption inspector.</p><Button variant="outline" onClick={() => setView('pool')}>Review assumptions</Button></div>}</div>}
+            </> : view === 'map' ? <div className="map-column">{chainFailed && <div className="alert alert-error" role="alert"><span>Dependency states could not be loaded. The map shows recorded decisions only.</span><Button variant="outline" size="sm" onClick={() => { const id = analysis.id; setChainFailed(false); fetchChain(id, map => { if (isCurrent(id)) setChainMap(map) }, () => { if (isCurrent(id)) setChainFailed(true) }) }}>Retry</Button></div>}<AreaBar map={areaMap} value={area} onChange={setArea} /><AssumptionMap scope={inArea} areas={areaOf} findings={findings} map={chainMap} selectedId={selectedId} reviewer={reviewer} busy={linkBusy} error={linkError} onSelect={selectMapFinding} onReview={(action, id) => { setSelectedId(id); setReviewError(''); setReviewAction(action) }} onOpen={openFinding} onLink={editLink} /></div> : view === 'graph' ? <TraceabilityView mode={graphMode} onModeChange={setGraphMode} narrow={narrow} analysis={analysis} selectedFindingId={selectedId} onFinding={selectGraphFinding} onSource={openSource} /> : view === 'repository' ? <><div className="view-context"><span>Immutable source snapshot</span>{selected && <Button size="sm" variant="outline" onClick={() => openFinding(selected.id)}>Return to assumption</Button>}</div><RepositoryBrowser analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line })} /></> : <div className="activity-list"><p className="view-context">Append-only human decisions · reviewer names are self-declared.</p>{activity.length ? activity.map(d => <article className="activity-entry" key={d.id}><div><div><strong>{d.reviewer}</strong><span className={`status status-${d.action}`}>{statusLabel[d.action]}</span><time>{new Date(d.created_at).toLocaleString()}</time></div><button className="text-button" onClick={() => openFinding(d.finding.id)}>{d.finding.title}</button><p>{d.note}</p></div></article>) : <div className="detail-placeholder"><Activity size={24} /><h2>No human decisions recorded</h2><p>Approve, reject, or request clarification from the assumption inspector.</p><Button variant="outline" onClick={() => setView('pool')}>Review assumptions</Button></div>}</div>}
           </section>
         </> : <div className="welcome"><h2>Start a repository review</h2><p>Inspect candidate assumptions against requirements, source evidence, and provenance. Human decisions are recorded separately.</p><div className="welcome-actions"><Button onClick={() => { void run({ source: 'demo', repository_url: '', branch: 'main', scope: '', max_files: 30 }).catch(e => setError(message(e))) }} disabled={busy}><FlaskConical size={16} />Explore the demo</Button><Button variant="outline" onClick={() => setRepoOpen(true)} disabled={busy}>Select repository or benchmark</Button></div><p className="small muted">Nothing has been analyzed yet. The demo uses labeled curated hypotheses; repository access is read-only.</p></div>}
         {busy && !repoOpen && <div className="working-indicator" role="status"><LoaderCircle size={17} className="spin" />Loading review…</div>}
@@ -267,6 +296,7 @@ function linkedView(): { view: View; mode: GraphMode } {
   return { view: views.some(v => v.id === view) ? view : 'pool', mode: query.get('mode') === 'overview' ? 'overview' : 'focused' }
 }
 /** The map is an optional view; failures never block reviewing. */
+function fetchChain(id: string, onLoad: (map: ChainMap | null) => void, onError: () => void) { void Promise.resolve().then(() => api.assumptionMap(id)).then(map => onLoad(map ?? null), onError) }
 function loadChain(id: string) { return Promise.resolve().then(() => api.assumptionMap(id)).then(map => map ?? null, () => null) }
 function message(error: unknown) { return error instanceof Error ? error.message : 'Something went wrong. Please try again.' }
 const flagged = new Set(['blocked', 'covered', 'invalidated'])

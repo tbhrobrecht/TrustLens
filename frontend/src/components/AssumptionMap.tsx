@@ -16,7 +16,8 @@ type Props = {
   busy: boolean
   error: string
   onSelect: (id: string) => void
-  onReview: (action: Decision['action']) => void
+  /** Called with the assumption shown in the side panel, which may differ from `selectedId` when it is out of scope. */
+  onReview: (action: Decision['action'], findingId: string) => void
   onOpen: (id: string) => void
   onLink: (data: { upstream_id: string; downstream_id: string; relation?: ChainRelation; action: 'add' | 'remove'; reviewer: string }) => Promise<boolean>
 }
@@ -54,7 +55,13 @@ function ChainPanel({ finding, findings, map, reviewer, busy, error, onSelect, o
   const [name, setName] = useState(reviewer)
   const [needName, setNeedName] = useState(false)
   const remove = (upstream_id: string, downstream_id: string) => { if (!name.trim()) { setNeedName(true); return } void onLink({ upstream_id, downstream_id, action: 'remove', reviewer: name }) }
-  const candidates = findings.filter(f => f.id !== finding.id && !upstream.some(l => l.upstream_id === f.id))
+  // Anything that already depends on this assumption, directly or indirectly, would form a cycle.
+  const descendants = useMemo(() => {
+    const found = new Set<string>(), stack = [finding.id]
+    while (stack.length) { const id = stack.pop()!; for (const l of links) if (l.upstream_id === id && !found.has(l.downstream_id)) { found.add(l.downstream_id); stack.push(l.downstream_id) } }
+    return found
+  }, [links, finding.id])
+  const candidates = findings.filter(f => f.id !== finding.id && !descendants.has(f.id) && !upstream.some(l => l.upstream_id === f.id))
   const title = (id: string) => findings.find(f => f.id === id)?.title ?? id
   const decided = finding.status === 'approved' || finding.status === 'rejected'
 
@@ -79,7 +86,7 @@ function ChainPanel({ finding, findings, map, reviewer, busy, error, onSelect, o
       {error && <p className="field-error" role="alert">{error}</p>}
     </div>
     <footer className="chain-panel-footer">
-      <div className="review-actions"><Button size="sm" onClick={() => onReview('approved')}><Check size={14} />Approve</Button><Button size="sm" variant="outline" onClick={() => onReview('rejected')}><X size={14} />Reject</Button><Button size="sm" variant="outline" onClick={() => onReview('clarify')}><CircleHelp size={14} />Clarify</Button></div>
+      <div className="review-actions"><Button size="sm" onClick={() => onReview('approved', finding.id)}><Check size={14} />Approve</Button><Button size="sm" variant="outline" onClick={() => onReview('rejected', finding.id)}><X size={14} />Reject</Button><Button size="sm" variant="outline" onClick={() => onReview('clarify', finding.id)}><CircleHelp size={14} />Clarify</Button></div>
       <Button variant="ghost" size="sm" onClick={() => onOpen(finding.id)}>Full details</Button>
     </footer>
   </aside>
