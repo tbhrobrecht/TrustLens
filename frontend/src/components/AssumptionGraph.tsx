@@ -30,7 +30,8 @@ export function AssumptionGraph({ findings, links, states, areas, scope, selecte
       return id
     }
     const nodes: ClusterNode[] = findings.map(f => {
-      const state = states.get(f.id)?.state ?? 'open'
+      // Without dependency states, fall back to the recorded decision rather than showing everything as open.
+      const state = states.get(f.id)?.state ?? (f.status === 'pending' ? 'open' : f.status)
       return { id: f.id, label: f.title, group: groupFor(f), className: `cg-state-${state}`, size: 9, ariaLabel: `${code(findings, f.id)} · ${f.title} · ${chainLabel[state]}`, title: `${code(findings, f.id)} · ${f.title}\n${chainLabel[state]}` }
     })
     const edges: ClusterEdge[] = links.map(l => ({ id: l.id, source: l.upstream_id, target: l.downstream_id, variant: l.relation === 'follows_from' ? 'solid' : 'dashed', selectable: false, title: relationLabel[l.relation] }))

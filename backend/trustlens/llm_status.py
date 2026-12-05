@@ -1,6 +1,7 @@
 """Readiness is an observation, never inferred from the existence of settings."""
 from urllib.parse import urlsplit
 import hashlib
+import ipaddress
 
 import httpx
 
@@ -17,10 +18,21 @@ def verification_snapshot() -> Snapshot:
     return Snapshot(repository="synthetic / llm-readiness", branch="synthetic-v1", revision=revision, source="benchmark", scope="", artifacts=artifacts, warnings=["First-party synthetic readiness input; no repository source was acquired."])
 
 
+def endpoint_scope(base_url: str) -> str:
+    host = urlsplit(base_url).hostname
+    if not host:
+        return "unset"
+    if host == "localhost":
+        return "loopback"
+    try:
+        return "loopback" if ipaddress.ip_address(host).is_loopback else "explicit_remote"
+    except ValueError:
+        return "explicit_remote"
+
+
 def configuration_status(settings: Settings) -> dict:
-    host = urlsplit(settings.llm_base_url).hostname
     return {"configured": settings.llm_configured, "model": settings.llm_model or None, "output_scope": settings.llm_output_scope,
-            "endpoint_scope": "loopback" if host in {"localhost", "127.0.0.1", "::1"} else "explicit_remote",
+            "endpoint_scope": endpoint_scope(settings.llm_base_url),
             "reachable": None, "model_available": None, "inference_verified": None,
             "verified_at": None, "error_code": None}
 

@@ -58,7 +58,10 @@ def selected_for_request(path: str, request: AnalysisRequest) -> bool:
 def baseline_selection(artifacts: list[Artifact], request: AnalysisRequest, warnings: list[str]) -> None:
     missing = set(request.requirement_paths) - {a.path for a in artifacts}
     if missing:
-        raise IngestionError("A selected requirements baseline was excluded, unreadable, unsupported or outside input bounds: " + ", ".join(sorted(missing)))
+        def reason(path: str) -> str:
+            found = next((w for w in warnings if path in w), None)
+            return f"{path} ({found})" if found else f"{path} (not found in this repository snapshot)"
+        raise IngestionError("A selected requirements baseline could not be included: " + "; ".join(reason(p) for p in sorted(missing)))
     for artifact in artifacts:
         if artifact.path in request.requirement_paths:
             artifact.kind = "requirements"
@@ -122,8 +125,21 @@ def build_artifacts(files: list[tuple[str, bytes]], request: AnalysisRequest, se
     artifacts = []
     total = 0
     pdf_total = 0
+    # Selected baselines never compete with scope files for the file cap.
+    baselines = set(request.requirement_paths)
+    other_slots = max(min(request.max_files, settings.max_files) - len(baselines), 0)
+    others = 0
+    partial = False
     for path, data in files:
         if not selected_for_request(path, request):
+            continue
+        baseline = path in baselines
+        if not baseline and (partial or others >= other_slots):
+            if not partial:
+                warnings.append("Selection limit reached; this snapshot is partial.")
+            partial = True
+            if baselines <= {a.path for a in artifacts}:
+                break
             continue
         if path.lower().endswith(".pdf"):
             pdf_total += len(data)
@@ -133,10 +149,16 @@ def build_artifacts(files: list[tuple[str, bytes]], request: AnalysisRequest, se
         artifact = decode_artifact(path, data, settings, warnings)
         if artifact is None:
             continue
-        if total + artifact.size_bytes > settings.max_total_bytes or len(artifacts) >= min(request.max_files, settings.max_files):
-            warnings.append("Selection limit reached; this snapshot is partial.")
-            break
+        if total + artifact.size_bytes > settings.max_total_bytes:
+            if baseline:
+                warnings.append(f"Skipped {path}: total input byte limit reached")
+                continue
+            if not partial:
+                warnings.append("Selection limit reached; this snapshot is partial.")
+            partial = True
+            continue
         total += artifact.size_bytes
+        others += not baseline
         artifacts.append(artifact)
     if not artifacts:
         raise IngestionError("No eligible UTF-8 files in this scope. Try a broader file or folder path.")
@@ -302,19 +324,28 @@ async def ingest_github(request: AnalysisRequest, settings: Settings, transport=
             # Undecodable blobs do not become artifacts, so bound fetches separately
             # to protect the GitHub rate limit.
             fetch_limit = 3 * min(request.max_files, settings.max_files)
+            baselines = set(request.requirement_paths)
+            other_slots = max(min(request.max_files, settings.max_files) - len(baselines), 0)
+            others = 0
+            partial = False
             for item in sorted(tree["tree"], key=lambda x: x["path"]):
                 path = item["path"]
                 if not isinstance(path, str):
                     raise TypeError("tree path")
                 if item["type"] != "blob" or item.get("mode") not in {"100644", "100755"} or not selected_for_request(path, request):
                     continue
+                baseline = path in baselines
                 limit = source_byte_limit(path, settings)
                 if item.get("size", limit + 1) > limit:
                     warnings.append(f"Skipped oversized file: {path}")
                     continue
-                if len(artifacts) >= min(request.max_files, settings.max_files):
-                    warnings.append("Selection limit reached; this snapshot is partial.")
-                    break
+                if not baseline and (partial or others >= other_slots):
+                    if not partial:
+                        warnings.append("Selection limit reached; this snapshot is partial.")
+                    partial = True
+                    if baselines <= {a.path for a in artifacts}:
+                        break
+                    continue
                 if path.lower().endswith(".pdf") and pdf_total + item["size"] > settings.max_pdf_total_bytes:
                     warnings.append(f"Skipped PDF source-budget overflow: {path}")
                     continue
@@ -348,9 +379,15 @@ async def ingest_github(request: AnalysisRequest, settings: Settings, transport=
                 if artifact is None:
                     continue
                 if total + artifact.size_bytes > settings.max_total_bytes:
-                    warnings.append("Selection limit reached; this snapshot is partial.")
-                    break
+                    if baseline:
+                        warnings.append(f"Skipped {path}: total input byte limit reached")
+                        continue
+                    if not partial:
+                        warnings.append("Selection limit reached; this snapshot is partial.")
+                    partial = True
+                    continue
                 total += artifact.size_bytes
+                others += not baseline
                 artifacts.append(artifact)
         except IngestionError:
             raise

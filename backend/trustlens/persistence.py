@@ -163,7 +163,7 @@ class Store:
             return None if analysis is None else assumption_map(analysis, self._read_links(db, analysis_id))
 
     def link(self, analysis_id: str, request: DependencyRequest) -> AssumptionMap | None:
-        """Raises ValueError for unknown findings or a link that would create a cycle."""
+        """Raises ValueError for unknown findings or a cycle, LookupError when removing a link that does not exist."""
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             analysis = self._read_analysis(db, analysis_id)
@@ -174,11 +174,17 @@ class Store:
                 raise ValueError("Both assumptions must belong to this review")
             self._check_capacity(db, "assumption_links", analysis_id, "link edits")
             records = self._read_links(db, analysis_id)
+            key = link_id(request.upstream_id, request.downstream_id)
+            current = merge_links(infer_links(analysis), records, ids)
+            if request.action == "remove" and all(link.id != key for link in current):
+                raise LookupError("There is no such link to remove")
             if request.action == "add":
-                key = link_id(request.upstream_id, request.downstream_id)
-                existing = [link for link in merge_links(infer_links(analysis), records, ids) if link.id != key]
-                if creates_cycle(existing, request.upstream_id, request.downstream_id):
+                existing = [link for link in current if link.id != key]
+                if request.upstream_id == request.downstream_id:
                     raise ValueError("That link would make an assumption depend on itself")
+                if creates_cycle(existing, request.upstream_id, request.downstream_id):
+                    title = next(f.title for f in analysis.findings if f.id == request.upstream_id)
+                    raise ValueError(f"That link would create a circular dependency: “{title}” already depends on this assumption")
             db.execute("INSERT INTO assumption_links (analysis_id, created_at, payload) VALUES (?, ?, ?)", (analysis_id, utc_now(), request.model_dump_json()))
             return assumption_map(analysis, [*records, request])
 

@@ -134,7 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except IngestionError as exc:
                 raise HTTPException(422, str(exc)) from exc
             except AnalysisError as exc:
-                raise HTTPException(504 if exc.code == "timeout" else 502, str(exc), headers={"X-TrustLens-Error": exc.code}) from exc
+                raise HTTPException(504 if exc.code == "timeout" else 422 if exc.code == "not_configured" else 502, str(exc), headers={"X-TrustLens-Error": exc.code}) from exc
             except TimeoutError as exc:
                 raise HTTPException(504, f"The {phase} exceeded the request deadline. No review was saved. For local inference, check model speed and prompt/context settings; repository size alone does not determine runtime.", headers={"X-TrustLens-Error": "analysis_deadline" if phase == "analysis" else "ingestion_timeout"}) from exc
             except httpx.TimeoutException as exc:
@@ -198,6 +198,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def edit_assumption_link(analysis_id: str, request: DependencyRequest):
         try:
             result = app.state.store.link(analysis_id, request)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         if result is None:

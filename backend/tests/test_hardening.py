@@ -128,10 +128,12 @@ def test_append_only_records_are_capped_per_analysis(settings):
             assert client.post(f"/api/analyses/{analysis_id}/findings/{ids[0]}/area", json={"label": "Billing", "reviewer": "Alex"}).status_code == 200
         assert client.post(f"/api/analyses/{analysis_id}/findings/{ids[0]}/area", json={"label": "Billing", "reviewer": "Alex"}).status_code == 429
 
-        link = {"upstream_id": ids[0], "downstream_id": ids[1], "action": "remove", "reviewer": "Alex"}
-        for _ in range(2):
-            assert client.post(f"/api/analyses/{analysis_id}/assumption-map/links", json=link).status_code == 200
-        assert client.post(f"/api/analyses/{analysis_id}/assumption-map/links", json=link).status_code == 429
+        # Add then remove a real link: removing a missing link is a 404 and is never recorded.
+        add = {"upstream_id": ids[0], "downstream_id": ids[1], "action": "add", "reviewer": "Alex"}
+        remove = {**add, "action": "remove"}
+        for body in (add, remove):
+            assert client.post(f"/api/analyses/{analysis_id}/assumption-map/links", json=body).status_code == 200
+        assert client.post(f"/api/analyses/{analysis_id}/assumption-map/links", json=add).status_code == 429
 
         # Other reviews keep their own budget.
         other_id, other_ids = demo_finding_ids(client)
