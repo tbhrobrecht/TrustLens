@@ -89,6 +89,23 @@ def test_unknown_assumption_link_is_rejected(client):
     assert client.get("/api/analyses/missing/assumption-map").status_code == 404
 
 
+def test_removing_a_missing_link_is_404_and_not_logged(client):
+    analysis_id, ids = demo(client)
+    endpoint = f"/api/analyses/{analysis_id}/assumption-map/links"
+    response = client.post(endpoint, json={"upstream_id": ids[RETENTION], "downstream_id": ids[EMAIL], "action": "remove", "reviewer": "Alex"})
+    assert response.status_code == 404
+    with client.app.state.store.connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM assumption_links WHERE analysis_id=?", (analysis_id,)).fetchone()[0] == 0
+
+
+def test_indirect_cycle_message_names_the_circular_dependency(client):
+    analysis_id, ids = demo(client)
+    endpoint = f"/api/analyses/{analysis_id}/assumption-map/links"
+    response = client.post(endpoint, json={"upstream_id": ids[TEST], "downstream_id": ids[CUTOFF], "reviewer": "Alex"})
+    assert response.status_code == 422
+    assert "circular dependency" in response.json()["detail"] and TEST in response.json()["detail"]
+
+
 def test_inferred_links_never_form_a_cycle(client):
     from trustlens.assumption_chain import assumption_map, infer_links
     from trustlens.models import Analysis

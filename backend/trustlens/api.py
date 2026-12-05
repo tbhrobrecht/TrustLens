@@ -184,6 +184,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def edit_assumption_link(analysis_id: str, request: DependencyRequest):
         try:
             result = app.state.store.link(analysis_id, request)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         if result is None:
