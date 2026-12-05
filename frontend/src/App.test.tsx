@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { api, type Analysis } from './api'
 
-vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn(), graph: vi.fn(), propagation: vi.fn(), traverse: vi.fn(), assumptionMap: vi.fn(), link: vi.fn(), areas: vi.fn(), setArea: vi.fn(), llmStatus: vi.fn(), verifyLLM: vi.fn() } }))
+vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn(), graph: vi.fn(), propagation: vi.fn(), traverse: vi.fn(), assumptionMap: vi.fn(), link: vi.fn(), areas: vi.fn(), setArea: vi.fn(), llmStatus: vi.fn(), verifyLLM: vi.fn(), coverage: vi.fn(), agreement: vi.fn() } }))
 import type { AssumptionMap as ChainMap } from './api'
 
 const fixture: Analysis = {
@@ -91,6 +91,41 @@ describe('deep links', () => {
       render(<App />)
       expect(await screen.findByRole('searchbox', { name: 'Search overview nodes' })).toBeInTheDocument()
       expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: 'Graph' })).toHaveAttribute('aria-current', 'page')
+    } finally { window.history.replaceState(null, '', '/') }
+  })
+})
+
+describe('coverage and agreement', () => {
+  const report = { analysis_id: 'run-1', revision: 'abc1234', rule: 'Covered: traced to spec, code and tests.', orphan_rule: 'Orphaned when unapproved.', orphans: [],
+    summary: { requirements: 1, covered: 0, partial: 1, not_covered: 0, needs_review: 1, orphans: 0 },
+    rows: [{ requirement_id: 'r', granularity: 'clause' as const, quote: 'Members may cancel.', path: 'requirements.md', start_line: 1, end_line: 1, authorship: null, code: [], tests: [], verdict: 'partial' as const, needs_review: true, missing: ['code' as const, 'tests' as const],
+      specification: [{ node_id: 's', kind: 'SpecificationElement' as const, label: 'Cancel before 24 hours.', path: 'specification.md', start_line: 1, end_line: 1, provenance: 'deterministic' as const }],
+      findings: [{ finding_id: 'finding-1', number: 1, title: 'Cancellation cutoff needs approval', status: 'pending' as const }] }] }
+
+  it('opens the coverage matrix from ?view=coverage and jumps to a finding', async () => {
+    window.history.replaceState(null, '', '/?view=coverage')
+    vi.mocked(api.coverage).mockResolvedValue(report)
+    const user = userEvent.setup()
+    try {
+      render(<App />)
+      expect(await screen.findByRole('table')).toBeInTheDocument()
+      expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: 'Coverage' })).toHaveAttribute('aria-current', 'page')
+      await user.click(screen.getByRole('button', { name: /Open ASM-001/ }))
+      expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: 'Assumptions' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('region', { name: 'Assumption inspector' })).toHaveTextContent('Cancellation cutoff needs approval')
+    } finally { window.history.replaceState(null, '', '/') }
+  })
+
+  it('shows the agreement panel above the activity log', async () => {
+    const data = structuredClone(fixture)
+    data.findings[0].decisions = [{ id: 'd1', action: 'approved', reviewer: 'Ana', note: 'ok', created_at: '2026-11-18T11:00:00Z' }]
+    vi.mocked(api.get).mockResolvedValue(data)
+    vi.mocked(api.agreement).mockResolvedValue({ analysis_id: 'run-1', metric: 'krippendorff_alpha_nominal', label: 'Pilot agreement among self-declared reviewers, not independent annotation.', categories: ['approved', 'rejected', 'clarify'], alpha: null, percent_agreement: null, reviewers: ['Ana'], rated_findings: 1, multi_reviewer_findings: 0, pairable_values: 0, disagreements: [], note: 'Agreement needs at least two reviewers who decided on the same assumption.' })
+    window.history.replaceState(null, '', '/?view=activity')
+    try {
+      render(<App />)
+      expect(await screen.findByRole('heading', { name: 'Reviewer agreement' })).toBeInTheDocument()
+      expect(screen.getByText('Agreement needs two reviewers')).toBeInTheDocument()
     } finally { window.history.replaceState(null, '', '/') }
   })
 })
@@ -395,7 +430,7 @@ describe('efficient review queue', () => {
     render(<App />)
     await screen.findByText('Deterministic demo')
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
-    expect(within(nav).getAllByRole('button')).toHaveLength(5)
+    expect(within(nav).getAllByRole('button')).toHaveLength(6)
     await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
     expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true')
     expect(localStorage.getItem('trustlens.navExpanded')).toBe('true')
