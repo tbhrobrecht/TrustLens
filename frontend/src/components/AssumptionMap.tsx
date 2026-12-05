@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, Check, CircleHelp, GitBranch, Link2, Unlink, X } from 'lucide-react'
+import { ArrowRight, GitBranch, Link2, Unlink } from 'lucide-react'
+import { DecisionButtons } from './FindingDetail'
 import type { AreaAssignment, AssumptionMap as ChainMap, ChainRelation, Decision, Finding, StateChange } from '../api'
 import { chainLabel, relationHelp, relationLabel, stateById } from '../lib/assumption-chain'
 import { Button } from './ui/button'
@@ -16,7 +17,8 @@ type Props = {
   busy: boolean
   error: string
   onSelect: (id: string) => void
-  onReview: (action: Decision['action']) => void
+  /** Called with the assumption shown in the side panel, which may differ from `selectedId` when it is out of scope. */
+  onReview: (action: Decision['action'], findingId: string) => void
   onOpen: (id: string) => void
   onLink: (data: { upstream_id: string; downstream_id: string; relation?: ChainRelation; action: 'add' | 'remove'; reviewer: string }) => Promise<boolean>
 }
@@ -54,7 +56,13 @@ function ChainPanel({ finding, findings, map, reviewer, busy, error, onSelect, o
   const [name, setName] = useState(reviewer)
   const [needName, setNeedName] = useState(false)
   const remove = (upstream_id: string, downstream_id: string) => { if (!name.trim()) { setNeedName(true); return } void onLink({ upstream_id, downstream_id, action: 'remove', reviewer: name }) }
-  const candidates = findings.filter(f => f.id !== finding.id && !upstream.some(l => l.upstream_id === f.id))
+  // Anything that already depends on this assumption, directly or indirectly, would form a cycle.
+  const descendants = useMemo(() => {
+    const found = new Set<string>(), stack = [finding.id]
+    while (stack.length) { const id = stack.pop()!; for (const l of links) if (l.upstream_id === id && !found.has(l.downstream_id)) { found.add(l.downstream_id); stack.push(l.downstream_id) } }
+    return found
+  }, [links, finding.id])
+  const candidates = findings.filter(f => f.id !== finding.id && !descendants.has(f.id) && !upstream.some(l => l.upstream_id === f.id))
   const title = (id: string) => findings.find(f => f.id === id)?.title ?? id
   const decided = finding.status === 'approved' || finding.status === 'rejected'
 
@@ -62,8 +70,8 @@ function ChainPanel({ finding, findings, map, reviewer, busy, error, onSelect, o
     <div className="chain-panel-body">
       <div className="chain-card-top"><span className="mono">{code(findings, finding.id)}</span>{state && <span className={`chain-pill chain-pill-${state.state}`}>{chainLabel[state.state]}</span>}</div>
       <h2>{finding.title}</h2>
-      {state && <p className="chain-reason">{state.reason}{state.because_of.length > 0 && <> {state.because_of.map(id => <button key={id} className="text-button mono" onClick={() => onSelect(id)}>{code(findings, id)}</button>)}</>}</p>}
-      {impact && !decided && <section className="chain-impact" aria-label="Downstream impact preview"><h3>If you decide this now</h3><Outcome label="Approve" changes={impact.approved} findings={findings} /><Outcome label="Reject" changes={impact.rejected} findings={findings} /></section>}
+      {state && !(state.state === 'open' && !state.because_of.length) && <p className="chain-reason">{state.reason}{state.because_of.length > 0 && <> {state.because_of.map(id => <button key={id} className="text-button mono" onClick={() => onSelect(id)}>{code(findings, id)}</button>)}</>}</p>}
+      {impact && !decided && <section className="chain-impact" aria-label="Downstream impact preview"><h3>Impact preview</h3><p className="small muted">What changes downstream if you decide now</p><Outcome label="Approve" changes={impact.approved} findings={findings} /><Outcome label="Reject" changes={impact.rejected} findings={findings} /></section>}
       {(upstream.length > 0 || downstream.length > 0) && <section className="chain-links"><h3>Links</h3><ul>
         {upstream.map(l => <li key={l.id}><span className="muted">{relationLabel[l.relation]}</span> <button className="text-button" onClick={() => onSelect(l.upstream_id)}>{title(l.upstream_id)}</button><Button variant="ghost" size="icon" aria-label={`Remove link to ${title(l.upstream_id)}`} title="Remove link" disabled={busy} onClick={() => remove(l.upstream_id, finding.id)}><Unlink size={14} /></Button></li>)}
         {downstream.map(l => <li key={l.id}><span className="muted">leads to</span> <button className="text-button" onClick={() => onSelect(l.downstream_id)}>{title(l.downstream_id)}</button><Button variant="ghost" size="icon" aria-label={`Remove link to ${title(l.downstream_id)}`} title="Remove link" disabled={busy} onClick={() => remove(finding.id, l.downstream_id)}><Unlink size={14} /></Button></li>)}
@@ -79,8 +87,8 @@ function ChainPanel({ finding, findings, map, reviewer, busy, error, onSelect, o
       {error && <p className="field-error" role="alert">{error}</p>}
     </div>
     <footer className="chain-panel-footer">
-      <div className="review-actions"><Button size="sm" onClick={() => onReview('approved')}><Check size={14} />Approve</Button><Button size="sm" variant="outline" onClick={() => onReview('rejected')}><X size={14} />Reject</Button><Button size="sm" variant="outline" onClick={() => onReview('clarify')}><CircleHelp size={14} />Clarify</Button></div>
-      <Button variant="ghost" size="sm" onClick={() => onOpen(finding.id)}>Full details</Button>
+      <DecisionButtons size="sm" onReview={action => onReview(action, finding.id)} />
+      <Button variant="ghost" size="sm" onClick={() => onOpen(finding.id)}>Open in queue →</Button>
     </footer>
   </aside>
 }

@@ -1,0 +1,14 @@
+/* Decision carry-over and suspect evidence across reviews of one repository. */
+.history-tag { display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid var(--border); border-radius: 3px; font-size: .75rem; line-height: 1.5; white-space: nowrap; color: var(--accent); background: var(--surface-subtle); }
+.history-tag-suspect { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-border); }
+
+.history-banner { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface-subtle); font-size: .875rem; }
+.history-banner > svg { flex: none; margin-top: 2px; color: var(--accent); }
+.history-banner > div { flex: 1; min-width: 0; }
+.history-banner p { margin: 2px 0 0; }
+.history-banner-suspect { border-color: var(--warning-border); border-left-color: var(--warning); background: var(--warning-bg); }
+.history-banner-suspect > svg, .history-banner-suspect strong { color: var(--warning); }
+.history-meta { color: var(--muted); font-size: .8125rem; }
+.history-note { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.history-changes { margin: 6px 0 0; padding-left: 18px; font-size: .8125rem; }
+.history-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

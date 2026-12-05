@@ -87,8 +87,9 @@ export function anchors(groups: { id: string; count: number }[], arrangement: Ar
     return out
   }
   if (groups.length === 1) { out.set(groups[0].id, { x: 0, y: 0, r: radius(groups[0].count) }); return out }
-  const total = groups.reduce((sum, g) => sum + radius(g.count) * 2 + 60, 0)
-  const ring = Math.max(total / (2 * Math.PI), 120)
+  // Neighbouring anchors must sit at least two of the largest regions apart (plus a gap).
+  const largest = Math.max(...groups.map(g => radius(g.count)))
+  const ring = Math.max((2 * largest + 120) / (2 * Math.sin(Math.PI / groups.length)), 160)
   groups.forEach((g, i) => {
     const angle = -Math.PI / 2 + i * 2 * Math.PI / groups.length
     out.set(g.id, { x: Math.cos(angle) * ring, y: Math.sin(angle) * ring, r: radius(g.count) })

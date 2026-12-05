@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Maximize2 } from 'lucide-react'
 import type { AreaAssignment, AssumptionLink, AssumptionState, Finding } from '../api'
 import { chainLabel, relationLabel } from '../lib/assumption-chain'
+import { readPreference, writePreference } from '../lib/storage'
 import { ClusterGraph, type ClusterEdge, type ClusterGraphHandle, type ClusterGroup, type ClusterNode } from './ClusterGraph'
 
 type Props = {
@@ -19,6 +20,8 @@ const code = (findings: Finding[], id: string) => `ASM-${String(findings.findInd
 /** Assumptions clustered by area; arrows are dependencies between them. */
 export function AssumptionGraph({ findings, links, states, areas, scope, selectedId, onSelect }: Props) {
   const [showSources, setShowSources] = useState(false)
+  // Open on the first visit (and never on small screens); afterwards the reviewer's choice sticks.
+  const [legend, setLegend] = useState(() => { const saved = readPreference('trustlens.mapLegend'); return saved ? saved === 'true' : !window.matchMedia?.('(max-width: 800px)').matches })
   const graph = useRef<ClusterGraphHandle>(null)
 
   const { nodes, edges, groups } = useMemo(() => {
@@ -30,8 +33,9 @@ export function AssumptionGraph({ findings, links, states, areas, scope, selecte
       return id
     }
     const nodes: ClusterNode[] = findings.map(f => {
-      const state = states.get(f.id)?.state ?? 'open'
-      return { id: f.id, label: f.title, group: groupFor(f), className: `cg-state-${state}`, size: 9, ariaLabel: `${code(findings, f.id)} · ${f.title} · ${chainLabel[state]}`, title: `${code(findings, f.id)} · ${f.title}\n${chainLabel[state]}` }
+      // Without dependency states, fall back to the recorded decision rather than showing everything as open.
+      const state = states.get(f.id)?.state ?? (f.status === 'pending' ? 'open' : f.status)
+      return { id: f.id, label: f.title, group: groupFor(f), className: `cg-state-${state}`, size: 7, code: code(findings, f.id), ariaLabel: `${code(findings, f.id)} · ${f.title} · ${chainLabel[state]}`, title: `${code(findings, f.id)} · ${f.title}\n${chainLabel[state]}` }
     })
     const edges: ClusterEdge[] = links.map(l => ({ id: l.id, source: l.upstream_id, target: l.downstream_id, variant: l.relation === 'follows_from' ? 'solid' : 'dashed', selectable: false, title: relationLabel[l.relation] }))
     if (showSources) {
@@ -53,17 +57,18 @@ export function AssumptionGraph({ findings, links, states, areas, scope, selecte
       selectedId={selectedId} dimmed={dimmed} onSelect={(kind, id) => { if (kind === 'node' && !id.startsWith('src:')) onSelect(id) }}
       viewKey={`map:${showSources}`} empty="No assumptions to map." />
     <div className="og-controls">
-      <label className="og-toggle"><input type="checkbox" checked={showSources} onChange={event => setShowSources(event.target.checked)} />Show source files</label>
-      <button type="button" className="og-fit" aria-label="Fit graph" title="Fit graph" onClick={() => graph.current?.fit()}><Maximize2 size={14} /></button>
+      <button type="button" className="og-toggle" aria-pressed={showSources} aria-label="Show source files" title="Show the files each assumption cites" onClick={() => setShowSources(v => !v)}>Files</button>
+      <button type="button" className="og-fit" aria-label="Fit graph" title="Fit graph (F)" onClick={() => graph.current?.fit()}><Maximize2 size={14} /><span>Fit</span></button>
     </div>
-    <div className="og-legend" aria-hidden="true">
+    {!links.length && findings.length > 1 && <p className="og-hint">No dependencies yet. Select an assumption and choose “Add dependency”.</p>}
+    <button type="button" className="og-legend-toggle" aria-expanded={legend} onClick={() => { setLegend(!legend); writePreference('trustlens.mapLegend', String(!legend)) }}>Legend</button>
+    {legend && <div className="og-legend" aria-hidden="true">
       <span><i className="og-dot og-state-open" />Needs review</span>
       <span><i className="og-dot og-state-blocked" />Waiting</span>
       <span><i className="og-dot og-state-covered" />Covered / approved</span>
       <span><i className="og-dot og-state-invalidated" />Invalidated / rejected</span>
       <span><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" className="og-key" /></svg>follows from</span>
       <span><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" className="og-key dashed" /></svg>builds on</span>
-      <span>Regions are areas</span>
-    </div>
+    </div>}
   </div>
 }

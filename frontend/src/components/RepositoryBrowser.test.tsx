@@ -40,6 +40,19 @@ it('does not substitute an unrelated file when the requested source is missing',
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
 })
 
+it('maps extracted PDF lines to original pages and a pinned original document', () => {
+  const pdf = structuredClone(analysis)
+  pdf.snapshot.source = 'github'; pdf.snapshot.repository = 'owner / repo'
+  pdf.snapshot.artifacts = [{ path: 'workstations/game.pdf', kind: 'requirements', content: 'Title\nFirst page\n\nSecond page\nRule', size_bytes: 38, media_type: 'application/pdf', source_size_bytes: 1200, source_sha256: 'a'.repeat(64), extraction_method: 'test-extraction', page_count: 2, pages: [{ page: 1, start_line: 1, end_line: 2 }, { page: 2, start_line: 4, end_line: 5 }] }]
+  render(<RepositoryBrowser analysis={pdf} path="workstations/game.pdf" line={4} endLine={5} onSelect={vi.fn()} />)
+  expect(screen.getByText(/Extracted PDF text/)).toHaveTextContent('2 source pages - page 2')
+  const rows = within(screen.getByRole('table', { name: 'Source of workstations/game.pdf' })).getAllByRole('row')
+  expect(rows[3]).toHaveAttribute('data-pdf-page', '2')
+  expect(rows[3]).toHaveClass('highlight-line')
+  expect(rows[4]).toHaveClass('highlight-line')
+  expect(screen.getByRole('link', { name: 'Open original PDF' })).toHaveAttribute('href', 'https://github.com/owner/repo/blob/abc1234/workstations/game.pdf#page=2')
+})
+
 it('scrolls only the source container when jumping to a cited line', () => {
   const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo')
   const scroll = vi.fn()
@@ -59,4 +72,15 @@ it('scrolls only the source container when jumping to a cited line', () => {
     if (original) Object.defineProperty(HTMLElement.prototype, 'scrollTo', original)
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo')
   }
+})
+
+it('underlines ambiguous requirement terms with an explanatory tooltip', () => {
+  const smells = [{ id: 's', path: 'requirements.md', line: 2, column: 8, end_column: 12, term: 'line', category: 'subjective', label: 'subjective language', explanation: 'Depends on judgement.', finding_ids: [] }, { id: 'o', path: 'src/policy.py', line: 1, column: 1, end_column: 5, term: 'pass', category: 'subjective', label: 'x', explanation: 'y', finding_ids: [] }]
+  render(<RepositoryBrowser analysis={analysis} path="requirements.md" line={1} smells={smells} onSelect={vi.fn()} />)
+  const rows = within(screen.getByRole('table', { name: 'Source of requirements.md' })).getAllByRole('row')
+  const mark = rows[1].querySelector('mark.smell-term')!
+  expect(mark).toHaveTextContent('line')
+  expect(mark.getAttribute('title')).toContain('subjective language. Depends on judgement.')
+  expect(rows[1]).toHaveTextContent('Second line')
+  expect(rows[0].querySelector('mark')).toBeNull()
 })

@@ -13,6 +13,8 @@ export type ClusterNode = {
   size?: number
   ariaLabel?: string; title?: string
   selectable?: boolean
+  /** Short identifier shown above the label, e.g. ASM-003. */
+  code?: string
 }
 export type ClusterEdge = {
   id: string; source: string; target: string
@@ -50,6 +52,8 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
   const positions = useRef(new Map<string, SimNode>())
   const cameras = useRef(new Map<string, Camera>())
   const shownKey = useRef('')
+  // Set once the person pans, zooms or drags; until then the view keeps fitting the content.
+  const touched = useRef(false)
   const alpha = useRef(0)
   const drag = useRef<{ mode: 'pan' | 'node'; id?: string; x: number; y: number; moved: boolean; camera: Camera; pointer: number } | null>(null)
   const cameraRef = useRef(camera); cameraRef.current = camera
@@ -74,10 +78,15 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     const anchorOf = anchors(visibleGroups.map(g => ({ id: g.id, count: nodes.filter(n => n.group === g.id).length })), arrangement)
     const radius = (id: string) => { const n = nodeById.get(id)!; return n.size ?? 4.5 + 1.6 * Math.sqrt(degree.get(id) ?? 0) }
     const fresh = seed(nodes.map(n => n.id), radius, positions.current, () => ({ weight: allLabels ? 1.6 : 1, pad: allLabels ? 52 : 14 }))
+    // A node is "settled" only if it existed before AND its region did not move:
+    // regrouping (e.g. areas arriving after the first draw) must re-run the layout.
+    let moved = 0
     for (const node of fresh) {
       const a = anchorOf.get(groupOf.get(node.id)!)
+      const before = positions.current.get(node.id)?.anchor
       node.anchor = a ? { x: a.x, y: a.y } : undefined
       if (!positions.current.has(node.id) && a) { node.x += a.x; node.y += a.y }
+      else if (a && (!before || Math.hypot(before.x - a.x, before.y - a.y) > 1)) { node.x += a.x - (before?.x ?? 0); node.y += a.y - (before?.y ?? 0); moved++ }
     }
     // Links inside a group are springy; links across groups are weak so regions stay apart.
     const links = edges.filter(e => nodeById.has(e.source) && nodeById.has(e.target)).map(e => {
@@ -85,7 +94,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
       return { source: e.source, target: e.target, distance: same ? 60 : 200, strength: same ? .25 : .015 }
     })
     const known = fresh.filter(n => positions.current.has(n.id)).length
-    settle(fresh, links, known === fresh.length && known ? 0 : 300)
+    settle(fresh, links, known === fresh.length && known && !moved ? 0 : 300)
     positions.current = new Map(fresh.map(n => [n.id, n]))
     return { nodes: fresh, links }
   }, [nodes, edges, visibleGroups, arrangement, groupOf, nodeById, degree, allLabels])
@@ -98,10 +107,11 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     for (const r of regions.values()) { x0 = Math.min(x0, r.x - r.r); y0 = Math.min(y0, r.y - r.r - 18); x1 = Math.max(x1, r.x + r.r); y1 = Math.max(y1, r.y + r.r) }
     return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
   }
-  const fitTo = (b: { x: number; y: number; width: number; height: number }, max = 1.4) => {
-    const w = size.width || 800, h = size.height || 600, pad = 40
-    const k = Math.min(max, Math.max(.05, Math.min((w - pad * 2) / (b.width || 1), (h - pad * 2) / (b.height || 1))))
-    return { k, x: w / 2 - (b.x + b.width / 2) * k, y: h / 2 - (b.y + b.height / 2) * k }
+  const fitTo = (b: { x: number; y: number; width: number; height: number }, max = 1.6) => {
+    // Leave room for the overlaid controls (top) and legend (bottom) so nothing hides under them.
+    const w = size.width || 800, h = size.height || 600, padX = 48, padTop = 56, padBottom = 104
+    const k = Math.min(max, Math.max(.05, Math.min((w - padX * 2) / (b.width || 1), (h - padTop - padBottom) / (b.height || 1))))
+    return { k, x: w / 2 - (b.x + b.width / 2) * k, y: padTop + (h - padTop - padBottom) / 2 - (b.y + b.height / 2) * k }
   }
 
   useEffect(() => {
@@ -120,6 +130,9 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     shownKey.current = viewKey
     setCamera(cameras.current.get(viewKey) ?? fitTo(extent()))
   })
+  // Regions can change after the first draw (e.g. areas load later): refit until the person takes over.
+  const groupSignature = visibleGroups.map(g => g.id).join('|')
+  useEffect(() => { if (!touched.current && size.width && shownKey.current === viewKey) setCamera(fitTo(extent())) }, [groupSignature]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (size.width && !cameras.current.size && shownKey.current === viewKey) setCamera(fitTo(extent())) }, [size.width, size.height]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onScale?.(camera.k) }, [camera.k, onScale])
 
@@ -139,6 +152,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     const el = frame.current
     if (!el) return
     const wheel = (event: WheelEvent) => {
+      touched.current = true
       if (busy) return
       event.preventDefault()
       const rect = el.getBoundingClientRect(), px = event.clientX - rect.left, py = event.clientY - rect.top
@@ -156,6 +170,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     requestAnimationFrame(step)
   }
   function down(event: ReactPointerEvent, id?: string) {
+    touched.current = true
     if (busy || event.button !== 0) return
     if (id) event.stopPropagation()
     drag.current = { mode: id ? 'node' : 'pan', id, x: event.clientX, y: event.clientY, moved: false, camera, pointer: event.pointerId }
@@ -192,6 +207,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     data-graph-x={camera.x} data-graph-y={camera.y} data-graph-scale={camera.k}
     onPointerDown={event => down(event)} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null }}
     onKeyDown={event => {
+      if (event.target === event.currentTarget) touched.current = true
       if (busy || event.target !== event.currentTarget || event.ctrlKey || event.metaKey) return
       const pan: Record<string, [number, number]> = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }
       if (pan[event.key]) { event.preventDefault(); const [dx, dy] = pan[event.key]; setCamera(c => ({ ...c, x: c.x + dx, y: c.y + dy })) }
@@ -240,7 +256,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
             <title>{node.title ?? node.label}</title>
             {n.id === selectedId && <circle r={n.r + 4.5} className="cg-halo" />}
             <circle r={n.r} className="cg-dot" />
-            {showLabel(n.id) && <text y={n.r + 11 * Math.max(.8, fontScale)} fontSize={10.5 * Math.max(.8, fontScale)}>{clip(node.label)}</text>}
+            {showLabel(n.id) && (node.code ? <text y={n.r + 12 * Math.max(.8, fontScale)} fontSize={12 * Math.max(.8, fontScale)}><tspan className="cg-code" x={0} fontSize={11 * Math.max(.8, fontScale)}>{node.code}</tspan><tspan x={0} dy="1.25em">{clip(node.label, 28)}</tspan></text> : <text y={n.r + 11 * Math.max(.8, fontScale)} fontSize={12 * Math.max(.8, fontScale)}>{clip(node.label)}</text>)}
           </g>
         })}
       </g>

@@ -1,6 +1,7 @@
+import unicodedata
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ReviewStatus = Literal["pending", "approved", "rejected", "clarify"]
 
@@ -9,14 +10,44 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+STORED = {"stored": True}
+
+
+def plain_text(value: str, allow_newlines: bool = False, info=None) -> str:
+    """Reject control and bidi/format characters that could spoof names in the audit log.
+
+    Only new input is checked: records read back from storage (validation context
+    ``STORED``) were accepted under earlier rules and must stay readable.
+    """
+    if info is not None and (info.context or {}).get("stored"):
+        return value
+    allowed = {"\n", "\t", "\r"} if allow_newlines else set()
+    if any(unicodedata.category(ch) in {"Cc", "Cf"} and ch not in allowed for ch in value):
+        raise ValueError("Control or invisible formatting characters are not allowed")
+    return value
+
+
 class AnalysisRequest(StrictModel):
-    source: Literal["demo", "github", "benchmark"] = "demo"
+    source: Literal["demo", "github", "benchmark", "local"] = "demo"
     benchmark_id: str = Field(default="", max_length=100)
     analysis_method: Literal["default", "static", "hybrid"] = "default"
     repository_url: str = Field(default="", max_length=300)
     branch: str = Field(default="main", min_length=1, max_length=200)
     scope: str = Field(default="", max_length=300)
     max_files: int = Field(default=30, ge=1, le=100)
+    requirement_paths: list[str] = Field(default_factory=list, max_length=10)
+
+    @field_validator("requirement_paths")
+    @classmethod
+    def safe_requirements(cls, paths: list[str]) -> list[str]:
+        result = []
+        for path in paths:
+            path = path.strip()
+            if not path or len(path) > 500 or path.startswith("/") or "\\" in path or ":" in path or any(p in {"", ".", ".."} for p in path.split("/")) or not path.lower().endswith((".md", ".txt", ".pdf")):
+                raise ValueError("Requirements baselines must be repository-relative .md, .txt or .pdf file paths")
+            if path not in result:
+                result.append(path)
+        return result
 
     @field_validator("scope")
     @classmethod
@@ -27,18 +58,48 @@ class AnalysisRequest(StrictModel):
         return value
 
 
+class PDFPage(StrictModel):
+    page: int = Field(ge=1)
+    start_line: int = Field(ge=1)
+    end_line: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.end_line < self.start_line:
+            raise ValueError("PDF page line ranges must be ordered")
+        return self
+
+
 class Artifact(StrictModel):
     path: str
     content: str
     kind: Literal["requirements", "specification", "code", "test", "other"]
     size_bytes: int
+    media_type: str = "text/plain"
+    source_sha256: str | None = None
+    source_size_bytes: int | None = None
+    extraction_method: str | None = None
+    page_count: int | None = None
+    pages: list[PDFPage] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def valid_pdf_mapping(self):
+        if self.media_type == "application/pdf":
+            previous_page = previous_line = 0
+            if not self.pages or not self.page_count or not self.source_sha256 or not self.extraction_method:
+                raise ValueError("PDF text requires original-source and page-mapping provenance")
+            for page in self.pages:
+                if page.page <= previous_page or page.start_line <= previous_line or page.page > self.page_count or page.end_line > len(self.content.splitlines()):
+                    raise ValueError("PDF page mappings must match the extracted snapshot lines")
+                previous_page, previous_line = page.page, page.end_line
+        return self
 
 
 class Snapshot(StrictModel):
     repository: str
     branch: str
     revision: str
-    source: Literal["demo", "github", "benchmark"]
+    source: Literal["demo", "github", "benchmark", "local"]
     scope: str
     artifacts: list[Artifact]
     warnings: list[str]
@@ -103,10 +164,10 @@ class DecisionRequest(StrictModel):
 
     @field_validator("reviewer", "note")
     @classmethod
-    def nonempty(cls, value: str) -> str:
+    def nonempty(cls, value: str, info) -> str:
         if not value.strip():
             raise ValueError("A non-empty reviewer and decision note are required")
-        return value.strip()
+        return plain_text(value.strip(), allow_newlines=info.field_name == "note", info=info)
 
 
 class Decision(DecisionRequest):
@@ -122,12 +183,25 @@ class Finding(Candidate):
 
 class LLMRun(StrictModel):
     request_sha256: str
+    response_sha256: str | None = None
+    provider_sha256: str | None = None
     response_model: str | None = None
     finish_reason: str | None = None
     elapsed_seconds: float = Field(ge=0)
     prompt_tokens: int | None = Field(default=None, ge=0)
     completion_tokens: int | None = Field(default=None, ge=0)
     total_tokens: int | None = Field(default=None, ge=0)
+    estimated_input_tokens: int | None = Field(default=None, ge=0)
+    token_count_method: str | None = None
+    tokenizer_sha256: str | None = None
+    request_format: Literal["full", "compact"] = "full"
+
+
+class AssumptionAssessment(StrictModel):
+    status: Literal["completed", "missing_requirements", "not_run"]
+    message: str
+    requirement_paths: list[str] = Field(default_factory=list)
+    llm_inference_performed: bool = False
 
 
 class Analysis(StrictModel):
@@ -137,6 +211,7 @@ class Analysis(StrictModel):
     model: str | None
     snapshot: Snapshot
     findings: list[Finding]
+    assessment: AssumptionAssessment | None = None
     relationships: list[DiscoveredRelationship] = Field(default_factory=list, max_length=200)
     discovery_version: int = 0
     semantic_promotions: list[PromotionProposal] = Field(default_factory=list, max_length=100)

@@ -52,3 +52,14 @@ describe('grouped layout', () => {
     expect(distinct.size).toBe(3)
   })
 })
+
+describe('ring spacing', () => {
+  it('keeps neighbouring ring regions from overlapping', async () => {
+    const { anchors } = await import('./force-layout')
+    const a = [...anchors([{ id: 'a', count: 3 }, { id: 'b', count: 1 }, { id: 'c', count: 1 }, { id: 'd', count: 1 }], 'ring').values()]
+    for (let i = 0; i < a.length; i++) {
+      const p = a[i], q = a[(i + 1) % a.length]
+      expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(p.r + q.r)
+    }
+  })
+})

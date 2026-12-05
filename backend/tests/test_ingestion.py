@@ -74,3 +74,21 @@ def test_github_rate_limit_is_actionable(settings):
     with pytest.raises(IngestionError, match="rate limit"):
         asyncio.run(ingest_github(AnalysisRequest(source="github", repository_url="https://github.com/owner/repo"), settings, httpx.MockTransport(lambda _: httpx.Response(403))))
 
+
+
+def test_selected_baseline_is_not_dropped_by_file_cap(settings):
+    files = [(f"src/f{i:02}.py", b"x = 1\n") for i in range(40)] + [("zdocs/requirements.md", b"# Requirements\n- Must work.\n")]
+    warnings = []
+    artifacts = build_artifacts(files, AnalysisRequest(scope="src", requirement_paths=["zdocs/requirements.md"], max_files=30), settings, warnings)
+    paths = [a.path for a in artifacts]
+    assert len(paths) == 30 and "zdocs/requirements.md" in paths
+    assert next(a for a in artifacts if a.path == "zdocs/requirements.md").kind == "requirements"
+    assert sum("partial" in w for w in warnings) == 1
+
+
+def test_missing_baseline_error_names_the_real_reason(settings):
+    settings.max_file_bytes = 10
+    with pytest.raises(IngestionError) as error:
+        build_artifacts([("src/a.py", b"x"), ("docs/req.md", b"y" * 50)], AnalysisRequest(scope="src", requirement_paths=["docs/req.md", "docs/none.md"]), settings, [])
+    assert "docs/req.md (Skipped oversized file: docs/req.md)" in str(error.value)
+    assert "docs/none.md (not found" in str(error.value)
