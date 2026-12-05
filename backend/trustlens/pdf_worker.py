@@ -9,13 +9,42 @@ class ExtractionError(ValueError):
 
 
 _memory_job = None
+MEMORY_LIMIT_BYTES = 512 * 1024 * 1024
+
+
+def _watch_peak_rss(limit: int, interval: float = 0.02):
+    """Kill this process once its peak resident memory passes the limit.
+
+    macOS refuses to lower RLIMIT_AS/RLIMIT_DATA below the (very large) virtual
+    address space every arm64 process already reserves, so enforce the documented
+    limit on resident memory instead. pypdf's own decompression caps keep single
+    allocations far below the limit, so polling catches growth before it matters.
+    """
+    import os
+    import resource
+    import threading
+    import time
+
+    def watch():
+        while True:
+            # ru_maxrss is reported in bytes on macOS.
+            if resource.getrusage(resource.RUSAGE_SELF).ru_maxrss > limit:
+                sys.stdout.write(json.dumps({"error": "PDF extraction exceeded the memory limit"}))
+                sys.stdout.flush()
+                os._exit(1)
+            time.sleep(interval)
+
+    threading.Thread(target=watch, name="pdf-memory-watchdog", daemon=True).start()
 
 
 def limit_memory():
     """Constrain this disposable parser process, never the API or model server."""
+    if sys.platform == "darwin":
+        _watch_peak_rss(MEMORY_LIMIT_BYTES)
+        return
     if sys.platform != "win32":
         import resource
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024,) * 2)
+        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT_BYTES,) * 2)
         return
     import ctypes
     from ctypes import wintypes
@@ -39,7 +68,7 @@ def limit_memory():
     _memory_job = kernel.CreateJobObjectW(None, None)
     info = Extended()
     info.basic.flags = 0x100  # JOB_OBJECT_LIMIT_PROCESS_MEMORY
-    info.process_memory = 512 * 1024 * 1024
+    info.process_memory = MEMORY_LIMIT_BYTES
     if not _memory_job or not kernel.SetInformationJobObject(_memory_job, 9, ctypes.byref(info), ctypes.sizeof(info)) or not kernel.AssignProcessToJobObject(_memory_job, kernel.GetCurrentProcess()):
         raise ExtractionError("PDF parser memory isolation unavailable on this host")
 
