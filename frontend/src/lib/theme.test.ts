@@ -9,10 +9,15 @@ function mockSystemDark(dark: boolean) {
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); delete document.documentElement.dataset.theme })
 
 describe('theme preference', () => {
-  it('cycles system → light → dark → system', () => {
+  it('always switches to a visibly different theme', () => {
+    mockSystemDark(true)
     expect(nextThemePreference('system')).toBe('light')
-    expect(nextThemePreference('light')).toBe('dark')
+    expect(nextThemePreference('light')).toBe('system')
+    expect(nextThemePreference('dark')).toBe('light')
+    mockSystemDark(false)
+    expect(nextThemePreference('system')).toBe('dark')
     expect(nextThemePreference('dark')).toBe('system')
+    expect(nextThemePreference('light')).toBe('dark')
   })
   it('ignores unknown stored values', () => {
     localStorage.setItem(themeStorageKey, 'sepia')
@@ -27,7 +32,6 @@ describe('theme preference', () => {
     mockSystemDark(false)
     const { result } = renderHook(() => useTheme())
     expect(document.documentElement.dataset.theme).toBe('light')
-    act(() => result.current.cycle())
     act(() => result.current.cycle())
     expect(result.current.preference).toBe('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')

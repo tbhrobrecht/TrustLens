@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 export type ThemePreference = 'system' | 'light' | 'dark'
 
 export const themeStorageKey = 'trustlens.theme'
-const order: ThemePreference[] = ['system', 'light', 'dark']
 const darkQuery = '(prefers-color-scheme: dark)'
 
 export function readThemePreference(): ThemePreference {
@@ -18,8 +17,10 @@ export function resolveTheme(preference: ThemePreference): 'light' | 'dark' {
   return typeof window.matchMedia === 'function' && window.matchMedia(darkQuery).matches ? 'dark' : 'light'
 }
 
+/** Every click visibly switches theme: to the opposite of what is shown, preferring "system" when it already gives that theme. */
 export function nextThemePreference(preference: ThemePreference): ThemePreference {
-  return order[(order.indexOf(preference) + 1) % order.length]
+  const target = resolveTheme(preference) === 'dark' ? 'light' : 'dark'
+  return resolveTheme('system') === target ? 'system' : target
 }
 
 /** Keeps `<html data-theme>` in sync with the saved preference and, for "system", the OS setting. */
