@@ -4,7 +4,7 @@ from uuid import uuid4
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from .analysis import AnalysisError, DemoEngine
@@ -20,6 +20,8 @@ from .benchmark_inputs import list_benchmarks, load_benchmark
 from .areas import AreaMap, AreaRecord, AreaRequest
 from .assumption_chain import AssumptionMap, DependencyRequest
 from .controlled_experiments import VerificationRequest, VerificationAttachment
+from .requirement_smells import SmellReport, detect as detect_smells
+from .export import ExportContext, ExportFormat, render as render_export
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -204,6 +206,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if result is None:
             raise HTTPException(404, "Analysis or finding not found")
         return result
+
+    @app.get("/api/analyses/{analysis_id}/requirement-smells", response_model=SmellReport)
+    def requirement_smells(analysis_id: str):
+        analysis = app.state.store.get(analysis_id)
+        if analysis is None:
+            raise HTTPException(404, "Analysis not found")
+        return detect_smells(analysis)
+
+    @app.get("/api/analyses/{analysis_id}/export")
+    def export(analysis_id: str, format: ExportFormat = "md"):
+        store = app.state.store
+        analysis = store.get(analysis_id)
+        if analysis is None:
+            raise HTTPException(404, "Analysis not found")
+        context = ExportContext(analysis=analysis, areas=store.areas(analysis_id), chain=store.assumption_map(analysis_id), smells=detect_smells(analysis))
+        body, media_type, name = render_export(context, format)
+        return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     return app
 
