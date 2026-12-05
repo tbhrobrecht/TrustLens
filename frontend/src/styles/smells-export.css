@@ -1,0 +1,21 @@
+/* Requirement wording smells and the export menu. Uses the shared tokens in styles.css, so dark mode follows automatically. */
+
+.smell-note { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; font-size: .8125rem; line-height: 1.5; color: var(--muted); }
+.smell-note svg { flex: none; margin-top: 3px; color: var(--warning); }
+.smell-note strong { font-weight: 600; color: var(--text); }
+.smell-note .smell-quote { color: var(--text); }
+.smell-note .smell-kind { color: var(--muted); }
+
+.smell-term { background: none; color: inherit; text-decoration: underline wavy var(--warning); text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-skip-ink: none; cursor: help; border-radius: 2px; }
+.smell-term:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.export-menu { position: relative; display: inline-flex; }
+.export-menu-list { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; min-width: 17rem; padding: 4px; margin: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--elevation-2); }
+.export-menu-list a { display: grid; gap: 1px; padding: 7px 10px; border-radius: 4px; color: var(--text); text-decoration: none; font-size: .875rem; }
+.export-menu-list a span { color: var(--muted); font-size: .75rem; }
+.export-menu-list a:hover, .export-menu-list a:focus-visible { background: var(--hover-strong); outline: none; }
+.export-menu-list a:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+
+@media (max-width: 800px) {
+  .export-menu-list { right: auto; left: 0; }
+}

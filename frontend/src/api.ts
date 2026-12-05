@@ -40,6 +40,11 @@ export interface AreaSummary { id: string; label: string; count: number; open: n
 export interface AreaAssignment { finding_id: string; area: string; label: string; origin: 'inferred' | 'human'; reason: string }
 export interface AreaMap { areas: AreaSummary[]; assignments: AreaAssignment[] }
 
+/** A lexicon hit in requirement text. Columns are 1-based code-point offsets; end_column is exclusive. */
+export interface RequirementSmell { id: string; path: string; line: number; column: number; end_column: number; term: string; category: string; label: string; explanation: string; page?: number | null; finding_ids: string[] }
+export interface SmellReport { source: string; scanned_paths: string[]; smells: RequirementSmell[]; truncated: boolean }
+export type ExportFormat = 'md' | 'sarif' | 'prov'
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
   if (!response.ok) {
@@ -64,5 +69,9 @@ export const api = {
   link: (analysis: string, data: LinkRequest) => request<AssumptionMap>(`/analyses/${analysis}/assumption-map/links`, { method: 'POST', body: JSON.stringify(data) }),
   graph: (analysis: string) => request<KnowledgeGraph>(`/analyses/${analysis}/graph`),
   propagation: (analysis: string, finding: string, includeProposed = false) => request<PropagationReport>(`/analyses/${analysis}/findings/${finding}/propagation?include_proposed=${includeProposed}`),
+  requirementSmells: (analysis: string) => request<SmellReport>(`/analyses/${analysis}/requirement-smells`),
   traverse: (analysis: string, node: string, direction: 'upstream' | 'downstream', includeProposed = false) => request<TraversalResult>(`/analyses/${analysis}/graph/traverse?start=${encodeURIComponent(node)}&direction=${direction}&include_proposed=${includeProposed}`),
 }
+
+/** Same-origin download link; the backend sets Content-Disposition. */
+export const exportUrl = (analysis: string, format: ExportFormat) => `/api/analyses/${encodeURIComponent(analysis)}/export?format=${format}`

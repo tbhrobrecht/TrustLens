@@ -73,3 +73,14 @@ it('scrolls only the source container when jumping to a cited line', () => {
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo')
   }
 })
+
+it('underlines ambiguous requirement terms with an explanatory tooltip', () => {
+  const smells = [{ id: 's', path: 'requirements.md', line: 2, column: 8, end_column: 12, term: 'line', category: 'subjective', label: 'subjective language', explanation: 'Depends on judgement.', finding_ids: [] }, { id: 'o', path: 'src/policy.py', line: 1, column: 1, end_column: 5, term: 'pass', category: 'subjective', label: 'x', explanation: 'y', finding_ids: [] }]
+  render(<RepositoryBrowser analysis={analysis} path="requirements.md" line={1} smells={smells} onSelect={vi.fn()} />)
+  const rows = within(screen.getByRole('table', { name: 'Source of requirements.md' })).getAllByRole('row')
+  const mark = rows[1].querySelector('mark.smell-term')!
+  expect(mark).toHaveTextContent('line')
+  expect(mark.getAttribute('title')).toContain('subjective language. Depends on judgement.')
+  expect(rows[1]).toHaveTextContent('Second line')
+  expect(rows[0].querySelector('mark')).toBeNull()
+})
