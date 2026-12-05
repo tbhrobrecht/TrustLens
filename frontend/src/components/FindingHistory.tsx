@@ -38,7 +38,7 @@ export function HistoryBanner({ entry, onAccept, onReview }: { entry: FindingHis
     <div>
       <strong>{suspect ? `Suspect: evidence changed since ${verb[prior.action]}` : `${previously[prior.action]} in an earlier review`}</strong>
       <p className="history-meta">{prior.reviewer} · {when} · revision <span className="mono">{prior.revision.slice(0, 7)}</span>{prior.branch ? ` · ${prior.branch}` : ''}</p>
-      <p className="history-note">{prior.note}</p>
+      <p className="history-note" title={prior.note}>{prior.note}</p>
       {suspect && entry.changes.length > 0 && <ul className="history-changes">{entry.changes.map((c, i) => <li key={i}>{describe(c)}</li>)}</ul>}
       {suspect && <p className="history-meta">The prior decision may no longer apply. Review the current evidence.</p>}
       <div className="history-actions">

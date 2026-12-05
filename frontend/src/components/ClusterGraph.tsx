@@ -52,6 +52,8 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
   const positions = useRef(new Map<string, SimNode>())
   const cameras = useRef(new Map<string, Camera>())
   const shownKey = useRef('')
+  // Set once the person pans, zooms or drags; until then the view keeps fitting the content.
+  const touched = useRef(false)
   const alpha = useRef(0)
   const drag = useRef<{ mode: 'pan' | 'node'; id?: string; x: number; y: number; moved: boolean; camera: Camera; pointer: number } | null>(null)
   const cameraRef = useRef(camera); cameraRef.current = camera
@@ -106,9 +108,10 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
   }
   const fitTo = (b: { x: number; y: number; width: number; height: number }, max = 1.6) => {
-    const w = size.width || 800, h = size.height || 600, pad = 48
-    const k = Math.min(max, Math.max(.05, Math.min((w - pad * 2) / (b.width || 1), (h - pad * 2) / (b.height || 1))))
-    return { k, x: w / 2 - (b.x + b.width / 2) * k, y: h / 2 - (b.y + b.height / 2) * k }
+    // Leave room for the overlaid controls (top) and legend (bottom) so nothing hides under them.
+    const w = size.width || 800, h = size.height || 600, padX = 48, padTop = 56, padBottom = 104
+    const k = Math.min(max, Math.max(.05, Math.min((w - padX * 2) / (b.width || 1), (h - padTop - padBottom) / (b.height || 1))))
+    return { k, x: w / 2 - (b.x + b.width / 2) * k, y: padTop + (h - padTop - padBottom) / 2 - (b.y + b.height / 2) * k }
   }
 
   useEffect(() => {
@@ -127,6 +130,9 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     shownKey.current = viewKey
     setCamera(cameras.current.get(viewKey) ?? fitTo(extent()))
   })
+  // Regions can change after the first draw (e.g. areas load later): refit until the person takes over.
+  const groupSignature = visibleGroups.map(g => g.id).join('|')
+  useEffect(() => { if (!touched.current && size.width && shownKey.current === viewKey) setCamera(fitTo(extent())) }, [groupSignature]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (size.width && !cameras.current.size && shownKey.current === viewKey) setCamera(fitTo(extent())) }, [size.width, size.height]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onScale?.(camera.k) }, [camera.k, onScale])
 
@@ -146,6 +152,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     const el = frame.current
     if (!el) return
     const wheel = (event: WheelEvent) => {
+      touched.current = true
       if (busy) return
       event.preventDefault()
       const rect = el.getBoundingClientRect(), px = event.clientX - rect.left, py = event.clientY - rect.top
@@ -163,6 +170,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     requestAnimationFrame(step)
   }
   function down(event: ReactPointerEvent, id?: string) {
+    touched.current = true
     if (busy || event.button !== 0) return
     if (id) event.stopPropagation()
     drag.current = { mode: id ? 'node' : 'pan', id, x: event.clientX, y: event.clientY, moved: false, camera, pointer: event.pointerId }
@@ -199,6 +207,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     data-graph-x={camera.x} data-graph-y={camera.y} data-graph-scale={camera.k}
     onPointerDown={event => down(event)} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null }}
     onKeyDown={event => {
+      if (event.target === event.currentTarget) touched.current = true
       if (busy || event.target !== event.currentTarget || event.ctrlKey || event.metaKey) return
       const pan: Record<string, [number, number]> = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }
       if (pan[event.key]) { event.preventDefault(); const [dx, dy] = pan[event.key]; setCamera(c => ({ ...c, x: c.x + dx, y: c.y + dy })) }

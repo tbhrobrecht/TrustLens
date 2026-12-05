@@ -9,6 +9,6 @@
 .history-banner-suspect { border-color: var(--warning-border); border-left-color: var(--warning); background: var(--warning-bg); }
 .history-banner-suspect > svg, .history-banner-suspect strong { color: var(--warning); }
 .history-meta { color: var(--muted); font-size: .8125rem; }
-.history-note { overflow-wrap: anywhere; }
+.history-note { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .history-changes { margin: 6px 0 0; padding-left: 18px; font-size: .8125rem; }
 .history-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
