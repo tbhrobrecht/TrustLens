@@ -61,10 +61,10 @@ class AreaRequest(StrictModel):
 
     @field_validator("label", "reviewer")
     @classmethod
-    def nonempty(cls, value: str) -> str:
+    def nonempty(cls, value: str, info) -> str:
         if not value.strip():
             raise ValueError("A non-empty area and reviewer are required")
-        return plain_text(value.strip())
+        return plain_text(value.strip(), info=info)
 
 
 class AreaRecord(AreaRequest):

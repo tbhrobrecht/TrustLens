@@ -10,8 +10,17 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-def plain_text(value: str, allow_newlines: bool = False) -> str:
-    """Reject control and bidi/format characters that could spoof names in the audit log."""
+STORED = {"stored": True}
+
+
+def plain_text(value: str, allow_newlines: bool = False, info=None) -> str:
+    """Reject control and bidi/format characters that could spoof names in the audit log.
+
+    Only new input is checked: records read back from storage (validation context
+    ``STORED``) were accepted under earlier rules and must stay readable.
+    """
+    if info is not None and (info.context or {}).get("stored"):
+        return value
     allowed = {"\n", "\t", "\r"} if allow_newlines else set()
     if any(unicodedata.category(ch) in {"Cc", "Cf"} and ch not in allowed for ch in value):
         raise ValueError("Control or invisible formatting characters are not allowed")
@@ -158,7 +167,7 @@ class DecisionRequest(StrictModel):
     def nonempty(cls, value: str, info) -> str:
         if not value.strip():
             raise ValueError("A non-empty reviewer and decision note are required")
-        return plain_text(value.strip(), allow_newlines=info.field_name == "note")
+        return plain_text(value.strip(), allow_newlines=info.field_name == "note", info=info)
 
 
 class Decision(DecisionRequest):

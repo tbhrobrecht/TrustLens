@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-from .models import Analysis, Decision, DecisionRequest
+from .models import STORED, Analysis, Decision, DecisionRequest
 from .areas import AreaMap, AreaRecord, area_map
 from .assumption_chain import AssumptionMap, DependencyRequest, assumption_map, creates_cycle, infer_links, link_id, merge_links
 from .graph_builder import BUILDER_VERSION, build_graph
@@ -74,7 +74,7 @@ class Store:
         rows = db.execute("SELECT finding_id, payload FROM decisions WHERE analysis_id = ? ORDER BY sequence", (analysis_id,)).fetchall()
         by_id = {f.id: f for f in analysis.findings}
         for row in rows:
-            decision = Decision.model_validate_json(row["payload"])
+            decision = Decision.model_validate_json(row["payload"], context=STORED)
             finding = by_id[row["finding_id"]]
             finding.decisions.append(decision)
             finding.status = decision.action
@@ -155,7 +155,7 @@ class Store:
 
     @staticmethod
     def _read_links(db, analysis_id):
-        return [DependencyRequest.model_validate_json(row[0]) for row in db.execute("SELECT payload FROM assumption_links WHERE analysis_id=? ORDER BY sequence", (analysis_id,))]
+        return [DependencyRequest.model_validate_json(row[0], context=STORED) for row in db.execute("SELECT payload FROM assumption_links WHERE analysis_id=? ORDER BY sequence", (analysis_id,))]
 
     def assumption_map(self, analysis_id: str) -> AssumptionMap | None:
         with self.connect() as db:
@@ -190,7 +190,7 @@ class Store:
 
     @staticmethod
     def _read_areas(db, analysis_id):
-        return [AreaRecord.model_validate_json(row[0]) for row in db.execute("SELECT payload FROM area_assignments WHERE analysis_id=? ORDER BY sequence", (analysis_id,))]
+        return [AreaRecord.model_validate_json(row[0], context=STORED) for row in db.execute("SELECT payload FROM area_assignments WHERE analysis_id=? ORDER BY sequence", (analysis_id,))]
 
     def areas(self, analysis_id: str) -> AreaMap | None:
         with self.connect() as db:

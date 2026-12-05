@@ -32,10 +32,10 @@ class DependencyRequest(StrictModel):
 
     @field_validator("reviewer")
     @classmethod
-    def nonempty(cls, value: str) -> str:
+    def nonempty(cls, value: str, info) -> str:
         if not value.strip():
             raise ValueError("A reviewer name is required")
-        return plain_text(value.strip())
+        return plain_text(value.strip(), info=info)
 
 
 class AssumptionLink(StrictModel):
