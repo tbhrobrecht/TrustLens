@@ -82,6 +82,18 @@ describe('assumption map', () => {
   })
 })
 
+describe('deep links', () => {
+  it('opens the view named in the URL', async () => {
+    window.history.replaceState(null, '', '/?view=graph&mode=overview')
+    vi.mocked(api.graph).mockResolvedValue({ analysis_id: fixture.id, revision: fixture.snapshot.revision, schema_version: 1, nodes: [], edges: [], warnings: [] })
+    try {
+      render(<App />)
+      expect(await screen.findByRole('searchbox', { name: 'Search overview nodes' })).toBeInTheDocument()
+      expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: 'Graph' })).toHaveAttribute('aria-current', 'page')
+    } finally { window.history.replaceState(null, '', '/') }
+  })
+})
+
 describe('scoping by area', () => {
   const twoAreas = () => {
     const data = structuredClone(fixture)

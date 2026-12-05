@@ -74,10 +74,15 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     const anchorOf = anchors(visibleGroups.map(g => ({ id: g.id, count: nodes.filter(n => n.group === g.id).length })), arrangement)
     const radius = (id: string) => { const n = nodeById.get(id)!; return n.size ?? 4.5 + 1.6 * Math.sqrt(degree.get(id) ?? 0) }
     const fresh = seed(nodes.map(n => n.id), radius, positions.current, () => ({ weight: allLabels ? 1.6 : 1, pad: allLabels ? 52 : 14 }))
+    // A node is "settled" only if it existed before AND its region did not move:
+    // regrouping (e.g. areas arriving after the first draw) must re-run the layout.
+    let moved = 0
     for (const node of fresh) {
       const a = anchorOf.get(groupOf.get(node.id)!)
+      const before = positions.current.get(node.id)?.anchor
       node.anchor = a ? { x: a.x, y: a.y } : undefined
       if (!positions.current.has(node.id) && a) { node.x += a.x; node.y += a.y }
+      else if (a && (!before || Math.hypot(before.x - a.x, before.y - a.y) > 1)) { node.x += a.x - (before?.x ?? 0); node.y += a.y - (before?.y ?? 0); moved++ }
     }
     // Links inside a group are springy; links across groups are weak so regions stay apart.
     const links = edges.filter(e => nodeById.has(e.source) && nodeById.has(e.target)).map(e => {
@@ -85,7 +90,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
       return { source: e.source, target: e.target, distance: same ? 60 : 200, strength: same ? .25 : .015 }
     })
     const known = fresh.filter(n => positions.current.has(n.id)).length
-    settle(fresh, links, known === fresh.length && known ? 0 : 300)
+    settle(fresh, links, known === fresh.length && known && !moved ? 0 : 300)
     positions.current = new Map(fresh.map(n => [n.id, n]))
     return { nodes: fresh, links }
   }, [nodes, edges, visibleGroups, arrangement, groupOf, nodeById, degree, allLabels])

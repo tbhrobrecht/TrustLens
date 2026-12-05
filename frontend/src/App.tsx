@@ -38,8 +38,8 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [repoOpen, setRepoOpen] = useState(false)
   const [contextOpen, setContextOpen] = useState(false)
-  const [view, setView] = useState<View>('pool')
-  const [graphMode, setGraphMode] = useState<GraphMode>('focused')
+  const [view, setView] = useState<View>(() => linkedView().view)
+  const [graphMode, setGraphMode] = useState<GraphMode>(() => linkedView().mode)
   const [selectedId, setSelectedId] = useState('')
   const [filters, setFilters] = useState(initialFilters)
   const [sort, setSort] = useState<ReviewSort>('priority')
@@ -239,6 +239,11 @@ export default function App() {
 }
 
 function loadAreas(id: string) { return Promise.resolve().then(() => api.areas(id)).then(map => map ?? null, () => null) }
+/** Deep links such as `?view=map` or `?view=graph&mode=overview` open a view directly. */
+function linkedView(): { view: View; mode: GraphMode } {
+  const query = new URLSearchParams(window.location.search), view = query.get('view') as View
+  return { view: views.some(v => v.id === view) ? view : 'pool', mode: query.get('mode') === 'overview' ? 'overview' : 'focused' }
+}
 /** The map is an optional view; failures never block reviewing. */
 function loadChain(id: string) { return Promise.resolve().then(() => api.assumptionMap(id)).then(map => map ?? null, () => null) }
 function message(error: unknown) { return error instanceof Error ? error.message : 'Something went wrong. Please try again.' }
