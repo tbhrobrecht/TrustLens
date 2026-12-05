@@ -5,6 +5,7 @@ files it touches, then reviewers can move an assumption to another area or creat
 their own. Inference is a keyword heuristic, labelled as such; a reviewer's choice
 always wins and is kept in an append-only log.
 """
+import hashlib
 import re
 
 from pydantic import Field, field_validator
@@ -25,7 +26,30 @@ PATTERNS = {area: re.compile(r"\b(?:" + "|".join(map(re.escape, words)) + r")", 
 
 
 def slug(label: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")[:40] or "other"
+    # Unicode-aware: "日本語" and "Ελληνικά" keep distinct ids instead of collapsing to "other".
+    return re.sub(r"[\W_]+", "-", label.casefold()).strip("-")[:40]
+
+
+def normalize(label: str) -> str:
+    return " ".join(label.casefold().split())
+
+
+def resolve_area(label: str, known: dict[str, str]) -> tuple[str, str]:
+    """Map a reviewer's label to an area id and display label.
+
+    `known` maps normalized labels to area ids already in use. A label that names an
+    existing area (built-in or human) joins it; a new label gets a slug, or a short
+    hash when the slug is empty or already belongs to a different label.
+    """
+    key = normalize(label)
+    if key in known:
+        return known[key], label
+    area = slug(label)
+    taken = set(known.values())
+    if not area or area in taken or area in LABELS:
+        area = "area-" + hashlib.sha256(key.encode()).hexdigest()[:8]
+    known[key] = area
+    return area, label
 
 
 class AreaRequest(StrictModel):
@@ -87,9 +111,13 @@ def infer(finding: Finding) -> AreaAssignment:
 
 def area_map(analysis: Analysis, records: list[AreaRecord]) -> AreaMap:
     assigned = {f.id: infer(f) for f in analysis.findings}
+    known = {normalize(label): area for area, label in LABELS.items()}
+    display = dict(LABELS)
     for record in records:
         if record.finding_id in assigned:
-            assigned[record.finding_id] = AreaAssignment(finding_id=record.finding_id, area=slug(record.label), label=record.label, origin="human", reason=f"Set by {record.reviewer}.")
+            area, label = resolve_area(record.label, known)
+            label = display.setdefault(area, label)
+            assigned[record.finding_id] = AreaAssignment(finding_id=record.finding_id, area=area, label=label, origin="human", reason=f"Set by {record.reviewer}.")
     status = {f.id: f.status for f in analysis.findings}
     summary: dict[str, AreaSummary] = {}
     for item in assigned.values():
