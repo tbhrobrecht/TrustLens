@@ -6,6 +6,7 @@ Semantic equivalence is deliberately conservative: identical Python AST expressi
 import ast
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .models import Candidate, DiscoveredRelationship, Evidence, Snapshot, SourceAnchor
 from .text_signals import EXAMPLE, normalize, normalize_amount_words, preserves_ambiguity, quantities, singular
@@ -27,12 +28,17 @@ class Function:
     expressions: set[str]
 
 
-def tokens(text: str) -> set[str]:
+def _stem(word: str) -> str:
+    word = singular(word)
+    return re.sub(r"(?:ication|ify)$", "if", word)
+
+
+@lru_cache(maxsize=8192)
+def tokens(text: str) -> frozenset[str]:
     # Small morphological normalization, not a domain/benchmark lookup table.
-    def stem(word):
-        word = singular(word)
-        return re.sub(r"(?:ication|ify)$", "if", word)
-    return {stem(part) for word in WORDS.findall(normalize(text)) for part in word.split("_") if len(part) > 2 and part not in STOP}
+    # Pure function of its input; cached because discovery compares every
+    # specification line with every requirement line and function name.
+    return frozenset(_stem(part) for word in WORDS.findall(normalize(text)) for part in word.split("_") if len(part) > 2 and part not in STOP)
 
 
 def prose_matches(spec: str, fn: Function) -> bool:
@@ -281,12 +287,13 @@ def discover_assumptions(snapshot: Snapshot, relationships: list[DiscoveredRelat
     Explicit unresolved requirements or newly introduced restrictive qualifiers
     are reviewable signals, never proof of missing authorization.
     """
-    requirements = list(markdown_lines(snapshot, "requirements"))
+    requirements = [(tokens(req.quote), req) for req in markdown_lines(snapshot, "requirements")]
     candidates = []
     for spec in markdown_lines(snapshot, "specification"):
         if NON_POLICY.search(spec.quote) or EXAMPLE.search(spec.quote) or preserves_ambiguity(spec.quote):
             continue
-        scores = [(len(tokens(req.quote) & tokens(spec.quote)), req) for req in requirements]
+        spec_tokens = tokens(spec.quote)
+        scores = [(len(req_tokens & spec_tokens), req) for req_tokens, req in requirements]
         scores.sort(key=lambda x: -x[0])
         if not scores or scores[0][0] < 2 or len(scores) > 1 and scores[0][0] == scores[1][0]:
             continue
