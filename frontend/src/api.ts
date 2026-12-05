@@ -45,6 +45,17 @@ export interface PriorDecision { analysis_id: string; analysis_created_at: strin
 export interface EvidenceChange { kind: 'moved' | 'quote_changed' | 'added' | 'removed'; role: Evidence['role']; path: string; before: string | null; after: string | null }
 export interface FindingHistory { finding_id: string; status: HistoryStatus; fingerprint: string; evidence_hash: string; prior: PriorDecision | null; changes: EvidenceChange[] }
 export interface AnalysisHistory { analysis_id: string; repository: string; compared_analyses: number; findings: FindingHistory[] }
+export type CoverageVerdict = 'covered' | 'partial' | 'not_covered'
+export type CoverageLane = 'specification' | 'code' | 'tests'
+export interface CoverageLink { node_id: string; kind: 'SpecificationElement' | 'CodeArtifact' | 'TestArtifact'; label: string; path: string | null; start_line: number | null; end_line: number | null; provenance: GraphEdge['provenance'] }
+export interface CoverageFinding { finding_id: string; number: number; title: string; status: ReviewStatus }
+export interface CoverageRow { requirement_id: string; granularity: 'clause' | 'file'; quote: string; path: string | null; start_line: number | null; end_line: number | null; authorship: string | null; specification: CoverageLink[]; code: CoverageLink[]; tests: CoverageLink[]; findings: CoverageFinding[]; verdict: CoverageVerdict; needs_review: boolean; missing: CoverageLane[] }
+export interface OrphanDecision { node_id: string; label: string; path: string | null; start_line: number | null; end_line: number | null; findings: CoverageFinding[]; reason: string }
+export interface CoverageReport { analysis_id: string; revision: string; rule: string; orphan_rule: string; rows: CoverageRow[]; orphans: OrphanDecision[]; summary: { requirements: number; covered: number; partial: number; not_covered: number; needs_review: number; orphans: number } }
+
+export interface Rating { reviewer: string; action: ReviewStatus; created_at: string; note: string }
+export interface Disagreement { finding_id: string; number: number; title: string; status: ReviewStatus; ratings: Rating[] }
+export interface AgreementReport { analysis_id: string; metric: string; label: string; categories: string[]; alpha: number | null; percent_agreement: number | null; reviewers: string[]; rated_findings: number; multi_reviewer_findings: number; pairable_values: number; disagreements: Disagreement[]; note: string }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
@@ -73,4 +84,6 @@ export const api = {
   graph: (analysis: string) => request<KnowledgeGraph>(`/analyses/${analysis}/graph`),
   propagation: (analysis: string, finding: string, includeProposed = false) => request<PropagationReport>(`/analyses/${analysis}/findings/${finding}/propagation?include_proposed=${includeProposed}`),
   traverse: (analysis: string, node: string, direction: 'upstream' | 'downstream', includeProposed = false) => request<TraversalResult>(`/analyses/${analysis}/graph/traverse?start=${encodeURIComponent(node)}&direction=${direction}&include_proposed=${includeProposed}`),
+  coverage: (analysis: string) => request<CoverageReport>(`/analyses/${analysis}/coverage`),
+  agreement: (analysis: string) => request<AgreementReport>(`/analyses/${analysis}/agreement`),
 }

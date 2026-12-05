@@ -21,6 +21,8 @@ from .areas import AreaMap, AreaRecord, AreaRequest
 from .assumption_chain import AssumptionMap, DependencyRequest
 from .controlled_experiments import VerificationRequest, VerificationAttachment
 from .history import AnalysisHistory, CarryOverRequest
+from .coverage import CoverageReport, coverage
+from .agreement import AgreementReport, agreement
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -224,6 +226,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if result is None:
             raise HTTPException(404, "Analysis or finding not found")
         return result
+    @app.get("/api/analyses/{analysis_id}/coverage", response_model=CoverageReport)
+    def get_coverage(analysis_id: str):
+        graph = require_graph(analysis_id)
+        return coverage(graph, app.state.store.get(analysis_id))
+
+    @app.get("/api/analyses/{analysis_id}/agreement", response_model=AgreementReport)
+    def get_agreement(analysis_id: str):
+        result = app.state.store.get(analysis_id)
+        if result is None:
+            raise HTTPException(404, "Analysis not found")
+        return agreement(result)
 
     return app
 
