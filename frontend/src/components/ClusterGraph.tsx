@@ -13,6 +13,8 @@ export type ClusterNode = {
   size?: number
   ariaLabel?: string; title?: string
   selectable?: boolean
+  /** Short identifier shown above the label, e.g. ASM-003. */
+  code?: string
 }
 export type ClusterEdge = {
   id: string; source: string; target: string
@@ -103,8 +105,8 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     for (const r of regions.values()) { x0 = Math.min(x0, r.x - r.r); y0 = Math.min(y0, r.y - r.r - 18); x1 = Math.max(x1, r.x + r.r); y1 = Math.max(y1, r.y + r.r) }
     return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
   }
-  const fitTo = (b: { x: number; y: number; width: number; height: number }, max = 1.4) => {
-    const w = size.width || 800, h = size.height || 600, pad = 40
+  const fitTo = (b: { x: number; y: number; width: number; height: number }, max = 1.6) => {
+    const w = size.width || 800, h = size.height || 600, pad = 48
     const k = Math.min(max, Math.max(.05, Math.min((w - pad * 2) / (b.width || 1), (h - pad * 2) / (b.height || 1))))
     return { k, x: w / 2 - (b.x + b.width / 2) * k, y: h / 2 - (b.y + b.height / 2) * k }
   }
@@ -245,7 +247,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
             <title>{node.title ?? node.label}</title>
             {n.id === selectedId && <circle r={n.r + 4.5} className="cg-halo" />}
             <circle r={n.r} className="cg-dot" />
-            {showLabel(n.id) && <text y={n.r + 11 * Math.max(.8, fontScale)} fontSize={10.5 * Math.max(.8, fontScale)}>{clip(node.label)}</text>}
+            {showLabel(n.id) && (node.code ? <text y={n.r + 12 * Math.max(.8, fontScale)} fontSize={12 * Math.max(.8, fontScale)}><tspan className="cg-code" x={0} fontSize={11 * Math.max(.8, fontScale)}>{node.code}</tspan><tspan x={0} dy="1.25em">{clip(node.label, 28)}</tspan></text> : <text y={n.r + 11 * Math.max(.8, fontScale)} fontSize={12 * Math.max(.8, fontScale)}>{clip(node.label)}</text>)}
           </g>
         })}
       </g>
