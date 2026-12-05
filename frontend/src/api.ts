@@ -56,6 +56,10 @@ export interface CoverageReport { analysis_id: string; revision: string; rule: s
 export interface Rating { reviewer: string; action: ReviewStatus; created_at: string; note: string }
 export interface Disagreement { finding_id: string; number: number; title: string; status: ReviewStatus; ratings: Rating[] }
 export interface AgreementReport { analysis_id: string; metric: string; label: string; categories: string[]; alpha: number | null; percent_agreement: number | null; reviewers: string[]; rated_findings: number; multi_reviewer_findings: number; pairable_values: number; disagreements: Disagreement[]; note: string }
+/** A lexicon hit in requirement text. Columns are 1-based code-point offsets; end_column is exclusive. */
+export interface RequirementSmell { id: string; path: string; line: number; column: number; end_column: number; term: string; category: string; label: string; explanation: string; page?: number | null; finding_ids: string[] }
+export interface SmellReport { source: string; scanned_paths: string[]; smells: RequirementSmell[]; truncated: boolean }
+export type ExportFormat = 'md' | 'sarif' | 'prov'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
@@ -83,7 +87,11 @@ export const api = {
   carryOver: (analysis: string, finding: string, data: { reviewer: string; note?: string }) => request<Analysis>(`/analyses/${analysis}/findings/${finding}/carry-over`, { method: 'POST', body: JSON.stringify(data) }),
   graph: (analysis: string) => request<KnowledgeGraph>(`/analyses/${analysis}/graph`),
   propagation: (analysis: string, finding: string, includeProposed = false) => request<PropagationReport>(`/analyses/${analysis}/findings/${finding}/propagation?include_proposed=${includeProposed}`),
+  requirementSmells: (analysis: string) => request<SmellReport>(`/analyses/${analysis}/requirement-smells`),
   traverse: (analysis: string, node: string, direction: 'upstream' | 'downstream', includeProposed = false) => request<TraversalResult>(`/analyses/${analysis}/graph/traverse?start=${encodeURIComponent(node)}&direction=${direction}&include_proposed=${includeProposed}`),
   coverage: (analysis: string) => request<CoverageReport>(`/analyses/${analysis}/coverage`),
   agreement: (analysis: string) => request<AgreementReport>(`/analyses/${analysis}/agreement`),
 }
+
+/** Same-origin download link; the backend sets Content-Disposition. */
+export const exportUrl = (analysis: string, format: ExportFormat) => `/api/analyses/${encodeURIComponent(analysis)}/export?format=${format}`
