@@ -4,20 +4,21 @@ from uuid import uuid4
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi.responses import JSONResponse
 
 from .analysis import AnalysisError, DemoEngine
 from .config import Settings
-from .ingestion import IngestionError, ingest_demo, ingest_github, ingest_local
+from .hardening import install_request_protections
+from .ingestion import IngestionError, UpstreamResponseError, ingest_demo, ingest_github, ingest_local
 from .llm_status import configuration_status, probe_llm, verification_snapshot
 from .models import Analysis, AnalysisRequest, DecisionRequest, Finding
-from .persistence import Store, utc_now
+from .persistence import RecordLimitError, Store, utc_now
 from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
 from .graph_algorithms import propagation_report, traverse
 from .pipeline import automatic_analysis
 from .benchmark_inputs import list_benchmarks, load_benchmark
-from .areas import AreaMap, AreaRecord, AreaRequest
+from .areas import ID_MAX as AREA_ID_MAX, AreaMap, AreaRecord, AreaRequest
 from .assumption_chain import AssumptionMap, DependencyRequest
 from .controlled_experiments import VerificationRequest, VerificationAttachment
 
@@ -27,13 +28,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.store = Store(config.database)
+        app.state.store = Store(config.database, max_records_per_analysis=config.max_records_per_analysis)
         app.state.analysis_lock = asyncio.Lock()
         app.state.llm_verification = None
         yield
 
     app = FastAPI(title="TrustLens", version="0.1.0", lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins.split(","), allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+    install_request_protections(app, config)
+
+    @app.exception_handler(RecordLimitError)
+    async def record_limit(_request, exc: RecordLimitError):
+        return JSONResponse({"detail": str(exc)}, status_code=429)
 
     @app.get("/api/health")
     def health():
@@ -93,14 +98,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             phase = "repository acquisition"
             try:
                 async with asyncio.timeout(config.ingestion_timeout_seconds):
-                    snapshot = ingest_demo(request, config) if request.source == "demo" else ingest_local(request, config) if request.source == "local" else load_benchmark(request, config) if request.source == "benchmark" else await ingest_github(request, config)
+                    # Synchronous ingesters read files and run PDF subprocesses: keep them
+                    # off the event loop so the deadline fires and the API stays responsive.
+                    ingest = {"demo": ingest_demo, "local": ingest_local, "benchmark": load_benchmark}.get(request.source)
+                    snapshot = await asyncio.to_thread(ingest, request, config) if ingest else await ingest_github(request, config)
                 phase = "analysis"
                 async with asyncio.timeout(config.llm_timeout_seconds + 60):
                     method = request.analysis_method
                     if request.source == "benchmark" and method == "default":
                         method = "static"
                     if method != "default":
-                        return app.state.store.save(record_inference(await automatic_analysis(snapshot, config, method)))
+                        return await asyncio.to_thread(app.state.store.save, record_inference(await automatic_analysis(snapshot, config, method)))
                     mode = "unconfigured"
                     model = None
                     candidates = []
@@ -109,13 +117,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         candidates = await DemoEngine().analyze(snapshot)
                         snapshot.warnings.append("Curated deterministic demo hypotheses; no LLM analysis was performed.")
                     elif config.llm_configured:
-                        return app.state.store.save(record_inference(await automatic_analysis(snapshot, config, "hybrid")))
+                        return await asyncio.to_thread(app.state.store.save, record_inference(await automatic_analysis(snapshot, config, "hybrid")))
                     else:
                         snapshot.warnings.append("Repository ingested only. Configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL for semantic analysis. No findings were generated.")
                     if not any(a.kind == "requirements" for a in snapshot.artifacts):
                         snapshot.warnings.append("No requirements-named file is selected; requirement provenance may be unavailable.")
                     result = Analysis(id=str(uuid4()), created_at=utc_now(), mode=mode, model=model, snapshot=snapshot, findings=[Finding(**c.model_dump(), id=str(uuid4())) for c in candidates])
-                    return app.state.store.save(result)
+                    return await asyncio.to_thread(app.state.store.save, result)
+            except UpstreamResponseError as exc:
+                raise HTTPException(502, str(exc), headers={"X-TrustLens-Error": "ingestion_upstream"}) from exc
             except IngestionError as exc:
                 raise HTTPException(422, str(exc)) from exc
             except AnalysisError as exc:
@@ -166,7 +176,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return result
 
     @app.post("/api/analyses/{analysis_id}/findings/{finding_id}/area", response_model=AreaMap)
-    def set_area(analysis_id: str, finding_id: str, request: AreaRequest):
+    def set_area(analysis_id: str, request: AreaRequest, finding_id: str = Path(max_length=AREA_ID_MAX)):
         result = app.state.store.assign_area(analysis_id, AreaRecord(**request.model_dump(), finding_id=finding_id))
         if result is None:
             raise HTTPException(404, "Analysis or finding not found")
