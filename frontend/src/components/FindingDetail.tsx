@@ -5,7 +5,7 @@ import { Button } from './ui/button'
 import { citationLabel } from '../lib/source-citation'
 
 export const statusLabel: Record<ReviewStatus, string> = { pending: 'Needs review', approved: 'Approved', rejected: 'Rejected', clarify: 'Clarification needed' }
-export function FindingDetail({ finding, number, artifacts = [], chain, areaSlot, onChain, onSource, onReview, onTrace }: { finding: Finding; number: number; artifacts?: Artifact[]; chain?: AssumptionState; areaSlot?: React.ReactNode; onChain?: () => void; onSource: (path: string, line: number, endLine?: number) => void; onReview?: (action: Decision['action']) => void; onTrace: () => void }) {
+export function FindingDetail({ finding, number, artifacts = [], chain, areaSlot, historySlot, onChain, onSource, onReview, onTrace }: { finding: Finding; number: number; artifacts?: Artifact[]; chain?: AssumptionState; areaSlot?: React.ReactNode; historySlot?: React.ReactNode; onChain?: () => void; onSource: (path: string, line: number, endLine?: number) => void; onReview?: (action: Decision['action']) => void; onTrace: () => void }) {
   const latest = finding.decisions.at(-1)
   return <article className="finding-detail">
     <div className="detail-content">
@@ -13,6 +13,7 @@ export function FindingDetail({ finding, number, artifacts = [], chain, areaSlot
       <h2 tabIndex={-1}>{finding.title}</h2>
       <div className="detail-badges"><span className={`severity severity-${finding.severity}`}>{finding.severity} potential impact</span><span className="tag">{finding.category}</span>{areaSlot}<Button variant="outline" size="sm" onClick={onTrace}><Network size={14} />Trace provenance</Button></div>
       {chain && ['blocked', 'covered', 'invalidated'].includes(chain.state) && <div className={`chain-banner chain-banner-${chain.state}`}><GitBranch size={16} /><div><strong>{chainLabel[chain.state]}</strong><p>{chain.reason}</p></div>{onChain && <Button variant="ghost" size="sm" onClick={onChain}>View map</Button>}</div>}
+      {historySlot}
       {latest && <div className="latest-decision"><strong>Latest human decision: {statusLabel[latest.action]}</strong><p>{latest.note}</p><span className="small">{latest.reviewer} · {new Date(latest.created_at).toLocaleString()}</span></div>}
       <section><h3>Why review this assumption</h3><p>{finding.rationale}</p></section>
       <section><div className="section-label"><h3>Source evidence</h3><span>{finding.evidence.length} references · exact snapshot quotes</span></div><div className="evidence-chain">{finding.evidence.map((e, i) => <div className={`evidence-card evidence-${e.role}`} key={`${e.path}-${e.start_line}-${i}`}>

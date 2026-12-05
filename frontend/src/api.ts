@@ -40,6 +40,12 @@ export interface AreaSummary { id: string; label: string; count: number; open: n
 export interface AreaAssignment { finding_id: string; area: string; label: string; origin: 'inferred' | 'human'; reason: string }
 export interface AreaMap { areas: AreaSummary[]; assignments: AreaAssignment[] }
 
+export type HistoryStatus = 'new' | 'carried' | 'suspect'
+export interface PriorDecision { analysis_id: string; analysis_created_at: string; revision: string; branch: string; finding_id: string; decision_id: string; action: Decision['action']; reviewer: string; note: string; created_at: string }
+export interface EvidenceChange { kind: 'moved' | 'quote_changed' | 'added' | 'removed'; role: Evidence['role']; path: string; before: string | null; after: string | null }
+export interface FindingHistory { finding_id: string; status: HistoryStatus; fingerprint: string; evidence_hash: string; prior: PriorDecision | null; changes: EvidenceChange[] }
+export interface AnalysisHistory { analysis_id: string; repository: string; compared_analyses: number; findings: FindingHistory[] }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
   if (!response.ok) {
@@ -62,6 +68,8 @@ export const api = {
   setArea: (analysis: string, finding: string, data: { label: string; reviewer: string }) => request<AreaMap>(`/analyses/${analysis}/findings/${finding}/area`, { method: 'POST', body: JSON.stringify(data) }),
   assumptionMap: (analysis: string) => request<AssumptionMap>(`/analyses/${analysis}/assumption-map`),
   link: (analysis: string, data: LinkRequest) => request<AssumptionMap>(`/analyses/${analysis}/assumption-map/links`, { method: 'POST', body: JSON.stringify(data) }),
+  history: (analysis: string) => request<AnalysisHistory>(`/analyses/${analysis}/history`),
+  carryOver: (analysis: string, finding: string, data: { reviewer: string; note?: string }) => request<Analysis>(`/analyses/${analysis}/findings/${finding}/carry-over`, { method: 'POST', body: JSON.stringify(data) }),
   graph: (analysis: string) => request<KnowledgeGraph>(`/analyses/${analysis}/graph`),
   propagation: (analysis: string, finding: string, includeProposed = false) => request<PropagationReport>(`/analyses/${analysis}/findings/${finding}/propagation?include_proposed=${includeProposed}`),
   traverse: (analysis: string, node: string, direction: 'upstream' | 'downstream', includeProposed = false) => request<TraversalResult>(`/analyses/${analysis}/graph/traverse?start=${encodeURIComponent(node)}&direction=${direction}&include_proposed=${includeProposed}`),
