@@ -41,7 +41,7 @@ export interface AreaAssignment { finding_id: string; area: string; label: strin
 export interface AreaMap { areas: AreaSummary[]; assignments: AreaAssignment[] }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
+  const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', 'X-TrustLens': '1', ...init?.headers } })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     const detail = body?.detail

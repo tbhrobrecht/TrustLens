@@ -3,6 +3,7 @@ import type { Artifact, AssumptionState, Decision, Finding, ReviewStatus } from 
 import { chainLabel } from '../lib/assumption-chain'
 import { Button } from './ui/button'
 import { citationLabel } from '../lib/source-citation'
+import { VisibleText } from '../lib/visible-text'
 
 export const statusLabel: Record<ReviewStatus, string> = { pending: 'Needs review', approved: 'Approved', rejected: 'Rejected', clarify: 'Clarification needed' }
 export function FindingDetail({ finding, number, artifacts = [], chain, areaSlot, onChain, onSource, onReview, onTrace }: { finding: Finding; number: number; artifacts?: Artifact[]; chain?: AssumptionState; areaSlot?: React.ReactNode; onChain?: () => void; onSource: (path: string, line: number, endLine?: number) => void; onReview?: (action: Decision['action']) => void; onTrace: () => void }) {
@@ -18,7 +19,7 @@ export function FindingDetail({ finding, number, artifacts = [], chain, areaSlot
       <section><div className="section-label"><h3>Source evidence</h3><span>{finding.evidence.length} references · exact snapshot quotes</span></div><div className="evidence-chain">{finding.evidence.map((e, i) => <div className={`evidence-card evidence-${e.role}`} key={`${e.path}-${e.start_line}-${i}`}>
         <div className="evidence-role">{e.role === 'human_requirement' ? 'Human requirement' : e.role === 'generated_decision' ? 'Generated decision' : 'Supporting context'}</div>
         <button className="source-link" onClick={() => onSource(e.path, e.start_line, e.end_line)} title="Inspect stored source without leaving this assumption"><FileCode2 size={14} /><span>{e.path}</span><span className="mono line-ref">{citationLabel(e, artifacts)}</span></button>
-        <pre>{e.quote}</pre>
+        <pre><VisibleText text={e.quote} /></pre>
       </div>)}</div>{!finding.evidence.length && <p>No source evidence was provided for this candidate.</p>}</section>
       <section className="impact-box"><h3>Potential downstream impact</h3><p>{finding.impact}</p></section>
       <details className="detail-disclosure" open><summary>Alternative interpretations <span>{finding.alternatives.length}</span></summary><ul className="alternatives">{finding.alternatives.map(a => <li key={a}>{a}</li>)}</ul>{!finding.alternatives.length && <p>No alternatives were supplied.</p>}</details>
