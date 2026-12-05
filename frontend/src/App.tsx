@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Activity, ArrowLeft, Check, ChevronLeft, ChevronRight, Code2, FileCode2, FlaskConical, GitBranch, Layers3, LoaderCircle, Monitor, Moon, Network, PanelLeftClose, PanelLeftOpen, Search, ShieldQuestion, Sun, X } from 'lucide-react'
-import { api, type Analysis, type AnalysisRequest, type AreaMap, type AssumptionMap as ChainMap, type AssumptionState, type Decision, type Finding, type LinkRequest, type RunSummary } from './api'
+import { api, type Analysis, type AnalysisRequest, type AreaMap, type AssumptionMap as ChainMap, type AnalysisHistory, type AssumptionState, type Decision, type Finding, type FindingHistory, type LinkRequest, type RunSummary } from './api'
 import { AssumptionMap } from './components/AssumptionMap'
 import { AreaBar, AreaPicker } from './components/AreaBar'
 import { chainLabel, changes, stateById } from './lib/assumption-chain'
@@ -8,6 +8,7 @@ import { Button } from './components/ui/button'
 import { Dialog } from './components/ui/dialog'
 import { RepositoryDialog } from './components/RepositoryDialog'
 import { ReviewDialog } from './components/ReviewDialog'
+import { activeHistory, CarryOverDialog, HistoryBanner, HistoryTag } from './components/FindingHistory'
 import { FindingDetail, statusLabel } from './components/FindingDetail'
 import { RepositoryBrowser } from './components/RepositoryBrowser'
 import { TraceabilityView } from './components/TraceabilityView'
@@ -56,6 +57,9 @@ export default function App() {
   const [linkError, setLinkError] = useState('')
   const [areaMap, setAreaMap] = useState<AreaMap | null>(null)
   const [area, setArea] = useState('all')
+  const [history, setHistory] = useState<AnalysisHistory | null>(null)
+  const [carryOpen, setCarryOpen] = useState(false)
+  const [carryError, setCarryError] = useState('')
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('trustlens.navExpanded') !== 'true' } catch { return true } })
   const [narrow, setNarrow] = useState(() => window.matchMedia?.('(max-width: 800px)').matches ?? false)
   const mobileNavigationOpen = narrow && !collapsed
@@ -92,14 +96,16 @@ export default function App() {
 
   const analysisId = analysis?.id
   useEffect(() => {
-    setChainMap(null); setLinkError(''); setAreaMap(null); setArea('all')
+    setChainMap(null); setLinkError(''); setAreaMap(null); setArea('all'); setHistory(null)
     if (!analysisId) return
     let live = true
     loadChain(analysisId).then(map => { if (live) setChainMap(map) })
     loadAreas(analysisId).then(map => { if (live) setAreaMap(map) })
+    loadHistory(analysisId).then(h => { if (live) setHistory(h) })
     return () => { live = false }
   }, [analysisId])
   const chainStates = useMemo(() => stateById(chainMap), [chainMap])
+  const historyOf = useMemo(() => new Map((history?.findings ?? []).map(h => [h.finding_id, h])), [history])
   const areaOf = useMemo(() => new Map((areaMap?.assignments ?? []).map(a => [a.finding_id, a])), [areaMap])
   const inArea = useMemo(() => area === 'all' ? null : new Set((areaMap?.assignments ?? []).filter(a => a.area === area).map(a => a.finding_id)), [area, areaMap])
   useEffect(() => { if (area !== 'all' && areaMap && !areaMap.areas.some(a => a.id === area)) setArea('all') }, [area, areaMap])
@@ -165,6 +171,17 @@ export default function App() {
       }
     } catch (e) { setReviewError(message(e)) } finally { setSaving(false) }
   }
+  async function acceptPrior(name: string, note: string) {
+    if (!analysis || !selected || saving) return
+    setSaving(true); setCarryError('')
+    try {
+      const saved = await api.carryOver(analysis.id, selected.id, { reviewer: name, note })
+      setAnalysis(saved); setReviewer(name); setCarryOpen(false)
+      void loadChain(saved.id).then(map => { if (map) setChainMap(map) })
+      void loadAreas(saved.id).then(areas => { if (areas) setAreaMap(areas) })
+      setNotice('Prior decision accepted and recorded as a new decision under your name.')
+    } catch (e) { setCarryError(message(e)) } finally { setSaving(false) }
+  }
   async function editLink(data: LinkRequest) {
     if (!analysis) return false
     setLinkBusy(true); setLinkError('')
@@ -222,9 +239,9 @@ export default function App() {
               <ReviewToolbar filters={filters} sort={sort} pending={pending} onFilter={changeFilter} onSort={setSort} narrow={narrow} visible={visible.length} total={findings.length} comparisons={comparisonIds.length} onCompare={() => { setComparing(true); setMobileDetail(true) }} onClearComparison={() => { setComparisonIds([]); setComparing(false) }} onClearFilters={() => { setFilters(initialFilters); setArea('all'); setMobileDetail(false) }} />
               <AreaBar map={areaMap} value={area} onChange={value => { setArea(value); setMobileDetail(false); setComparing(false) }} />
               {comparing ? <div className="comparison-view"><div className="comparison-heading"><h2>Compare candidate assumptions</h2><Button variant="outline" size="sm" onClick={() => setComparing(false)}>Back to review</Button></div><div className="comparison-columns">{compareFindings.map(f => <div key={f.id}><Button variant="outline" size="sm" onClick={() => openFinding(f.id)}>Review this assumption</Button><FindingDetail finding={f} number={findings.indexOf(f) + 1} onSource={openSource} onTrace={() => { selectGraphFinding(f.id); changeView('graph', 'focused') }} /></div>)}</div></div> : <ReviewSplit detailOpen={mobileDetail} list={
-                <div ref={listPanel} className="finding-list" role="region" aria-label="Candidate assumptions" onKeyDown={listKeys}><div className="list-column-label"><span>Candidate assumption</span><span>Potential impact</span></div>{visible.length ? visible.map(f => <div className={`finding-list-item ${selectedId === f.id ? 'selected' : ''}`} key={f.id}><FindingRow finding={f} index={findings.indexOf(f) + 1} chain={chainStates.get(f.id)} area={areaOf.get(f.id)?.label} selected={selectedId === f.id} onClick={() => inspect(f.id)} /><label className="compare-choice"><input type="checkbox" aria-label={`Compare ${f.title}`} checked={comparisonIds.includes(f.id)} disabled={comparisonIds.length === 2 && !comparisonIds.includes(f.id)} onChange={e => setComparisonIds(ids => e.target.checked ? [...ids, f.id] : ids.filter(id => id !== f.id))} /><span>Compare</span></label></div>) : <div className="empty-list"><Search size={24} /><h2>{findings.length ? 'No matching assumptions' : analysis.mode === 'unconfigured' ? 'Analysis is not configured' : 'No candidates in this scope'}</h2><p>{findings.length ? 'Change or clear filters to see more candidates.' : 'This does not establish that the repository is free of hidden assumptions.'}</p>{findings.length > 0 && <Button variant="outline" onClick={() => setFilters(initialFilters)}>Clear filters</Button>}</div>}</div>
+                <div ref={listPanel} className="finding-list" role="region" aria-label="Candidate assumptions" onKeyDown={listKeys}><div className="list-column-label"><span>Candidate assumption</span><span>Potential impact</span></div>{visible.length ? visible.map(f => <div className={`finding-list-item ${selectedId === f.id ? 'selected' : ''}`} key={f.id}><FindingRow finding={f} index={findings.indexOf(f) + 1} chain={chainStates.get(f.id)} history={activeHistory(f, historyOf.get(f.id))} area={areaOf.get(f.id)?.label} selected={selectedId === f.id} onClick={() => inspect(f.id)} /><label className="compare-choice"><input type="checkbox" aria-label={`Compare ${f.title}`} checked={comparisonIds.includes(f.id)} disabled={comparisonIds.length === 2 && !comparisonIds.includes(f.id)} onChange={e => setComparisonIds(ids => e.target.checked ? [...ids, f.id] : ids.filter(id => id !== f.id))} /><span>Compare</span></label></div>) : <div className="empty-list"><Search size={24} /><h2>{findings.length ? 'No matching assumptions' : analysis.mode === 'unconfigured' ? 'Analysis is not configured' : 'No candidates in this scope'}</h2><p>{findings.length ? 'Change or clear filters to see more candidates.' : 'This does not establish that the repository is free of hidden assumptions.'}</p>{findings.length > 0 && <Button variant="outline" onClick={() => setFilters(initialFilters)}>Clear filters</Button>}</div>}</div>
               } detail={
-                <div className="detail-panel" ref={detailPanel} role="region" aria-label="Assumption inspector">{selected && visible.some(f => f.id === selected.id) ? <><div className="inspector-navigation"><Button variant="ghost" size="sm" className="mobile-back" onClick={returnToList}><ArrowLeft size={16} />List</Button><span>{selectedIndex + 1} of {visible.length}</span><Button variant="ghost" size="icon" aria-label="Previous assumption" disabled={selectedIndex <= 0} onClick={() => navigateFinding(-1)}><ChevronLeft size={18} /></Button><Button variant="ghost" size="icon" aria-label="Next assumption" disabled={selectedIndex >= visible.length - 1} onClick={() => navigateFinding(1)}><ChevronRight size={18} /></Button></div><FindingDetail key={selected.id} finding={selected} number={findings.indexOf(selected) + 1} chain={chainStates.get(selected.id)} areaSlot={<AreaPicker key={areaOf.get(selected.id)?.label} assignment={areaOf.get(selected.id)} map={areaMap} reviewer={reviewer} onSave={(label, name) => moveArea(selected.id, label, name)} />} onChain={() => changeView('map')} onSource={openSource} onReview={action => { setReviewError(''); setReviewAction(action) }} onTrace={() => changeView('graph', 'focused')} /></> : <div className="detail-placeholder"><p>Select a candidate to inspect source evidence and decision provenance.</p></div>}</div>
+                <div className="detail-panel" ref={detailPanel} role="region" aria-label="Assumption inspector">{selected && visible.some(f => f.id === selected.id) ? <><div className="inspector-navigation"><Button variant="ghost" size="sm" className="mobile-back" onClick={returnToList}><ArrowLeft size={16} />List</Button><span>{selectedIndex + 1} of {visible.length}</span><Button variant="ghost" size="icon" aria-label="Previous assumption" disabled={selectedIndex <= 0} onClick={() => navigateFinding(-1)}><ChevronLeft size={18} /></Button><Button variant="ghost" size="icon" aria-label="Next assumption" disabled={selectedIndex >= visible.length - 1} onClick={() => navigateFinding(1)}><ChevronRight size={18} /></Button></div><FindingDetail key={selected.id} finding={selected} number={findings.indexOf(selected) + 1} chain={chainStates.get(selected.id)} areaSlot={<AreaPicker key={areaOf.get(selected.id)?.label} assignment={areaOf.get(selected.id)} map={areaMap} reviewer={reviewer} onSave={(label, name) => moveArea(selected.id, label, name)} />} historySlot={(() => { const h = activeHistory(selected, historyOf.get(selected.id)); return h && <HistoryBanner entry={h} onAccept={() => { setCarryError(''); setCarryOpen(true) }} onReview={() => { setReviewError(''); setReviewAction(h.prior!.action) }} /> })()} onChain={() => changeView('map')} onSource={openSource} onReview={action => { setReviewError(''); setReviewAction(action) }} onTrace={() => changeView('graph', 'focused')} /></> : <div className="detail-placeholder"><p>Select a candidate to inspect source evidence and decision provenance.</p></div>}</div>
               } />}
             </> : view === 'map' ? <div className="map-column"><AreaBar map={areaMap} value={area} onChange={setArea} /><AssumptionMap scope={inArea} areas={areaOf} findings={findings} map={chainMap} selectedId={selectedId} reviewer={reviewer} busy={linkBusy} error={linkError} onSelect={setSelectedId} onReview={action => { setReviewError(''); setReviewAction(action) }} onOpen={openFinding} onLink={editLink} /></div> : view === 'graph' ? <TraceabilityView mode={graphMode} onModeChange={setGraphMode} narrow={narrow} analysis={analysis} selectedFindingId={selectedId} onFinding={selectGraphFinding} onSource={openSource} /> : view === 'repository' ? <><div className="view-context"><span>Immutable source snapshot</span>{selected && <Button size="sm" variant="outline" onClick={() => openFinding(selected.id)}>Return to assumption</Button>}</div><RepositoryBrowser analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line })} /></> : <div className="activity-list"><p className="view-context">Append-only human decisions · reviewer names are self-declared.</p>{activity.length ? activity.map(d => <article className="activity-entry" key={d.id}><div><div><strong>{d.reviewer}</strong><span className={`status status-${d.action}`}>{statusLabel[d.action]}</span><time>{new Date(d.created_at).toLocaleString()}</time></div><button className="text-button" onClick={() => openFinding(d.finding.id)}>{d.finding.title}</button><p>{d.note}</p></div></article>) : <div className="detail-placeholder"><Activity size={24} /><h2>No human decisions recorded</h2><p>Approve, reject, or request clarification from the assumption inspector.</p><Button variant="outline" onClick={() => setView('pool')}>Review assumptions</Button></div>}</div>}
           </section>
@@ -234,15 +251,18 @@ export default function App() {
     </div>
     <RepositoryDialog open={repoOpen} onOpenChange={setRepoOpen} onRun={run} busy={busy} />
     {selected && <ReviewDialog key={`${selected.id}-${reviewAction}`} action={reviewAction} finding={selected} onClose={() => setReviewAction(null)} onSubmit={saveDecision} busy={saving} error={reviewError} defaultReviewer={reviewer} />}
+    {selected && <CarryOverDialog key={`carry-${selected.id}-${carryOpen}`} open={carryOpen} entry={activeHistory(selected, historyOf.get(selected.id))} finding={selected} busy={saving} error={carryError} defaultReviewer={reviewer} onClose={() => setCarryOpen(false)} onSubmit={(name, note) => void acceptPrior(name, note)} />}
     {analysis && <Dialog open={sourcePreview} onOpenChange={setSourcePreview} title="Source evidence" description={`Stored snapshot ${analysis.snapshot.revision.slice(0, 12)}. Cited lines are highlighted.`} wide><div className="source-preview-actions"><Button variant="outline" size="sm" onClick={() => { setSourcePreview(false); setView('repository') }}>Open repository explorer</Button></div><RepositoryBrowser analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line })} /></Dialog>}
   </div>
 }
 
+/** History is advisory; failures never block reviewing. */
+function loadHistory(id: string) { return Promise.resolve().then(() => api.history(id)).then(h => h ?? null, () => null) }
 function loadAreas(id: string) { return Promise.resolve().then(() => api.areas(id)).then(map => map ?? null, () => null) }
 /** The map is an optional view; failures never block reviewing. */
 function loadChain(id: string) { return Promise.resolve().then(() => api.assumptionMap(id)).then(map => map ?? null, () => null) }
 function message(error: unknown) { return error instanceof Error ? error.message : 'Something went wrong. Please try again.' }
 const flagged = new Set(['blocked', 'covered', 'invalidated'])
-function FindingRow({ finding: f, index, chain, area, selected, onClick }: { finding: Finding; index: number; chain?: AssumptionState; area?: string; selected: boolean; onClick: () => void }) {
-  return <button data-finding={f.id} className="finding-row" onClick={onClick} aria-pressed={selected}><div className="finding-row-top"><span className="mono finding-id">ASM-{String(index).padStart(3, '0')}</span><span className={`severity severity-${f.severity}`}>{f.severity}</span></div><h3>{f.title}</h3><p>{f.rationale}</p><div className="finding-row-bottom"><span className={`status status-${f.status}`}>{statusLabel[f.status]}</span>{chain && flagged.has(chain.state) && <span className={`chain-pill chain-pill-${chain.state}`}>{chainLabel[chain.state]}</span>}<span className="tag">{area ?? f.category}</span><span title={f.affected_artifacts.join(', ')}><FileCode2 size={13} />{f.affected_artifacts.length} files</span></div></button>
+function FindingRow({ finding: f, index, chain, history, area, selected, onClick }: { finding: Finding; index: number; chain?: AssumptionState; history?: FindingHistory; area?: string; selected: boolean; onClick: () => void }) {
+  return <button data-finding={f.id} className="finding-row" onClick={onClick} aria-pressed={selected}><div className="finding-row-top"><span className="mono finding-id">ASM-{String(index).padStart(3, '0')}</span><span className={`severity severity-${f.severity}`}>{f.severity}</span></div><h3>{f.title}</h3><p>{f.rationale}</p><div className="finding-row-bottom"><span className={`status status-${f.status}`}>{statusLabel[f.status]}</span>{chain && flagged.has(chain.state) && <span className={`chain-pill chain-pill-${chain.state}`}>{chainLabel[chain.state]}</span>}<HistoryTag entry={history} /><span className="tag">{area ?? f.category}</span><span title={f.affected_artifacts.join(', ')}><FileCode2 size={13} />{f.affected_artifacts.length} files</span></div></button>
 }
