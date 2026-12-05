@@ -12,6 +12,7 @@ from .graph_builder import BUILDER_VERSION, build_graph
 from .graph_models import GraphEdge, GraphNode, KnowledgeGraph
 from .graph_validation import validate_graph
 from .migrations import migrate
+from .history import AnalysisHistory, CarryOverRequest, analysis_history, carry_note
 from .persistence_time import utc_now
 from .controlled_experiments import VerificationAttachment, VerificationRequest, run_controlled
 
@@ -184,3 +185,27 @@ class Store:
                 return None
             db.execute("INSERT INTO area_assignments (analysis_id, created_at, payload) VALUES (?, ?, ?)", (analysis_id, utc_now(), record.model_dump_json()))
             return area_map(analysis, self._read_areas(db, analysis_id))
+
+    def history(self, analysis_id: str, limit: int = 20) -> AnalysisHistory | None:
+        """Compare with earlier analyses of the same repository (any branch). Read-only."""
+        with self.connect() as db:
+            row = db.execute("SELECT rowid FROM analyses WHERE id = ?", (analysis_id,)).fetchone()
+            if row is None:
+                return None
+            current = self._read_analysis(db, analysis_id)
+            ids = [r[0] for r in db.execute(
+                "SELECT id FROM analyses WHERE rowid < ? AND json_extract(payload, '$.snapshot.repository') = ? ORDER BY rowid DESC LIMIT ?",
+                (row[0], current.snapshot.repository, limit))]
+            return analysis_history(current, [self._read_analysis(db, i) for i in ids])
+
+    def carry_over(self, analysis_id: str, finding_id: str, request: CarryOverRequest) -> Analysis | None:
+        """Records an explicit, new decision that references the carried one.
+
+        Raises ValueError when there is nothing safe to carry (new or suspect)."""
+        history = self.history(analysis_id)
+        entry = None if history is None else next((e for e in history.findings if e.finding_id == finding_id), None)
+        if entry is None:
+            return None
+        if entry.status != "carried" or entry.prior is None:
+            raise ValueError("Evidence changed since the prior decision; review this assumption again" if entry.status == "suspect" else "No prior decision to carry over")
+        return self.decide(analysis_id, finding_id, DecisionRequest(action=entry.prior.action, reviewer=request.reviewer, note=carry_note(entry.prior, request.note)))

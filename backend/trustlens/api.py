@@ -19,6 +19,7 @@ from .benchmark_inputs import list_benchmarks, load_benchmark
 from .areas import AreaMap, AreaRecord, AreaRequest
 from .assumption_chain import AssumptionMap, DependencyRequest
 from .controlled_experiments import VerificationRequest, VerificationAttachment
+from .history import AnalysisHistory, CarryOverRequest
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -162,6 +163,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not request.mapping_note.strip():
             raise HTTPException(422, "Explain the fixture correspondence")
         result = app.state.store.run_verification(analysis_id, finding_id, request)
+        if result is None:
+            raise HTTPException(404, "Analysis or finding not found")
+        return result
+
+    @app.get("/api/analyses/{analysis_id}/history", response_model=AnalysisHistory)
+    def history(analysis_id: str):
+        result = app.state.store.history(analysis_id)
+        if result is None:
+            raise HTTPException(404, "Analysis not found")
+        return result
+
+    @app.post("/api/analyses/{analysis_id}/findings/{finding_id}/carry-over", response_model=Analysis, status_code=201)
+    def carry_over(analysis_id: str, finding_id: str, request: CarryOverRequest):
+        if not request.reviewer.strip():
+            raise HTTPException(422, "A reviewer name is required")
+        try:
+            result = app.state.store.carry_over(analysis_id, finding_id, request)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
         if result is None:
             raise HTTPException(404, "Analysis or finding not found")
         return result
