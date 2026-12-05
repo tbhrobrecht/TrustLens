@@ -4,7 +4,7 @@ from uuid import uuid4
 from .analysis import AnalysisError, OpenAICompatibleEngine, validate_evidence
 from .config import Settings
 from .discovery import DISCOVERY_VERSION, discover_assumptions, discover_relationships, relationship_key, validate_promotion_proposals, validate_relationships
-from .models import Analysis, DiscoveredRelationship, Finding, Snapshot
+from .models import Analysis, AssumptionAssessment, DiscoveredRelationship, Finding, Snapshot
 from .persistence_time import utc_now
 
 
@@ -17,20 +17,22 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     semantic_promotions = []
     llm_run = None
     semantic_relationships = []
+    requirement_paths = [artifact.path for artifact in snapshot.artifacts if artifact.kind == "requirements"]
     if method != "static":
         if not settings.llm_configured:
-            raise AnalysisError("Semantic analysis requires LLM_BASE_URL, LLM_API_KEY and LLM_MODEL; select static analysis to work offline.")
-        semantic_engine = engine or OpenAICompatibleEngine(settings)
-        output = await semantic_engine.analyze_bundle(snapshot)
-        llm_run = getattr(semantic_engine, "last_run", None)
-        candidates = output.findings
-        semantic_promotions = output.promotions
-        semantic_relationships = output.relationships
+            raise AnalysisError("Semantic analysis requires LLM_BASE_URL, LLM_API_KEY and LLM_MODEL; select static analysis to work offline.", "not_configured")
         model = settings.llm_model
+        if requirement_paths:
+            semantic_engine = engine or OpenAICompatibleEngine(settings)
+            output = await semantic_engine.analyze_bundle(snapshot)
+            llm_run = getattr(semantic_engine, "last_run", None)
+            candidates = output.findings
+            semantic_promotions = output.promotions
+            semantic_relationships = output.relationships
         # Static corroboration wins for identical anchors; inferred-only edges
         # remain separate proposals, never relabeled deterministic by citation checks.
         known = {relationship_key(r) for r in relationships}
-        for proposal in output.relationships:
+        for proposal in semantic_relationships:
             inferred = DiscoveredRelationship(**proposal.model_dump(), origin="llm_inferred", rule="llm_semantic_relationship_v1")
             if relationship_key(inferred) not in known:
                 relationships.append(inferred)
@@ -40,7 +42,10 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     validate_promotion_proposals(semantic_promotions, snapshot)
     snapshot = snapshot.model_copy(deep=True)
     snapshot.warnings.extend(warnings)
-    if not any(artifact.kind == "requirements" for artifact in snapshot.artifacts):
-        snapshot.warnings.append("No requirements artifact selected; absence of candidates does not establish authorization.")
+    if method != "static" and settings.llm_request_format == "compact" and llm_run:
+        snapshot.warnings.append(f"Compact semantic review, at most {settings.llm_max_findings} candidate hypotheses. Evidence quotes were copied from model-selected snapshot line IDs, not generated or repaired. Static discovery supplies graph links; completeness is not established.")
+    if not requirement_paths:
+        snapshot.warnings.append("Assumption assessment not run: no recognized requirements baseline was included. Zero candidates is not a clean review. Include the project instructions or requirements; static source structure remains available.")
+    assessment = AssumptionAssessment(status="completed" if requirement_paths else "missing_requirements", message="Comparison completed against the selected requirements baseline; no completeness or authorization guarantee." if requirement_paths else "No recognized requirements baseline was included. Requirement-backed assumption assessment was not run.", requirement_paths=requirement_paths, llm_inference_performed=llm_run is not None)
     snapshot.warnings.append("Automatic static analysis uses bounded lexical/syntax rules for explicit gaps and introduced qualifiers; no code was executed." if method == "static" else "Semantic relationships are LLM-inferred hypotheses; static checks verify source/syntax, not human intent.")
-    return Analysis(id=str(uuid4()), created_at=utc_now(), mode="static" if method == "static" else "hybrid" if method == "hybrid" else "llm", model=model, snapshot=snapshot, findings=[Finding(**candidate.model_dump(), id=str(uuid4())) for candidate in candidates], relationships=relationships, discovery_version=DISCOVERY_VERSION, semantic_promotions=semantic_promotions, llm_run=llm_run, semantic_relationships=semantic_relationships)
+    return Analysis(id=str(uuid4()), created_at=utc_now(), mode="static" if method == "static" else "hybrid" if method == "hybrid" else "llm", model=model, snapshot=snapshot, findings=[Finding(**candidate.model_dump(), id=str(uuid4())) for candidate in candidates], assessment=assessment, relationships=relationships, discovery_version=DISCOVERY_VERSION, semantic_promotions=semantic_promotions, llm_run=llm_run, semantic_relationships=semantic_relationships)

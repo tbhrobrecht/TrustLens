@@ -1,6 +1,8 @@
 """Read text only. Repository content is never imported, installed or executed."""
 import base64
+import asyncio
 import hashlib
+import os
 import re
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote, urlparse
@@ -10,8 +12,8 @@ import httpx
 from .config import ROOT, Settings
 from .models import AnalysisRequest, Artifact, Snapshot
 
-EXTENSIONS = {".md", ".txt", ".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".yaml", ".yml", ".toml", ".java", ".go", ".rs", ".sql", ".cs", ".css", ".html"}
-EXCLUDED = {"node_modules", ".git", ".venv", "venv", "dist", "build", "vendor", "__pycache__", ".aws", ".ssh"}
+EXTENSIONS = {".md", ".txt", ".pdf", ".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".yaml", ".yml", ".toml", ".java", ".go", ".rs", ".sql", ".cs", ".css", ".html"}
+EXCLUDED = {"node_modules", ".git", ".venv", "venv", "dist", "build", "vendor", "__pycache__", ".aws", ".ssh", ".local"}
 
 
 class IngestionError(ValueError):
@@ -22,11 +24,13 @@ def artifact_kind(path: str) -> str:
     name = path.lower()
     if "requirement" in name:
         return "requirements"
+    if name.endswith((".pdf", ".md", ".txt")) and any(word in name for word in ("worksheet", "instructions")):
+        return "requirements"
     if "spec" in name and name.endswith((".md", ".txt")):
         return "specification"
     if "test" in name:
         return "test"
-    return "other" if name.endswith((".md", ".txt", ".json", ".yaml", ".toml")) else "code"
+    return "other" if name.endswith((".md", ".txt", ".pdf", ".json", ".yaml", ".toml")) else "code"
 
 
 def selected(path: str, scope: str) -> bool:
@@ -39,42 +43,136 @@ def selected(path: str, scope: str) -> bool:
     return p.suffix.lower() in EXTENSIONS and (not scope or path == scope or path.startswith(scope + "/"))
 
 
+def selected_for_request(path: str, request: AnalysisRequest) -> bool:
+    return selected(path, "") and (selected(path, request.scope) or path in request.requirement_paths)
+
+
+def baseline_selection(artifacts: list[Artifact], request: AnalysisRequest, warnings: list[str]) -> None:
+    missing = set(request.requirement_paths) - {a.path for a in artifacts}
+    if missing:
+        raise IngestionError("A selected requirements baseline was excluded, unreadable, unsupported or outside input bounds: " + ", ".join(sorted(missing)))
+    for artifact in artifacts:
+        if artifact.path in request.requirement_paths:
+            artifact.kind = "requirements"
+    if request.requirement_paths:
+        warnings.append("Requirements baselines explicitly selected by repository path; authorship and approval remain unverified. Baselines are included alongside the generated-file scope.")
+
+
+def source_byte_limit(path: str, settings: Settings) -> int:
+    return settings.max_pdf_source_bytes if path.lower().endswith(".pdf") else settings.max_file_bytes
+
+
+def decode_artifact(path: str, data: bytes, settings: Settings, warnings: list[str]) -> Artifact | None:
+    if len(data) > source_byte_limit(path, settings):
+        warnings.append(f"Skipped oversized file: {path}")
+        return None
+    if path.lower().endswith(".pdf"):
+        from .pdf_text import extract_pdf
+        try:
+            result = extract_pdf(data, settings)
+        except ValueError as exc:
+            warnings.append(f"Skipped PDF {path}: {exc}")
+            return None
+        warnings.extend(f"{path}: {warning}" for warning in result.pop("warnings"))
+        return Artifact(path=path, kind=artifact_kind(path), size_bytes=len(result["content"].encode()),
+                        media_type="application/pdf", source_sha256=hashlib.sha256(data).hexdigest(),
+                        source_size_bytes=len(data), **result)
+    try:
+        content = data.decode("utf-8")
+    except UnicodeDecodeError:
+        warnings.append(f"Skipped non-UTF-8 file: {path}")
+        return None
+    if "\x00" in content:
+        warnings.append(f"Skipped binary file: {path}")
+        return None
+    return Artifact(path=path, content=content, size_bytes=len(data), kind=artifact_kind(path))
+
+
+PDF_NOTICE = "PDF text was extracted locally with page-to-line mappings. Quotes refer to extracted snapshot text; verify layout against the original PDF. Instruction-document classification does not verify human authorship or approval."
+
+
 def build_artifacts(files: list[tuple[str, bytes]], request: AnalysisRequest, settings: Settings, warnings: list[str]) -> list[Artifact]:
     artifacts = []
     total = 0
+    pdf_total = 0
     for path, data in files:
-        if not selected(path, request.scope):
+        if not selected_for_request(path, request):
             continue
-        if len(data) > settings.max_file_bytes:
-            warnings.append(f"Skipped oversized file: {path}")
+        if path.lower().endswith(".pdf"):
+            pdf_total += len(data)
+            if pdf_total > settings.max_pdf_total_bytes:
+                warnings.append(f"Skipped PDF source-budget overflow: {path}")
+                continue
+        artifact = decode_artifact(path, data, settings, warnings)
+        if artifact is None:
             continue
-        if total + len(data) > settings.max_total_bytes or len(artifacts) >= min(request.max_files, settings.max_files):
+        if total + artifact.size_bytes > settings.max_total_bytes or len(artifacts) >= min(request.max_files, settings.max_files):
             warnings.append("Selection limit reached; this snapshot is partial.")
             break
-        try:
-            content = data.decode("utf-8")
-        except UnicodeDecodeError:
-            warnings.append(f"Skipped non-UTF-8 file: {path}")
-            continue
-        if "\x00" in content:
-            warnings.append(f"Skipped binary file: {path}")
-            continue
-        total += len(data)
-        artifacts.append(Artifact(path=path, content=content, size_bytes=len(data), kind=artifact_kind(path)))
+        total += artifact.size_bytes
+        artifacts.append(artifact)
     if not artifacts:
         raise IngestionError("No eligible UTF-8 files in this scope. Try a broader file or folder path.")
+    if any(a.media_type == "application/pdf" for a in artifacts):
+        warnings.append(PDF_NOTICE)
+    baseline_selection(artifacts, request, warnings)
     return artifacts
 
 
 def ingest_demo(request: AnalysisRequest, settings: Settings) -> Snapshot:
     root = ROOT / "demo_repository"
-    files = [(p.relative_to(root).as_posix(), p.read_bytes()) for p in sorted(root.rglob("*")) if p.is_file() and not p.is_symlink() and selected(p.relative_to(root).as_posix(), request.scope)]
+    files = [(p.relative_to(root).as_posix(), p.read_bytes()) for p in sorted(root.rglob("*")) if p.is_file() and not p.is_symlink() and selected_for_request(p.relative_to(root).as_posix(), request)]
     warnings: list[str] = []
     artifacts = build_artifacts(files, request, settings, warnings)
     digest = hashlib.sha256()
     for artifact in artifacts:
         digest.update(artifact.path.encode() + b"\0" + artifact.content.encode() + b"\0")
     return Snapshot(repository="trustlens / booking-service", branch="local-demo", revision=digest.hexdigest(), source="demo", scope=request.scope, artifacts=artifacts, warnings=warnings)
+
+
+def ingest_local(request: AnalysisRequest, settings: Settings) -> Snapshot:
+    """Only the server-configured root is accessible; no client-supplied disk paths."""
+    if not settings.local_root:
+        raise IngestionError("Set TRUSTLENS_LOCAL_ROOT to the local repository directory on the backend server.")
+    root = Path(settings.local_root).resolve()
+    if not root.is_dir():
+        raise IngestionError("TRUSTLENS_LOCAL_ROOT must be an existing directory.")
+    warnings = ["Local working-tree snapshot, identified by selected-content SHA-256; not a Git commit or verified authorship. Files may change during acquisition."]
+
+    def safe(path: Path) -> bool:
+        return not path.is_symlink() and not getattr(path, "is_junction", lambda: False)() and path.resolve().is_relative_to(root)
+
+    def files():
+        scanned = 0
+        def unreadable(error):
+            raise error
+        for folder, directories, names in os.walk(root, followlinks=False, onerror=unreadable):
+            scanned += 1
+            if scanned > 10000:
+                warnings.append("Local scan limit reached; this snapshot is partial.")
+                return
+            directories[:] = sorted(d for d in directories if d not in EXCLUDED and safe(Path(folder) / d))
+            for name in sorted(names):
+                scanned += 1
+                if scanned > 10000:
+                    warnings.append("Local scan limit reached; this snapshot is partial.")
+                    return
+                path = Path(folder) / name
+                relative = path.relative_to(root).as_posix()
+                if selected_for_request(relative, request) and safe(path) and path.is_file():
+                    with path.open("rb") as source:
+                        yield relative, source.read(source_byte_limit(relative, settings) + 1)
+
+    try:
+        artifacts = build_artifacts(files(), request, settings, warnings)
+    except OSError as exc:
+        raise IngestionError("A selected local file could not be read; check access and retry the snapshot.") from exc
+    digest = hashlib.sha256()
+    for artifact in artifacts:
+        digest.update(artifact.path.encode() + b"\0" + artifact.content.encode() + b"\0")
+        if artifact.source_sha256:
+            digest.update(artifact.source_sha256.encode() + b"\0")
+    return Snapshot(repository="local / " + root.name, branch="working-tree", revision=digest.hexdigest(), source="local", scope=request.scope, artifacts=artifacts, warnings=warnings)
 
 
 def parse_github_url(url: str) -> tuple[str, str]:
@@ -95,8 +193,23 @@ async def ingest_github(request: AnalysisRequest, settings: Settings, transport=
     prefix = f"/repos/{owner}/{repo}"
     warnings: list[str] = []
     async with httpx.AsyncClient(base_url="https://api.github.com", headers=headers, timeout=30, follow_redirects=False, transport=transport) as client:
+        async def fetch(path: str, **kwargs):
+            # Immutable GETs may be retried after an interrupted transfer. This
+            # never retries inference or changes the selected commit/provider.
+            for attempt in range(2):
+                try:
+                    response = await client.get(path, **kwargs)
+                    if response.status_code >= 500 and attempt == 0:
+                        await asyncio.sleep(.2)
+                        continue
+                    return response
+                except httpx.RequestError:
+                    if attempt:
+                        raise
+            raise AssertionError("unreachable")
+
         async def get(path: str):
-            response = await client.get(path)
+            response = await fetch(path)
             if response.status_code != 200:
                 messages = {404: "Repository or branch not found.", 403: "GitHub access denied or rate limit reached.", 429: "GitHub rate limit reached."}
                 raise IngestionError(messages.get(response.status_code, f"GitHub returned HTTP {response.status_code}."))
@@ -111,25 +224,57 @@ async def ingest_github(request: AnalysisRequest, settings: Settings, transport=
         tree = await get(f"{prefix}/git/trees/{tree_sha}?recursive=1")
         if tree.get("truncated"):
             raise IngestionError("GitHub truncated this repository tree. Choose a smaller repository for this milestone.")
-        files = []
+        artifacts = []
         total = 0
+        pdf_total = 0
         for item in sorted(tree["tree"], key=lambda x: x["path"]):
             path = item["path"]
-            if item["type"] != "blob" or item.get("mode") not in {"100644", "100755"} or not selected(path, request.scope):
+            if item["type"] != "blob" or item.get("mode") not in {"100644", "100755"} or not selected_for_request(path, request):
                 continue
-            if item.get("size", settings.max_file_bytes + 1) > settings.max_file_bytes:
+            limit = source_byte_limit(path, settings)
+            if item.get("size", limit + 1) > limit:
                 warnings.append(f"Skipped oversized file: {path}")
                 continue
-            if len(files) >= min(request.max_files, settings.max_files) or total + item["size"] > settings.max_total_bytes:
+            if len(artifacts) >= min(request.max_files, settings.max_files):
                 warnings.append("Selection limit reached; this snapshot is partial.")
                 break
-            blob = await get(f"{prefix}/git/blobs/{quote(item['sha'], safe='')}")
-            if blob.get("encoding") != "base64":
-                warnings.append(f"Skipped unsupported encoding: {path}")
+            if path.lower().endswith(".pdf") and pdf_total + item["size"] > settings.max_pdf_total_bytes:
+                warnings.append(f"Skipped PDF source-budget overflow: {path}")
                 continue
-            data = base64.b64decode(blob["content"])
-            total += len(data)
-            files.append((path, data))
-    artifacts = build_artifacts(files, request, settings, warnings)
+            if path.lower().endswith(".pdf"):
+                # Avoid base64 expansion for binary documents; keep the request on
+                # the pinned GitHub blob endpoint and never forward credentials.
+                response = await fetch(f"{prefix}/git/blobs/{quote(item['sha'], safe='')}", headers={"Accept": "application/vnd.github.raw+json"})
+                if response.status_code != 200:
+                    raise IngestionError(f"GitHub could not read PDF blob (HTTP {response.status_code}).")
+                data = response.content
+                if response.headers.get("content-type", "").startswith("application/json"):
+                    blob = response.json()
+                    if blob.get("encoding") != "base64":
+                        raise IngestionError("GitHub returned an unsupported PDF blob encoding.")
+                    data = base64.b64decode(blob["content"], validate=True)
+                if hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() != item["sha"]:
+                    raise IngestionError("PDF blob checksum disagrees with the pinned GitHub tree.")
+            else:
+                blob = await get(f"{prefix}/git/blobs/{quote(item['sha'], safe='')}")
+                if blob.get("encoding") != "base64":
+                    warnings.append(f"Skipped unsupported encoding: {path}")
+                    continue
+                data = base64.b64decode(blob["content"])
+            if path.lower().endswith(".pdf"):
+                pdf_total += len(data)
+            artifact = await asyncio.to_thread(decode_artifact, path, data, settings, warnings)
+            if artifact is None:
+                continue
+            if total + artifact.size_bytes > settings.max_total_bytes:
+                warnings.append("Selection limit reached; this snapshot is partial.")
+                break
+            total += artifact.size_bytes
+            artifacts.append(artifact)
+    if not artifacts:
+        raise IngestionError("No eligible readable files in this scope. Try a broader file or folder path.")
+    if any(a.media_type == "application/pdf" for a in artifacts):
+        warnings.append(PDF_NOTICE)
+    baseline_selection(artifacts, request, warnings)
     return Snapshot(repository=f"{owner} / {repo}", branch=request.branch, revision=revision, source="github", scope=request.scope, artifacts=artifacts, warnings=warnings)
 

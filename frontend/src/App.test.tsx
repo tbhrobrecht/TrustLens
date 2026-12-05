@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { api, type Analysis } from './api'
 
-vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn(), graph: vi.fn(), propagation: vi.fn(), traverse: vi.fn(), assumptionMap: vi.fn(), link: vi.fn(), areas: vi.fn(), setArea: vi.fn() } }))
+vi.mock('./api', () => ({ api: { list: vi.fn(), get: vi.fn(), analyze: vi.fn(), decide: vi.fn(), graph: vi.fn(), propagation: vi.fn(), traverse: vi.fn(), assumptionMap: vi.fn(), link: vi.fn(), areas: vi.fn(), setArea: vi.fn(), llmStatus: vi.fn(), verifyLLM: vi.fn() } }))
 import type { AssumptionMap as ChainMap } from './api'
 
 const fixture: Analysis = {
@@ -21,6 +21,7 @@ const fixture: Analysis = {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(api.llmStatus).mockResolvedValue({ configured: false, model: null, endpoint_scope: 'loopback', reachable: null, model_available: null, inference_verified: null, verified_at: null, error_code: null })
   vi.mocked(api.list).mockResolvedValue([{ id: fixture.id, created_at: fixture.created_at, repository: fixture.snapshot.repository }])
   vi.mocked(api.get).mockResolvedValue(structuredClone(fixture))
 })
@@ -136,6 +137,33 @@ describe('scoping by area', () => {
     await waitFor(() => expect(api.setArea).toHaveBeenCalledWith('run-1', 'finding-2', { label: 'Payments', reviewer: 'Alex' }))
     expect(await within(screen.getByRole('group', { name: 'Scope by area' })).findByRole('button', { name: /Payments/ })).toBeInTheDocument()
   })
+})
+
+it('shows the blocked assessment prominently when reopening an old zero-result review', async () => {
+  const saved = structuredClone(fixture)
+  saved.mode = 'hybrid'; saved.model = 'qwen3:8b'; saved.findings = []
+  saved.snapshot.artifacts = saved.snapshot.artifacts.filter(a => a.kind !== 'requirements')
+  vi.mocked(api.get).mockResolvedValue(saved)
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Requirements baseline missing' })).toBeInTheDocument()
+  expect(screen.getByText('Assumption assessment not run.')).toBeInTheDocument()
+  expect(screen.getByText('Needs requirements baseline')).toBeInTheDocument()
+  expect(screen.queryByText(/Review ready/)).not.toBeInTheDocument()
+})
+
+it('does not display green review-ready success after a request with missing requirements', async () => {
+  const saved = structuredClone(fixture)
+  saved.id = 'new-blocked-review'
+  saved.mode = 'hybrid'; saved.findings = []; saved.snapshot.artifacts = []
+  saved.assessment = { status: 'missing_requirements', message: 'No baseline', requirement_paths: [], llm_inference_performed: false }
+  vi.mocked(api.analyze).mockResolvedValue(saved)
+  const user = userEvent.setup()
+  render(<App />)
+  await screen.findByText('Deterministic demo')
+  await user.click(screen.getByRole('button', { name: 'New review' }))
+  await user.click(screen.getByRole('button', { name: 'Start review' }))
+  expect(await screen.findByText('Assumption assessment not run.')).toBeInTheDocument()
+  expect(screen.queryByText(/Review ready/)).not.toBeInTheDocument()
 })
 
 describe('review workflow', () => {

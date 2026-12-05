@@ -9,7 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .analysis import AnalysisError, DemoEngine
 from .config import Settings
-from .ingestion import IngestionError, ingest_demo, ingest_github
+from .ingestion import IngestionError, ingest_demo, ingest_github, ingest_local
+from .llm_status import configuration_status, probe_llm, verification_snapshot
 from .models import Analysis, AnalysisRequest, DecisionRequest, Finding
 from .persistence import Store, utc_now
 from .graph_models import KnowledgeGraph, PropagationReport, TraversalResult
@@ -28,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.store = Store(config.database)
         app.state.analysis_lock = asyncio.Lock()
+        app.state.llm_verification = None
         yield
 
     app = FastAPI(title="TrustLens", version="0.1.0", lifespan=lifespan)
@@ -35,7 +37,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "llm_configured": config.llm_configured, "max_files": config.max_files, "max_file_bytes": config.max_file_bytes, "max_total_bytes": config.max_total_bytes}
+        return {"status": "ok", "llm_configured": config.llm_configured, "llm": configuration_status(config), "local_configured": bool(config.local_root), "max_files": config.max_files, "max_file_bytes": config.max_file_bytes, "max_total_bytes": config.max_total_bytes}
+
+    @app.get("/api/llm/status")
+    async def llm_status():
+        result = await probe_llm(config)
+        # Last successful inference is historical, separate from this fresh probe.
+        result["last_verification"] = app.state.llm_verification
+        return result
+
+    def record_inference(analysis: Analysis):
+        if analysis.llm_run:
+            app.state.llm_verification = {"inference_verified": True, "verified_at": utc_now(), "model": analysis.model, "response_model": analysis.llm_run.response_model, "request_sha256": analysis.llm_run.request_sha256}
+        return analysis
+
+    @app.post("/api/llm/verify")
+    async def verify_llm():
+        # Synthetic input only; never acquire repository contents for readiness.
+        if app.state.analysis_lock.locked():
+            raise HTTPException(409, "An analysis is already running.")
+        async with app.state.analysis_lock:
+            result = await probe_llm(config)
+            if not result["configured"] or result["reachable"] is False or result["model_available"] is False:
+                return result
+            try:
+                async with asyncio.timeout(config.llm_timeout_seconds):
+                    analysis = await automatic_analysis(verification_snapshot(), config, "hybrid")
+                record_inference(analysis)
+                result.update(reachable=True, model_available=True, inference_verified=True, verified_at=utc_now(), error_code=None, llm_run=analysis.llm_run.model_dump(mode="json"))
+            except (AnalysisError, TimeoutError) as exc:
+                result.update(inference_verified=False, error_code=exc.code if isinstance(exc, AnalysisError) else "timeout")
+            return result
 
     @app.get("/api/analyses")
     def list_analyses():
@@ -58,14 +90,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if app.state.analysis_lock.locked():
             raise HTTPException(409, "An analysis is already running. Please wait for it to finish.")
         async with app.state.analysis_lock:
+            phase = "repository acquisition"
             try:
-                async with asyncio.timeout(150):
-                    snapshot = ingest_demo(request, config) if request.source == "demo" else load_benchmark(request, config) if request.source == "benchmark" else await ingest_github(request, config)
+                async with asyncio.timeout(config.ingestion_timeout_seconds):
+                    snapshot = ingest_demo(request, config) if request.source == "demo" else ingest_local(request, config) if request.source == "local" else load_benchmark(request, config) if request.source == "benchmark" else await ingest_github(request, config)
+                phase = "analysis"
+                async with asyncio.timeout(config.llm_timeout_seconds + 60):
                     method = request.analysis_method
                     if request.source == "benchmark" and method == "default":
                         method = "static"
                     if method != "default":
-                        return app.state.store.save(await automatic_analysis(snapshot, config, method))
+                        return app.state.store.save(record_inference(await automatic_analysis(snapshot, config, method)))
                     mode = "unconfigured"
                     model = None
                     candidates = []
@@ -74,9 +109,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         candidates = await DemoEngine().analyze(snapshot)
                         snapshot.warnings.append("Curated deterministic demo hypotheses; no LLM analysis was performed.")
                     elif config.llm_configured:
-                        return app.state.store.save(await automatic_analysis(snapshot, config, "hybrid"))
+                        return app.state.store.save(record_inference(await automatic_analysis(snapshot, config, "hybrid")))
                     else:
-                        snapshot.warnings.append("Repository ingested only. Configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL to analyze GitHub content. No findings were generated.")
+                        snapshot.warnings.append("Repository ingested only. Configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL for semantic analysis. No findings were generated.")
                     if not any(a.kind == "requirements" for a in snapshot.artifacts):
                         snapshot.warnings.append("No requirements-named file is selected; requirement provenance may be unavailable.")
                     result = Analysis(id=str(uuid4()), created_at=utc_now(), mode=mode, model=model, snapshot=snapshot, findings=[Finding(**c.model_dump(), id=str(uuid4())) for c in candidates])
@@ -84,9 +119,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except IngestionError as exc:
                 raise HTTPException(422, str(exc)) from exc
             except AnalysisError as exc:
-                raise HTTPException(502, str(exc)) from exc
-            except (httpx.HTTPError, TimeoutError) as exc:
-                raise HTTPException(504, "Repository ingestion or analysis timed out or could not connect. Try a smaller scope.") from exc
+                raise HTTPException(504 if exc.code == "timeout" else 502, str(exc), headers={"X-TrustLens-Error": exc.code}) from exc
+            except TimeoutError as exc:
+                raise HTTPException(504, f"The {phase} exceeded the request deadline. No review was saved. For local inference, check model speed and prompt/context settings; repository size alone does not determine runtime.", headers={"X-TrustLens-Error": "analysis_deadline" if phase == "analysis" else "ingestion_timeout"}) from exc
+            except httpx.TimeoutException as exc:
+                raise HTTPException(504, "GitHub repository acquisition timed out. No review was saved; check connectivity to GitHub.", headers={"X-TrustLens-Error": "ingestion_timeout"}) from exc
+            except httpx.HTTPError as exc:
+                raise HTTPException(502, "GitHub repository acquisition could not connect. No review was saved; check connectivity to GitHub.", headers={"X-TrustLens-Error": "ingestion_connection"}) from exc
 
     def require_graph(analysis_id: str):
         graph = app.state.store.get_graph(analysis_id)
