@@ -107,7 +107,8 @@ def infer_links(analysis: Analysis) -> list[AssumptionLink]:
         for b in analysis.findings:
             if a.id == b.id:
                 continue
-            if any((e.path, e.start_line, e.end_line) in decisions for e in b.evidence if e.role == "supporting_context"):
+            if any((e.path, e.start_line, e.end_line) in decisions for e in b.evidence if e.role == "supporting_context") and not creates_cycle(links, a.id, b.id):
+                # Findings are visited in their stored order, so the later-inferred edge of a cycle is dropped deterministically.
                 links.append(AssumptionLink(id=link_id(a.id, b.id), upstream_id=a.id, downstream_id=b.id, relation="builds_on", origin="inferred", explanation="This assumption cites the upstream assumption's generated decision as part of its own basis. Inferred from shared evidence; remove it if the choices are independent."))
     return links
 
