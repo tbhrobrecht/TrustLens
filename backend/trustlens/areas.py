@@ -10,7 +10,7 @@ import re
 
 from pydantic import Field, field_validator
 
-from .models import Analysis, Finding, StrictModel
+from .models import Analysis, Finding, StrictModel, plain_text
 
 # (id, label, keywords). Keywords match word starts, so "notif" matches "notification".
 AREAS: list[tuple[str, str, tuple[str, ...]]] = [
@@ -61,7 +61,7 @@ class AreaRequest(StrictModel):
     def nonempty(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("A non-empty area and reviewer are required")
-        return value.strip()
+        return plain_text(value.strip())
 
 
 class AreaRecord(AreaRequest):

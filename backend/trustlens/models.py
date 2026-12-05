@@ -1,3 +1,4 @@
+import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -7,6 +8,14 @@ ReviewStatus = Literal["pending", "approved", "rejected", "clarify"]
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+def plain_text(value: str, allow_newlines: bool = False) -> str:
+    """Reject control and bidi/format characters that could spoof names in the audit log."""
+    allowed = {"\n", "\t", "\r"} if allow_newlines else set()
+    if any(unicodedata.category(ch) in {"Cc", "Cf"} and ch not in allowed for ch in value):
+        raise ValueError("Control or invisible formatting characters are not allowed")
+    return value
 
 
 class AnalysisRequest(StrictModel):
@@ -146,10 +155,10 @@ class DecisionRequest(StrictModel):
 
     @field_validator("reviewer", "note")
     @classmethod
-    def nonempty(cls, value: str) -> str:
+    def nonempty(cls, value: str, info) -> str:
         if not value.strip():
             raise ValueError("A non-empty reviewer and decision note are required")
-        return value.strip()
+        return plain_text(value.strip(), allow_newlines=info.field_name == "note")
 
 
 class Decision(DecisionRequest):

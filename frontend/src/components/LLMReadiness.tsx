@@ -23,7 +23,7 @@ export function LLMReadiness() {
   }
   return <div className="info-box" aria-live="polite">
     {status ? <>
-      <p>{status.model || 'No model selected'} · {status.endpoint_scope === 'loopback' ? 'Local endpoint' : 'Explicit remote endpoint'}</p>
+      <p>{status.model || 'No model selected'} · {status.endpoint_scope === 'loopback' ? 'Local endpoint' : status.endpoint_scope === 'unset' ? 'No endpoint configured' : 'Explicit remote endpoint'}</p>
       {status.output_scope === 'findings' && <p>LLM assumption findings · Static graph links</p>}
       <p>Configured: {state(status.configured)} · Reachable: {state(status.reachable)} · Model available: {state(status.model_available)} · Verified inference: {state(verified)}</p>
       {status.last_verification && <p>Last successful inference: {status.last_verification.verified_at} ({status.last_verification.model}). Current availability is checked separately.</p>}

@@ -16,7 +16,7 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
-from .models import Analysis, Finding, ReviewStatus, StrictModel
+from .models import Analysis, Finding, ReviewStatus, StrictModel, plain_text
 
 Relation = Literal["follows_from", "builds_on"]
 ChainState = Literal["open", "blocked", "covered", "invalidated", "approved", "rejected", "clarify"]
@@ -35,7 +35,7 @@ class DependencyRequest(StrictModel):
     def nonempty(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("A reviewer name is required")
-        return value.strip()
+        return plain_text(value.strip())
 
 
 class AssumptionLink(StrictModel):
