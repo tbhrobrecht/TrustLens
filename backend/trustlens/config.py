@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore", populate_by_name=True)
     database: str = Field(default=str(ROOT / ".local/trustlens.sqlite3"), validation_alias="TRUSTLENS_DATABASE")
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173", validation_alias="TRUSTLENS_CORS_ORIGINS")
+    # Host-header allowlist (DNS-rebinding defence). "testserver" is FastAPI's TestClient host.
+    allowed_hosts: str = Field(default="127.0.0.1,localhost,::1,testserver", validation_alias="TRUSTLENS_ALLOWED_HOSTS")
+    max_request_bytes: int = Field(default=64_000, ge=1_000, le=10_000_000, validation_alias="TRUSTLENS_MAX_REQUEST_BYTES")
+    # Append-only review records (decisions, links, area moves, verifications) per analysis.
+    max_records_per_analysis: int = Field(default=2_000, ge=1, le=100_000, validation_alias="TRUSTLENS_MAX_RECORDS_PER_ANALYSIS")
     github_token: str = ""
     # No implicit hosted provider. A model must still be explicitly selected.
     llm_base_url: str = "http://localhost:11434/v1"

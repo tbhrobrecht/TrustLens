@@ -23,8 +23,8 @@ ChainState = Literal["open", "blocked", "covered", "invalidated", "approved", "r
 
 
 class DependencyRequest(StrictModel):
-    upstream_id: str = Field(min_length=1)
-    downstream_id: str = Field(min_length=1)
+    upstream_id: str = Field(min_length=1, max_length=128)
+    downstream_id: str = Field(min_length=1, max_length=128)
     relation: Relation = "builds_on"
     action: Literal["add", "remove"] = "add"
     reviewer: str = Field(min_length=1, max_length=100)

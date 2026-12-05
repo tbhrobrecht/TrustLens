@@ -1,0 +1,13 @@
+/* Visible markers for invisible bidi/format characters in repository text (Trojan Source). */
+.hidden-char {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 0 3px;
+  border: 1px solid var(--warning-border);
+  border-radius: 3px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 0.85em;
+  line-height: 1.2;
+  white-space: nowrap;
+}

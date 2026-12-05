@@ -17,9 +17,14 @@ from .persistence_time import utc_now
 from .controlled_experiments import VerificationAttachment, VerificationRequest, run_controlled
 
 
+class RecordLimitError(RuntimeError):
+    """An append-only review table reached its per-analysis cap."""
+
+
 class Store:
-    def __init__(self, path: str):
+    def __init__(self, path: str, max_records_per_analysis: int = 2_000):
         self.path = path
+        self.max_records = max_records_per_analysis
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.executescript("""
@@ -87,10 +92,17 @@ class Store:
             analysis = self._read_analysis(db, analysis_id)
             if analysis is None or not any(f.id == finding_id for f in analysis.findings):
                 return None
+            self._check_capacity(db, "decisions", analysis_id, "recorded decisions")
             db.execute("INSERT INTO decisions (id, analysis_id, finding_id, created_at, payload) VALUES (?, ?, ?, ?, ?)", (decision.id, analysis_id, finding_id, decision.created_at, decision.model_dump_json()))
             result = self._read_analysis(db, analysis_id)
             self._write_graph(db, build_graph(result, self._read_verifications(db, analysis_id)))
             return result
+
+    def _check_capacity(self, db, table: str, analysis_id: str, what: str):
+        # Table names are fixed literals from this module, never request data.
+        count = db.execute(f"SELECT COUNT(*) FROM {table} WHERE analysis_id = ?", (analysis_id,)).fetchone()[0]
+        if count >= self.max_records:
+            raise RecordLimitError(f"This review already has {count} {what}, the per-review limit. Start a new analysis to continue.")
 
     @staticmethod
     def _write_graph(db, graph: KnowledgeGraph):
@@ -135,6 +147,7 @@ class Store:
             analysis = self._read_analysis(db, analysis_id)
             if analysis is None or not any(f.id == finding_id for f in analysis.findings):
                 return None
+            self._check_capacity(db, "verification_results", analysis_id, "verification results")
             record = VerificationAttachment(analysis_id=analysis_id, finding_id=finding_id, revision=analysis.snapshot.revision, mapping_note=request.mapping_note.strip(), result=run_controlled(request.experiment))
             db.execute("INSERT INTO verification_results VALUES (?, ?, ?, ?)", (record.result.id, analysis_id, finding_id, record.model_dump_json()))
             self._write_graph(db, build_graph(analysis, self._read_verifications(db, analysis_id)))
@@ -159,6 +172,7 @@ class Store:
             ids = {f.id for f in analysis.findings}
             if request.upstream_id not in ids or request.downstream_id not in ids:
                 raise ValueError("Both assumptions must belong to this review")
+            self._check_capacity(db, "assumption_links", analysis_id, "link edits")
             records = self._read_links(db, analysis_id)
             if request.action == "add":
                 key = link_id(request.upstream_id, request.downstream_id)
@@ -183,6 +197,7 @@ class Store:
             analysis = self._read_analysis(db, analysis_id)
             if analysis is None or not any(f.id == record.finding_id for f in analysis.findings):
                 return None
+            self._check_capacity(db, "area_assignments", analysis_id, "area moves")
             db.execute("INSERT INTO area_assignments (analysis_id, created_at, payload) VALUES (?, ?, ?)", (analysis_id, utc_now(), record.model_dump_json()))
             return area_map(analysis, self._read_areas(db, analysis_id))
 

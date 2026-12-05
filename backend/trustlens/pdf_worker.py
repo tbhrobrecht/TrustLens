@@ -73,6 +73,17 @@ def limit_memory():
         raise ExtractionError("PDF parser memory isolation unavailable on this host")
 
 
+def limit_cpu(seconds: int):
+    """Hard CPU bound that holds even if the parent stops waiting."""
+    if sys.platform == "win32":
+        return
+    import resource
+    try:
+        resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds + 1))
+    except (ValueError, OSError):
+        pass  # The parent's wall-clock timeout still applies.
+
+
 def extract(data: bytes, max_pages: int, max_text_bytes: int) -> dict:
     from pypdf import PdfReader, __version__, apply_configuration
     with apply_configuration(maximum_declared_stream_length=8_000_000,
@@ -112,7 +123,8 @@ def extract(data: bytes, max_pages: int, max_text_bytes: int) -> dict:
 
 def main():
     limit_memory()
-    source_limit, page_limit, text_limit = map(int, sys.argv[1:])
+    source_limit, page_limit, text_limit, *cpu = map(int, sys.argv[1:])
+    limit_cpu(cpu[0] if cpu else 60)
     data = sys.stdin.buffer.read(source_limit + 1)
     if len(data) > source_limit:
         raise ExtractionError("PDF source exceeds the byte limit")

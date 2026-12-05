@@ -62,7 +62,7 @@ export interface SmellReport { source: string; scanned_paths: string[]; smells: 
 export type ExportFormat = 'md' | 'sarif' | 'prov'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
+  const response = await fetch('/api' + path, { ...init, headers: { 'Content-Type': 'application/json', 'X-TrustLens': '1', ...init?.headers } })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     const detail = body?.detail

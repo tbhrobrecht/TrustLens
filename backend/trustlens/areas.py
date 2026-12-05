@@ -24,6 +24,9 @@ LABELS = {area: label for area, label, _ in AREAS}
 PATTERNS = {area: re.compile(r"\b(?:" + "|".join(map(re.escape, words)) + r")", re.IGNORECASE) for area, _, words in AREAS}
 
 
+ID_MAX = 128
+
+
 def slug(label: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")[:40] or "other"
 
@@ -41,7 +44,7 @@ class AreaRequest(StrictModel):
 
 
 class AreaRecord(AreaRequest):
-    finding_id: str
+    finding_id: str = Field(min_length=1, max_length=ID_MAX)
 
 
 class AreaAssignment(StrictModel):

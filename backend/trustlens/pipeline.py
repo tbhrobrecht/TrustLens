@@ -1,4 +1,5 @@
 """Reusable automatic-analysis orchestration; no evaluation labels are accepted."""
+import asyncio
 from uuid import uuid4
 
 from .analysis import AnalysisError, OpenAICompatibleEngine, validate_evidence
@@ -11,8 +12,10 @@ from .persistence_time import utc_now
 async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str = "static", engine=None) -> Analysis:
     if method not in {"static", "hybrid", "llm_only"}:
         raise ValueError("Unknown automatic analysis method")
-    relationships, warnings = discover_relationships(snapshot) if method != "llm_only" else ([], [])
-    candidates = discover_assumptions(snapshot, relationships) if method == "static" else []
+    # CPU-bound static discovery runs in a worker thread so request deadlines fire
+    # and other API requests are served meanwhile.
+    relationships, warnings = await asyncio.to_thread(discover_relationships, snapshot) if method != "llm_only" else ([], [])
+    candidates = await asyncio.to_thread(discover_assumptions, snapshot, relationships) if method == "static" else []
     model = None
     semantic_promotions = []
     llm_run = None
@@ -37,9 +40,11 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
             if relationship_key(inferred) not in known:
                 relationships.append(inferred)
                 known.add(relationship_key(inferred))
-    validate_evidence(candidates, snapshot)
-    validate_relationships(relationships, snapshot)
-    validate_promotion_proposals(semantic_promotions, snapshot)
+    def validate():
+        validate_evidence(candidates, snapshot)
+        validate_relationships(relationships, snapshot)
+        validate_promotion_proposals(semantic_promotions, snapshot)
+    await asyncio.to_thread(validate)
     snapshot = snapshot.model_copy(deep=True)
     snapshot.warnings.extend(warnings)
     if method != "static" and settings.llm_request_format == "compact" and llm_run:
