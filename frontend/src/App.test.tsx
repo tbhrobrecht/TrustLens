@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.mocked(api.list).mockResolvedValue([{ id: fixture.id, created_at: fixture.created_at, repository: fixture.snapshot.repository }])
   vi.mocked(api.get).mockResolvedValue(structuredClone(fixture))
 })
-afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); window.history.replaceState(null, '', '/') })
 
 describe('assumption map', () => {
   const chained = () => {
@@ -61,7 +61,11 @@ describe('assumption map', () => {
     await user.type(within(dialog).getByLabelText('Reviewer name'), 'Alex')
     await user.type(within(dialog).getByLabelText('Decision note'), 'Agreed.')
     await user.click(within(dialog).getByRole('button', { name: 'Record decision' }))
-    expect(await screen.findByText('Decision recorded. Recalculated 1 downstream: ASM-002 is now covered by approval.')).toBeInTheDocument()
+    const toast = await screen.findByRole('status', { name: /Approved ASM-001/ })
+    expect(toast).toHaveTextContent('1 downstream updated: ASM-002 is now covered by approval.')
+    await user.click(within(toast).getByRole('button', { name: 'View on map' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Map' })).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: /Approved ASM-001/ })).not.toBeInTheDocument()
   })
 
   it('adds a reviewer link from the map', async () => {
@@ -70,7 +74,7 @@ describe('assumption map', () => {
     vi.mocked(api.assumptionMap).mockResolvedValue({ links: [], states: [], impact: {} })
     vi.mocked(api.link).mockResolvedValue(map('open', 'blocked'))
     render(<App />)
-    await screen.findByText('Deterministic demo')
+    await screen.findByText('Demo data')
     await user.click(screen.getByRole('button', { name: 'Map' }))
     await user.click(screen.getByRole('button', { name: /ASM-002/ }))
     await user.click(screen.getByRole('button', { name: 'Link to an upstream assumption' }))
@@ -159,7 +163,7 @@ it('does not display green review-ready success after a request with missing req
   vi.mocked(api.analyze).mockResolvedValue(saved)
   const user = userEvent.setup()
   render(<App />)
-  await screen.findByText('Deterministic demo')
+  await screen.findByText('Demo data')
   await user.click(screen.getByRole('button', { name: 'New review' }))
   await user.click(screen.getByRole('button', { name: 'Start review' }))
   expect(await screen.findByText('Assumption assessment not run.')).toBeInTheDocument()
@@ -172,7 +176,7 @@ describe('review workflow', () => {
     vi.mocked(api.graph).mockResolvedValue({ analysis_id: fixture.id, revision: fixture.snapshot.revision, schema_version: 1, nodes: [{ id: 'a', kind: 'Assumption', label: fixture.findings[0].title, source: null, finding_id: fixture.findings[0].id, review_status: 'pending', attributes: {} }], edges: [], warnings: [] })
     vi.mocked(api.propagation).mockResolvedValue({ finding_id: fixture.findings[0].id, assumption_node_id: 'a', authorization: 'pending', paths: [], affected_artifacts: [], max_depth: 0, truncated: false, promotions: [], impact_kind: 'graph_derived_potential', clarification_question: 'Authorize?' })
     render(<App />)
-    await screen.findByText('Deterministic demo')
+    await screen.findByText('Demo data')
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     await user.click(within(nav).getByRole('button', { name: 'Graph' }))
     await user.click(await screen.findByRole('button', { name: 'Overview' }))
@@ -202,8 +206,9 @@ describe('review workflow', () => {
   it('labels demo hypotheses and opens exact source evidence', async () => {
     const user = userEvent.setup()
     render(<App />)
-    expect(await screen.findByText('Deterministic demo')).toBeInTheDocument()
-    expect(screen.getByText('Hypothesis')).toBeInTheDocument()
+    expect(await screen.findByText('Demo data')).toBeInTheDocument()
+    expect(screen.queryByText('Hypothesis')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByText('Needs review')).toBeInTheDocument()
     const evidenceButton = screen.getAllByRole('button').find(b => b.textContent?.includes('requirements.md') && b.textContent.includes('L1'))!
     await user.click(evidenceButton)
     expect(screen.getByRole('table', { name: 'Source of requirements.md' })).toHaveTextContent('Members may cancel.')
@@ -223,18 +228,19 @@ describe('review workflow', () => {
     await user.type(within(dialog).getByLabelText('Decision note'), 'Approved for pilot.')
     await user.click(within(dialog).getByRole('button', { name: 'Record decision' }))
     await waitFor(() => expect(api.decide).toHaveBeenCalledWith('run-1', 'finding-1', { action: 'approved', reviewer: 'Alex', note: 'Approved for pilot.' }))
-    expect(await screen.findByText('Human decision recorded. The original analysis is preserved.')).toBeInTheDocument()
+    expect(await screen.findByRole('status', { name: /Approved ASM-001/ })).toHaveTextContent('Saved to the activity log.')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByText('Human decision history')).toBeInTheDocument()
   })
 
   it('filters findings by search and status', async () => {
     render(<App />)
-    await screen.findByText('Deterministic demo')
+    await screen.findByText('Demo data')
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search assumptions' }), { target: { value: 'nonexistent' } })
-    expect(screen.getByText('No matching assumptions')).toBeInTheDocument()
+    expect(screen.getByText('No assumptions match')).toBeInTheDocument()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search assumptions' }), { target: { value: '' } })
     fireEvent.change(screen.getByRole('combobox', { name: 'Filter by review status' }), { target: { value: 'approved' } })
-    expect(screen.getByText('No matching assumptions')).toBeInTheDocument()
+    expect(screen.getByText('No assumptions match')).toBeInTheDocument()
   })
 
   it('does not fabricate a completed analysis before the demo is run', async () => {
@@ -245,7 +251,7 @@ describe('review workflow', () => {
     expect(await screen.findByText(/Nothing has been analyzed yet/)).toBeInTheDocument()
     expect(api.analyze).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: /Explore the demo/ }))
-    expect(await screen.findByText('Deterministic demo')).toBeInTheDocument()
+    expect(await screen.findByText('Demo data')).toBeInTheDocument()
     expect(api.analyze).toHaveBeenCalledWith({ source: 'demo', repository_url: '', branch: 'main', scope: '', max_files: 30 })
   })
 
@@ -253,7 +259,7 @@ describe('review workflow', () => {
     vi.mocked(api.list).mockRejectedValue(new Error('Backend unavailable'))
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Backend unavailable')
-    expect(screen.queryByText('Deterministic demo')).not.toBeInTheDocument()
+    expect(screen.queryByText('Demo data')).not.toBeInTheDocument()
   })
 })
 
@@ -280,7 +286,7 @@ describe('efficient review queue', () => {
     expect(within(list).getAllByRole('button')).toHaveLength(1)
     expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Retention duration')
     await user.selectOptions(screen.getByLabelText('Filter by impact'), 'high')
-    expect(screen.getByText('No matching assumptions')).toBeInTheDocument()
+    expect(screen.getByText('No assumptions match')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
     expect(within(list).getAllByRole('button')).toHaveLength(3)
@@ -327,7 +333,7 @@ describe('efficient review queue', () => {
     await user.click(screen.getByLabelText('Compare Retention duration'))
     expect(screen.getByLabelText('Compare Access policy')).toBeDisabled()
     await user.selectOptions(screen.getByLabelText('Filter by category'), 'policy')
-    await user.click(screen.getByRole('button', { name: 'Compare (2/2)' }))
+    await user.click(screen.getByRole('button', { name: 'Compare 2' }))
     expect(screen.getByRole('heading', { name: 'Compare candidate assumptions' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Retention duration' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
@@ -371,7 +377,7 @@ describe('efficient review queue', () => {
     expect(screen.getByLabelText('Decision note')).toHaveValue('')
   })
 
-  it('saves and advances to the next pending candidate only when explicitly selected', async () => {
+  it('advances to the next pending candidate by default and remembers turning it off', async () => {
     const data = queueFixture(), saved = structuredClone(data)
     saved.findings[0].status = 'approved'
     vi.mocked(api.get).mockResolvedValue(data)
@@ -381,19 +387,22 @@ describe('efficient review queue', () => {
     await user.click(await screen.findByRole('button', { name: 'Approve' }))
     await user.type(screen.getByLabelText('Reviewer name'), 'Alex')
     await user.type(screen.getByLabelText('Decision note'), 'Authorized for this snapshot.')
-    await user.click(screen.getByLabelText('Open next pending assumption after saving'))
+    expect(screen.getByLabelText('Open next pending assumption after saving')).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Record decision' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByLabelText('Filter by review status')).toHaveValue('pending')
     expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Retention duration')
     expect(api.decide).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Reject' }))
+    await user.click(screen.getByLabelText('Open next pending assumption after saving'))
+    expect(localStorage.getItem('trustlens.advance')).toBe('false')
   })
 
   it('keeps every view accessible in the collapsed rail and remembers its expansion', async () => {
     localStorage.clear()
     const user = userEvent.setup()
     render(<App />)
-    await screen.findByText('Deterministic demo')
+    await screen.findByText('Demo data')
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     expect(within(nav).getAllByRole('button')).toHaveLength(5)
     await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
@@ -419,7 +428,8 @@ describe('efficient review queue', () => {
     await user.click(screen.getByLabelText('Compare Cancellation cutoff needs approval'))
     await user.selectOptions(screen.getByLabelText('Review history'), 'run-0')
     expect(await screen.findByRole('heading', { level: 2, name: 'Earlier snapshot candidate' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Compare (0/2)' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Compare/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Compare Earlier snapshot candidate')).not.toBeChecked()
     expect(api.get).toHaveBeenLastCalledWith('run-0')
   })
 })
@@ -431,23 +441,21 @@ describe('mobile review context', () => {
     localStorage.clear()
   }
 
-  it('dismisses expanded navigation on Escape, outside click and route selection', async () => {
+  it('replaces the rail with a bottom tab bar and keeps review details one tap away', async () => {
     mobileViewport()
     const user = userEvent.setup()
     render(<App />)
-    await screen.findByText('Deterministic demo')
-    await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
-    expect(screen.getByRole('main').parentElement).toHaveAttribute('inert')
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Expand navigation' })).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
-    await user.click(screen.getByRole('button', { name: 'Close navigation' }))
-    expect(screen.getByRole('main').parentElement).not.toHaveAttribute('inert')
-    await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
-    await user.click(screen.getByRole('button', { name: 'Source' }))
+    await screen.findByText('Demo data')
+    expect(screen.queryByRole('button', { name: 'Expand navigation' })).not.toBeInTheDocument()
+    const tabs = screen.getByRole('navigation', { name: 'Main navigation' })
+    expect(tabs).toHaveClass('tabbar')
+    expect(within(tabs).getAllByRole('button')).toHaveLength(5)
+    await user.click(within(tabs).getByRole('button', { name: 'Source' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Source' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument()
+    expect(within(tabs).getByRole('button', { name: 'Source' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('main').parentElement).not.toHaveAttribute('inert')
+    await user.click(screen.getByRole('button', { name: 'Review options' }))
+    expect(within(screen.getByRole('dialog')).getByLabelText('Switch review')).toHaveValue('run-1')
   })
 
   it('focuses the inspector when opened and returns keyboard focus to the selected row', async () => {
@@ -482,7 +490,7 @@ describe('QA stress and context regressions', () => {
     expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument()
     const inspector = screen.getByRole('region', { name: 'Assumption inspector' })
     expect(within(inspector).getAllByRole('button', { name: /long_path/ })).toHaveLength(30)
-    await user.click(within(inspector).getByText('Candidate metadata'))
+    await user.click(within(inspector).getByText('Details'))
     expect(within(inspector).getByText(/not a probability of correctness/)).toBeVisible()
     expect(within(inspector).getByRole('button', { name: 'Approve' })).toBeInTheDocument()
     expect(data).toEqual(original)
@@ -495,7 +503,7 @@ describe('QA stress and context regressions', () => {
     vi.mocked(api.propagation).mockResolvedValue({ finding_id: 'finding-1', assumption_node_id: 'a', authorization: 'pending', paths: [], affected_artifacts: [], max_depth: 0, truncated: false, promotions: [], impact_kind: 'graph_derived_potential', clarification_question: 'Clarify the policy.' })
     const user = userEvent.setup()
     render(<App />)
-    await screen.findByText('Deterministic demo')
+    await screen.findByText('Demo data')
     await user.selectOptions(screen.getByLabelText('Filter by category'), 'data')
     await user.click(screen.getByRole('button', { name: 'Trace provenance' }))
     await screen.findByRole('status', { name: '0 persisted nodes · 0 relationships' })
@@ -510,7 +518,7 @@ it('returns from decision activity to the intended candidate even when the queue
   vi.mocked(api.get).mockResolvedValue(queueFixture())
   const user = userEvent.setup()
   render(<App />)
-  await screen.findByText('Deterministic demo')
+  await screen.findByText('Demo data')
   await user.selectOptions(screen.getByLabelText('Filter by category'), 'data')
   await user.click(screen.getByRole('button', { name: 'Activity' }))
   expect(screen.getByText('Morgan')).toBeInTheDocument()
@@ -539,7 +547,7 @@ describe('compact viewport workspace', () => {
     vi.mocked(api.get).mockResolvedValue(data)
     const user = userEvent.setup()
     render(<App />)
-    await screen.findByText('Deterministic demo')
+    await screen.findByText('Demo data')
     const header = screen.getByRole('banner'), inspector = screen.getByRole('region', { name: 'Assumption inspector' })
     expect(within(header).getByRole('heading', { name: 'Assumptions' })).toBeInTheDocument()
     expect(within(header).getByText(data.snapshot.repository)).toBeInTheDocument()
@@ -578,9 +586,9 @@ describe('compact viewport workspace', () => {
     vi.mocked(api.get).mockResolvedValue(queueFixture())
     const user = userEvent.setup()
     render(<App />)
-    await screen.findByText('Deterministic demo')
+    await screen.findByText('Demo data')
     expect(screen.getByRole('searchbox', { name: 'Search assumptions' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Compare (0/2)' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Compare Retention duration')).toBeInTheDocument()
     expect(screen.queryByLabelText('Filter by category')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Filters and sorting' }))
     await user.selectOptions(screen.getByLabelText('Filter by category'), 'data')
@@ -594,5 +602,109 @@ describe('compact viewport workspace', () => {
     await user.click(screen.getByRole('button', { name: 'Review context and provenance' }))
     await user.keyboard('{Escape}')
     expect(within(screen.getByRole('region', { name: 'Assumption inspector' })).getByRole('heading', { level: 2 })).toHaveTextContent('Retention duration')
+  })
+})
+
+describe('keyboard-first triage', () => {
+  it('moves with J/K, opens decisions with A/R/C and shows the shortcut sheet with ?', async () => {
+    vi.mocked(api.get).mockResolvedValue(queueFixture())
+    const user = userEvent.setup()
+    render(<App />)
+    const inspector = await screen.findByRole('region', { name: 'Assumption inspector' })
+    expect(within(inspector).getByRole('heading', { level: 2 })).toHaveTextContent('Cancellation cutoff needs approval')
+    await user.keyboard('j')
+    expect(within(inspector).getByRole('heading', { level: 2 })).toHaveTextContent('Retention duration')
+    await user.keyboard('k')
+    expect(within(inspector).getByRole('heading', { level: 2 })).toHaveTextContent('Cancellation cutoff needs approval')
+    await user.keyboard('r')
+    expect(screen.getByRole('dialog', { name: 'Reject assumption' })).toBeInTheDocument()
+    // Shortcuts pause while a dialog is open and while typing.
+    await user.type(screen.getByLabelText('Decision note'), 'jk')
+    expect(screen.getByLabelText('Decision note')).toHaveValue('jk')
+    await user.keyboard('{Escape}')
+    await user.keyboard('?')
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveTextContent('Go to Map')
+    await user.keyboard('{Escape}')
+    await user.keyboard('/')
+    await waitFor(() => expect(screen.getByRole('searchbox', { name: 'Search assumptions' })).toHaveFocus())
+  })
+
+  it('navigates between views with g-chords', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText('Demo data')
+    await user.keyboard('gl')
+    expect(screen.getByRole('heading', { level: 1, name: 'Activity' })).toBeInTheDocument()
+    await user.keyboard('gs')
+    expect(screen.getByRole('heading', { level: 1, name: 'Source' })).toBeInTheDocument()
+    await user.keyboard('ga')
+    expect(screen.getByRole('heading', { level: 1, name: 'Assumptions' })).toBeInTheDocument()
+  })
+
+  it('records a decision with Cmd/Ctrl+Enter', async () => {
+    const saved = structuredClone(fixture)
+    saved.findings[0].status = 'clarify'
+    vi.mocked(api.decide).mockResolvedValue(saved)
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText('Demo data')
+    await user.keyboard('c')
+    await user.type(screen.getByLabelText('Reviewer name'), 'Alex')
+    await user.type(screen.getByLabelText('Decision note'), 'Who decides the cutoff?')
+    await user.keyboard('{Control>}{Enter}{/Control}')
+    await waitFor(() => expect(api.decide).toHaveBeenCalledWith('run-1', 'finding-1', { action: 'clarify', reviewer: 'Alex', note: 'Who decides the cutoff?' }))
+  })
+})
+
+describe('remembers who and where', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('remembers the reviewer name and collapses it into one line', async () => {
+    localStorage.setItem('trustlens.reviewer', 'Morgan')
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Recording as Morgan · Change')
+    expect(within(dialog).getByLabelText('Decision note')).toHaveFocus()
+    await user.click(within(dialog).getByRole('button', { name: 'Change' }))
+    expect(within(dialog).getByLabelText('Reviewer name')).toHaveValue('Morgan')
+    expect(within(dialog).getByLabelText('Reviewer name')).toHaveFocus()
+  })
+
+  it('persists the reviewer after a decision', async () => {
+    const saved = structuredClone(fixture)
+    saved.findings[0].status = 'approved'
+    vi.mocked(api.decide).mockResolvedValue(saved)
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    await user.type(screen.getByLabelText('Reviewer name'), 'Alex')
+    await user.type(screen.getByLabelText('Decision note'), 'Fine.')
+    await user.click(screen.getByRole('button', { name: 'Record decision' }))
+    await waitFor(() => expect(localStorage.getItem('trustlens.reviewer')).toBe('Alex'))
+  })
+
+  it('reopens the last review instead of the newest and writes it to the URL', async () => {
+    const older = { ...structuredClone(fixture), id: 'run-0' }
+    older.findings[0].title = 'Earlier snapshot candidate'
+    vi.mocked(api.list).mockResolvedValue([
+      { id: fixture.id, created_at: fixture.created_at, repository: fixture.snapshot.repository },
+      { id: older.id, created_at: older.created_at, repository: older.snapshot.repository },
+    ])
+    vi.mocked(api.get).mockImplementation(async id => id === older.id ? older : structuredClone(fixture))
+    localStorage.setItem('trustlens.review', 'run-0')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Earlier snapshot candidate' })).toBeInTheDocument()
+    expect(new URLSearchParams(window.location.search).get('review')).toBe('run-0')
+  })
+
+  it('prefers a ?review= deep link and falls back to the newest when it is unknown', async () => {
+    window.history.replaceState(null, '', '/?view=pool&review=missing')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cancellation cutoff needs approval' })).toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledWith('run-1')
+    expect(window.location.search).toContain('view=pool')
+    expect(new URLSearchParams(window.location.search).get('review')).toBe('run-1')
   })
 })
