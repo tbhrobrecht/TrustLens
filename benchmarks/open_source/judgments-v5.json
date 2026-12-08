@@ -1,0 +1,14 @@
+{
+ "note": "One reviewer's judgment (the detector author) of every finding from discovery v5 rules only. decision = a concrete product choice in design.md that requirements.md does not state; process = an unrequested engineering/testing choice; restates = already in the requirements; noise = not a choice. Recall is unknown: no answer key was written for these repositories.",
+ "judgments": {
+  "JanelaPaz/todo-app": {"5": "noise (overview)", "12": "restates (JSON store is in the requirements)", "403": "decision (2000-character description limit; requirements only cap the title)", "433": "restates", "439": "restates", "483": "restates (404 is required)", "491": "decision (form-level display for 401/409 errors)"},
+  "deep2universe/CatalogForge": {"5": "noise (overview)", "128": "restates (24 h; German design vs English requirements)", "168": "restates (up to 3 retries)", "540": "restates", "577": "restates", "584": "noise", "605": "noise"},
+  "logshift/retro-game": {"112": "decision (high score defaults to 0)"},
+  "Abel356/SaveBetter_KiroHackathon": {"5": "noise (overview)", "155": "decision (disposable income = income after fixed expenses)", "157": "noise", "599": "decision (AES-256 at rest)", "600": "decision (TLS 1.3 in transit)", "615": "decision (anonymise data before AI processing)", "646": "process (80% shared code)", "741": "decision (OCR receipt scanning, not requested)"},
+  "Haripriya-Adusumalli/KiroHackathon": {}
+ },
+ "summary": {
+  "tuning_repos": {"findings": 15, "decision": 3, "before_noise_fixes": {"findings": 30, "decision": 3, "process": 8}},
+  "fresh_repos": {"findings": 8, "decision": 5, "process": 1}
+ }
+}

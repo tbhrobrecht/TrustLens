@@ -7,6 +7,7 @@ from .config import Settings
 from .discovery import DISCOVERY_VERSION, discover_assumptions, discover_relationships, relationship_key, validate_promotion_proposals, validate_relationships
 from .models import Analysis, AssumptionAssessment, DiscoveredRelationship, Finding, Snapshot
 from .persistence_time import utc_now
+from .text_signals import values
 
 
 async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str = "static", engine=None) -> Analysis:
@@ -32,8 +33,14 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
             llm_run = getattr(semantic_engine, "last_run", None)
             semantic = output.findings
             # Static candidates whose decision lines the LLM already cited are dropped as duplicates.
-            cited = {(e.path, line) for c in semantic for e in c.evidence if e.role == "generated_decision" for line in range(e.start_line, e.end_line + 1)}
-            candidates = semantic + [c for c in candidates if not any((e.path, line) in cited for e in c.evidence if e.role == "generated_decision" for line in range(e.start_line, e.end_line + 1))]
+            decisions = [e for c in semantic for e in c.evidence if e.role == "generated_decision"]
+            cited = {(e.path, line) for e in decisions for line in range(e.start_line, e.end_line + 1)}
+            committed = {(e.path, v) for e in decisions for v in values(e.quote)}
+
+            def duplicate(candidate) -> bool:
+                # Same decision line, or the same number committed to in the same file.
+                return any((e.path, line) in cited or any((e.path, v) in committed for v in values(e.quote)) for e in candidate.evidence if e.role == "generated_decision" for line in range(e.start_line, e.end_line + 1))
+            candidates = semantic + [c for c in candidates if not duplicate(c)]
             semantic_promotions = output.promotions
             semantic_relationships = output.relationships
         # Static corroboration wins for identical anchors; inferred-only edges

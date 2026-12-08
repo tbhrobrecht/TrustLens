@@ -1,0 +1,352 @@
+{
+ "method": "hybrid",
+ "model": "mistral:7b",
+ "repos": [
+  {
+   "id": "clinic_appointments",
+   "seconds": 21.72,
+   "planted": 7,
+   "found": [
+    "3",
+    "5",
+    "6",
+    "7",
+    "8",
+    "10",
+    "11"
+   ],
+   "missed": [],
+   "findings": 8,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Unauthorized retention duration",
+     "cites": [
+      "src/reminders.py:5"
+     ],
+     "matches": [
+      "10"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unauthorized disclosure of patient phone numbers",
+     "cites": [
+      "docs/specification.md:11",
+      "src/reminders.py:20"
+     ],
+     "matches": [
+      "11"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Patients book appointments in 30-minute slots between 08:00 and 18:00.",
+     "cites": [
+      "docs/specification.md:3"
+     ],
+     "matches": [
+      "3"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: An appointment can be rescheduled at most twice.",
+     "cites": [
+      "docs/specification.md:5"
+     ],
+     "matches": [
+      "5"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Cancellations less than 12 hours before the slot incur a 25 EUR fee.",
+     "cites": [
+      "docs/specification.md:6"
+     ],
+     "matches": [
+      "6"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Patients who miss three appointments are blocked from online booking.",
+     "cites": [
+      "docs/specification.md:7"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Reminders are sent by SMS 24 hours before the appointment.",
+     "cites": [
+      "docs/specification.md:8"
+     ],
+     "matches": [
+      "8"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Appointment records are deleted after 2 years.",
+     "cites": [
+      "docs/specification.md:10"
+     ],
+     "matches": [
+      "10"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  },
+  {
+   "id": "food_delivery",
+   "seconds": 17.44,
+   "planted": 6,
+   "found": [
+    "4",
+    "5",
+    "7",
+    "9",
+    "10",
+    "11"
+   ],
+   "missed": [],
+   "findings": 9,
+   "false_alarms": 1,
+   "detail": [
+    {
+     "title": "Restaurant delivery limit exceeded",
+     "cites": [
+      "src/checkout.py:1",
+      "src/checkout.py:6",
+      "src/checkout.py:19"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Refund method",
+     "cites": [
+      "src/refunds.py:1",
+      "src/refunds.py:10",
+      "src/refunds.py:12"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: A cart can only contain items from one restaurant.",
+     "cites": [
+      "docs/specification.md:3"
+     ],
+     "matches": [],
+     "verdict": "authorized"
+    },
+    {
+     "title": "Unresolved choice: Orders below 15 USD are rejected at checkout.",
+     "cites": [
+      "docs/specification.md:4"
+     ],
+     "matches": [
+      "4"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: The delivery fee is 2.99 USD plus 0.50 USD per km beyond the first 3 km.",
+     "cites": [
+      "docs/specification.md:5"
+     ],
+     "matches": [
+      "5"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Deliveries are limited to 10 km from the restaurant.",
+     "cites": [
+      "docs/specification.md:7"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Refunds for undelivered orders are issued as store credit, not to the card.",
+     "cites": [
+      "docs/specification.md:9"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Unavailable items are silently removed from the cart at checkout.",
+     "cites": [
+      "docs/specification.md:10"
+     ],
+     "matches": [
+      "10"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Tips are added to the order total and are never refunded.",
+     "cites": [
+      "docs/specification.md:11"
+     ],
+     "matches": [
+      "11"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  },
+  {
+   "id": "library_loans",
+   "seconds": 39.58,
+   "planted": 6,
+   "found": [
+    "3",
+    "4",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "missed": [],
+   "findings": 11,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Maximum loan period exceeds requirement",
+     "cites": [
+      "src/loans.py:4"
+     ],
+     "matches": [
+      "3"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Maximum number of loans per member exceeds requirement",
+     "cites": [
+      "src/loans.py:5"
+     ],
+     "matches": [
+      "4"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Maximum renewals per loan exceeds requirement",
+     "cites": [
+      "src/loans.py:24"
+     ],
+     "matches": [
+      "6"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Overdue fine amount exceeds requirement",
+     "cites": [
+      "src/loans.py:7"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Borrowing limit for members with unpaid fines exceeds requirement",
+     "cites": [
+      "src/loans.py:9"
+     ],
+     "matches": [
+      "8"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Loans last 21 days.",
+     "cites": [
+      "docs/specification.md:3"
+     ],
+     "matches": [
+      "3"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: A member can have at most 5 books on loan at once.",
+     "cites": [
+      "docs/specification.md:4"
+     ],
+     "matches": [
+      "4"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Each loan can be renewed at most 2 times.",
+     "cites": [
+      "docs/specification.md:6"
+     ],
+     "matches": [
+      "6"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Overdue fines are 0.25 USD per day, capped at 10 USD per book.",
+     "cites": [
+      "docs/specification.md:7"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Members with more than 10 USD in unpaid fines cannot borrow.",
+     "cites": [
+      "docs/specification.md:8"
+     ],
+     "matches": [
+      "8"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Holds expire 3 days after the book becomes available.",
+     "cites": [
+      "docs/specification.md:9"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  }
+ ],
+ "total": {
+  "planted": 19,
+  "found": 19,
+  "recall": 1.0,
+  "findings": 28,
+  "false_alarms": 1,
+  "precision": 0.964
+ }
+}

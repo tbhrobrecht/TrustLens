@@ -9,12 +9,13 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from .models import Candidate, DiscoveredRelationship, Evidence, Snapshot, SourceAnchor
-from .text_signals import EXAMPLE, normalize, normalize_amount_words, preserves_ambiguity, quantities, singular
+from .text_signals import EXAMPLE, normalize, normalize_amount_words, policy_cues, preserves_ambiguity, quantities, singular, unit_values, values
 
-DISCOVERY_VERSION = 4
-AMBIGUITY = re.compile(r"\b(unspecified|undecided|unclear|tbd|open question|not specified|not decided)\b", re.I)
+DISCOVERY_VERSION = 5
+AMBIGUITY = re.compile(r"\b(unspecified|undecided|unclear|tbd|open questions?|not specified|not decided)\b", re.I)
 NON_POLICY = re.compile(r"\b(example only|illustrative|not selected|not (?:a )?(?:chosen|approved|selected) policy|for illustration|hypothetical|could|might|e\.g\.)\b", re.I)
 QUALIFIER = re.compile(r"\b(?:before|after|only|exclusively|via)\b", re.I)
+TESTING_HEADING = re.compile(r"\b(?:test(?:s|ing)?|verification|quality assurance|coverage)\b", re.I)
 WORDS = re.compile(r"[a-zA-Z][a-zA-Z_]+")
 STOP = {"the", "and", "for", "with", "when", "this", "that", "from", "uses", "use", "function", "human", "generated", "requirement", "specification", "unspecified", "not", "are", "is", "was", "must", "should"}
 
@@ -148,11 +149,24 @@ def parse_modules(snapshot: Snapshot) -> tuple[dict[str, ast.Module], list[Funct
     return modules, functions, warnings
 
 
-def markdown_lines(snapshot: Snapshot, kind: str):
+def markdown_lines(snapshot: Snapshot, kind: str, prose_only: bool = False):
+    """Non-heading lines. With prose_only, also skip fenced code blocks and table
+    separators: design documents use them for examples, not for stated decisions."""
     for artifact in snapshot.artifacts:
         if artifact.kind != kind:
             continue
+        fenced = testing = False
         for number, line in enumerate(artifact.content.splitlines(), 1):
+            if prose_only and not fenced and line.lstrip().startswith("#"):
+                # Testing sections describe how the product is verified, not what it does.
+                testing = bool(TESTING_HEADING.search(line))
+            if prose_only and testing:
+                continue
+            if prose_only and line.lstrip().startswith(("```", "~~~")):
+                fenced = not fenced
+                continue
+            if prose_only and (fenced or re.fullmatch(r"\s*\|?[\s:|-]+\|?\s*", line)):
+                continue
             if line.strip() and not line.lstrip().startswith("#") and len(line) <= 8000:
                 yield SourceAnchor(path=artifact.path, start_line=number, end_line=number, quote=line)
 
@@ -287,34 +301,66 @@ def discover_assumptions(snapshot: Snapshot, relationships: list[DiscoveredRelat
     Explicit unresolved requirements or newly introduced restrictive qualifiers
     are reviewable signals, never proof of missing authorization.
     """
-    requirements = [(tokens(req.quote), req) for req in markdown_lines(snapshot, "requirements")]
+    requirements = [(tokens(req.quote), req) for req in markdown_lines(snapshot, "requirements", prose_only=True)]
+    # Signals of each requirement line, computed once rather than per specification line.
+    signals = {id(req): (frozenset(m.group().lower() for m in QUALIFIER.finditer(normalize(req.quote))), quantities(req.quote), values(req.quote), policy_cues(req.quote, human=True)) for _, req in requirements}
+    open_lines = [req for _, req in requirements if AMBIGUITY.search(req.quote)]
+    all_values = set().union(*(sig[2] for sig in signals.values()))
     candidates = []
-    for spec in markdown_lines(snapshot, "specification"):
+    by_values: dict[tuple, Candidate] = {}
+    for spec in markdown_lines(snapshot, "specification", prose_only=True):
         if NON_POLICY.search(spec.quote) or EXAMPLE.search(spec.quote) or preserves_ambiguity(spec.quote):
             continue
         spec_tokens = tokens(spec.quote)
         scores = [(len(req_tokens & spec_tokens), req) for req_tokens, req in requirements]
         scores.sort(key=lambda x: -x[0])
-        if not scores or scores[0][0] < 2 or len(scores) > 1 and scores[0][0] == scores[1][0]:
+        if not scores:
             continue
-        requirement = scores[0][1]
-        explicit = bool(AMBIGUITY.search(requirement.quote))
-        # A before/after/only qualifier introduced by generated text is a
-        # domain-independent omission signal. Compare all relevant requirement
-        # lines; a partial snapshot still cannot prove absence of authorization.
-        relevant = [req for score, req in scores if score >= 2]
+        best = scores[0][0]
+        # Compare against every requirement line that shares vocabulary with the
+        # specification line; a value or cue counts as new only if none of them has it.
+        relevant = [req for score, req in scores if score >= 1 and score >= best - 1] if best else []
         qualifiers = {m.group().lower() for m in QUALIFIER.finditer(normalize(spec.quote))}
-        introduced = qualifiers - {m.group().lower() for req in relevant for m in QUALIFIER.finditer(normalize(req.quote))}
+        human = [signals[id(req)] for req in relevant]
+        introduced = qualifiers - set().union(*(h[0] for h in human))
         selected_quantities = quantities(spec.quote)
-        human_quantities = set().union(*(quantities(req.quote) for req in relevant))
-        novel_quantities = selected_quantities - human_quantities
-        if selected_quantities and not novel_quantities and not introduced:
+        novel_quantities = selected_quantities - set().union(*(h[1] for h in human))
+        # Distinctive numbers (404, 2000, 0.25) restate the requirements if any line has them;
+        # small ones are compared only with related lines, since "2" or "30" recur by chance.
+        novel_values = {v for v in values(spec.quote) - set().union(*(h[2] for h in human)) if len(v) < 3 or v not in all_values}
+        if selected_quantities and not novel_quantities:
+            # "21 days" restates "three weeks": unit-equivalent amounts are not new values.
+            novel_values -= unit_values(spec.quote)
+        new_cues = policy_cues(spec.quote) - set().union(*(h[3] for h in human))
+        unique = best >= 2 and not (len(scores) > 1 and scores[1][0] == best)
+        explicit = unique and bool(AMBIGUITY.search(scores[0][1].quote))
+        if not (explicit or introduced or novel_quantities or novel_values or new_cues):
             continue
-        if not explicit and not introduced and not novel_quantities:
+        if relevant:
+            # Prefer a related line that leaves the choice open, then the closest line.
+            requirement = next((req for req in relevant if AMBIGUITY.search(req.quote)), relevant[0])
+        elif open_lines and (novel_values or new_cues):
+            # No requirement line covers this topic; cite where the requirements list open questions.
+            requirement = open_lines[0]
+        else:
+            continue
+        explicit = explicit or bool(AMBIGUITY.search(requirement.quote))
+        key = (spec.path, frozenset(novel_values))
+        if novel_values and key in by_values:
+            # Another line of the same file restating the same numbers is the same decision.
+            earlier = by_values[key]
+            if len(earlier.evidence) < 12:
+                earlier.evidence.append(Evidence(**spec.model_dump(), role="supporting_context"))
             continue
         implementations = [r.source for r in relationships if r.kind == "IMPLEMENTS" and r.target == spec]
         supporting = implementations + [r.source for r in relationships if r.kind == "TESTS" and r.target in implementations]
         evidence = [Evidence(**requirement.model_dump(), role="human_requirement"), Evidence(**spec.model_dump(), role="generated_decision"), *[Evidence(**a.model_dump(), role="supporting_context") for a in supporting[:10]]]
-        reason = "The linked requirement explicitly leaves a choice unresolved." if explicit else "Generated text introduces constraints absent from lexically related selected requirement lines: " + ", ".join(sorted(introduced)) + ("; quantities=" + str(sorted(novel_quantities)) if novel_quantities else "") + "."
-        candidates.append(Candidate(title=("Unresolved choice: " + spec.quote)[:160], category="behavior", severity="medium", rationale=reason + " This lexical rule raises a hypothesis; it does not establish absence of authorization elsewhere. Code agreement is not required to identify a specification decision.", alternatives=["Ask the requirement owner to authorize this exact interpretation.", "Select a different interpretation after clarifying the requirement."], affected_artifacts=list(dict.fromkeys(a.path for a in [spec, *supporting])), impact="The selected interpretation may constrain behavior differently from another choice; no experiment was executed.", confidence=0.65 if explicit else 0.5, evidence=evidence))
+        added = [*(f"value {v}" for v in sorted(novel_values)), *(f"“{c}”" for c in sorted(new_cues | introduced))]
+        reason = ("The linked requirement explicitly leaves this choice open. " if explicit else "") + ("The specification adds " + ", ".join(added) + ", which no related requirement line states." if added else "")
+        if not relevant:
+            reason += " No requirement line covers this topic."
+        candidate = Candidate(title=("Unresolved choice: " + spec.quote)[:160], category="behavior", severity="medium", rationale=reason + " This lexical rule raises a hypothesis; it does not establish absence of authorization elsewhere. Code agreement is not required to identify a specification decision.", alternatives=["Ask the requirement owner to authorize this exact interpretation.", "Select a different interpretation after clarifying the requirement."], affected_artifacts=list(dict.fromkeys(a.path for a in [spec, *supporting])), impact="The selected interpretation may constrain behavior differently from another choice; no experiment was executed.", confidence=0.65 if explicit else 0.5, evidence=evidence)
+        candidates.append(candidate)
+        if novel_values:
+            by_values[key] = candidate
     return candidates[:20]

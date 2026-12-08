@@ -97,3 +97,49 @@ def preserves_ambiguity(text: str) -> bool:
         return False
     remainder = OPEN.sub("", text)
     return not quantities(text) and not re.search(r"`|\bonly\b|\b(?:before|after)\b", remainder, re.I)
+
+
+# Words that turn a description into a policy: limits, exclusivity, irreversible or
+# automatic actions, conditions and exclusions. Topic nouns (fee, fine) are excluded
+# because restatements of a requirement use them too.
+POLICY_CUE = re.compile(r"\b(?:only|exclusively|never|always|at most|at least|up to|no more than|maximum|minimum|capped|blocked|locked|rejected|deleted|purged|silently|automatically|by default|permanently|expires?|instead of|rather than|not to|not accepted|if|unless)\b", re.I)
+MULTIPLES = {"once": "1", "twice": "2", "double": "x2", "triple": "x3", "half": "x0.5"}
+LIST_MARKER = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+
+
+# Numbers that label or reference things rather than commit to a value: URLs, colours,
+# dates and timestamps, versions, years, and cross-references ("Requirements 1.1, 1.2").
+NOT_VALUES = re.compile(r"\b\d{4}-\d{2}-\d{2}(?:t[\d:.]+z?)?\b|https?://\S+|\b[a-z][\w.-]*:\d{2,5}\b|#[0-9a-f]{3,8}\b|\b\d{4}-\d{2}-\d{2}(?:t[\d:.]+z?)?\b|\bv?\d+\.\d+\.\d+\b|\b(?:19|20)\d{2}\b"
+                        r"|\b(?:requirements?|req|reqs|propert(?:y|ies)|steps?|phases?|sections?|tasks?|stor(?:y|ies)|criteri(?:on|a)|figures?|tables?|examples?|scenarios?|cases?|tests?|versions?|iso|rfc|utf|sha|level|tier|milestone|sprint|issue|pr)\s*[-#]?\s*\d[\d.]*(?:\s*(?:,|and|or|-)\s*\d[\d.]*)*", re.I)
+CONDITION = re.compile(r"\b(?:if|unless|when|whenever|while|where)\b", re.I)
+
+
+def values(text: str) -> set[str]:
+    """Every number a sentence commits to, unit-free: digits, clock times, number
+    words and multiples. Comparing values (not units) tolerates "24 hours" vs "24 h"."""
+    text = NOT_VALUES.sub(" ", LIST_MARKER.sub("", normalize(text)))
+    found = set(re.findall(r"\b\d{1,2}:\d{2}\b", text))
+    text = re.sub(r"\b\d{1,2}:\d{2}\b", " ", text)
+    found |= {f"{Decimal(n).normalize():f}" for n in re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.]*\d)", text)}
+    for word in re.findall(r"[a-z]+", text):
+        if word in SMALL:
+            found.add(str(SMALL[word]))
+        elif word in TENS:
+            found.add(str(TENS[word]))
+        elif word in MULTIPLES:
+            found.add(MULTIPLES[word])
+    return found
+
+
+def policy_cues(text: str, human: bool = False) -> set[str]:
+    """A specification's "if"/"unless" is one condition cue. On the requirement side any
+    condition word covers it, so "if" is not new against a requirement written "WHEN ..."."""
+    cues = {m.group().lower() for m in POLICY_CUE.finditer(normalize(text))}
+    condition = CONDITION.search(text) if human else cues & {"if", "unless"}
+    return (cues - {"if", "unless"}) | ({"if"} if condition else set())
+
+
+def unit_values(text: str) -> set[str]:
+    """Numbers that belong to a unit quantity ("21 days", "three weeks")."""
+    text = normalize_amount_words(normalize(text))
+    return {f"{Decimal(n).normalize():f}" for n in re.findall(r"\b(\d+(?:\.\d+)?)\s*(?:" + UNIT_PATTERN + r")\b", text, re.I)}

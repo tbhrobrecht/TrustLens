@@ -1,0 +1,183 @@
+{
+ "method": "static",
+ "model": null,
+ "repos": [
+  {
+   "id": "parking_garage",
+   "seconds": 0.01,
+   "planted": 7,
+   "found": [
+    "5",
+    "6",
+    "9",
+    "10",
+    "11",
+    "15",
+    "17"
+   ],
+   "missed": [],
+   "findings": 7,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Unresolved choice: - A reservation holds the spot for 15 minutes past the booked start time, then it is released.",
+     "cites": [
+      "docs/specification.md:5"
+     ],
+     "matches": [
+      "5"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: - Each driver may hold one active reservation at a time.",
+     "cites": [
+      "docs/specification.md:6"
+     ],
+     "matches": [
+      "6"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: - Parking is billed per started 30-minute block at 2 EUR per block.",
+     "cites": [
+      "docs/specification.md:9"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: - Overstaying a booked period costs double the normal rate.",
+     "cites": [
+      "docs/specification.md:10"
+     ],
+     "matches": [
+      "10"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: - Payment is taken by card only; cash is not accepted.",
+     "cites": [
+      "docs/specification.md:11"
+     ],
+     "matches": [
+      "11"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: - Non-electric cars parked in charging spots are fined 50 EUR.",
+     "cites": [
+      "docs/specification.md:15"
+     ],
+     "matches": [
+      "15"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: - Reservations on a closed floor are moved to another floor automatically.",
+     "cites": [
+      "docs/specification.md:17"
+     ],
+     "matches": [
+      "17"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  },
+  {
+   "id": "account_recovery",
+   "seconds": 0.0,
+   "planted": 7,
+   "found": [
+    "4",
+    "5",
+    "6",
+    "7",
+    "9",
+    "11"
+   ],
+   "missed": [
+    "notify by email"
+   ],
+   "findings": 6,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Unresolved choice: Reset links expire after 30 minutes.",
+     "cites": [
+      "docs/specification.md:4"
+     ],
+     "matches": [
+      "4"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Each reset link can be used once.",
+     "cites": [
+      "docs/specification.md:5"
+     ],
+     "matches": [
+      "5"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: After 5 failed login attempts the account is locked for 15 minutes.",
+     "cites": [
+      "docs/specification.md:6"
+     ],
+     "matches": [
+      "6"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: New passwords must be at least 12 characters and include a digit.",
+     "cites": [
+      "docs/specification.md:7"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: All active sessions are signed out after a password reset.",
+     "cites": [
+      "docs/specification.md:9"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: If the email address is not registered, the page still says a link was sent.",
+     "cites": [
+      "docs/specification.md:11"
+     ],
+     "matches": [
+      "11"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  }
+ ],
+ "total": {
+  "planted": 14,
+  "found": 13,
+  "recall": 0.929,
+  "findings": 13,
+  "false_alarms": 0,
+  "precision": 1.0
+ }
+}

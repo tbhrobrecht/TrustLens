@@ -1,0 +1,4 @@
+[
+  {"id": "parking_garage", "domain": "reservations and billing"},
+  {"id": "account_recovery", "domain": "security"}
+]

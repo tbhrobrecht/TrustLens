@@ -1,6 +1,6 @@
 """Score TrustLens on benchmarks/demo_repos against annotations/demo-repos.json.
 
-Run from backend/: python ../benchmarks/run_demo_repos.py static|hybrid
+Run from backend/: python ../benchmarks/run_demo_repos.py static|hybrid [inputs-folder answer-key.json]
 """
 import asyncio, json, sys
 from time import perf_counter
@@ -10,8 +10,8 @@ from trustlens.models import AnalysisRequest
 from trustlens.pipeline import automatic_analysis
 
 method = sys.argv[1]
-root = ROOT / "benchmarks/demo_repos"
-key = {s["id"]: s for s in json.loads((ROOT / "benchmarks/annotations/demo-repos.json").read_text())["scenarios"]}
+root = ROOT / "benchmarks" / (sys.argv[2] if len(sys.argv) > 2 else "demo_repos")
+key = {s["id"]: s for s in json.loads((ROOT / "benchmarks/annotations" / (sys.argv[3] if len(sys.argv) > 3 else "demo-repos.json")).read_text())["scenarios"]}
 settings = Settings()
 rows = []
 for entry in list_benchmarks(root):

@@ -1,0 +1,55 @@
+{
+ "note": "Public Kiro spec-driven projects: requirements.md written for the feature, design.md generated. Files are downloaded at the pinned commit by run_open_source.py and are not stored here. 'tuning' repos were looked at while fixing noise; 'fresh' repos were only run after the rules were frozen.",
+ "repos": [
+  {
+   "repository": "JanelaPaz/todo-app",
+   "commit": "394ad4a26c165d28aa692c2639cd6118603c8e76",
+   "spec_folder": ".kiro/specs/fullstack-todo-app",
+   "files": [
+    "requirements.md",
+    "design.md"
+   ],
+   "role": "tuning"
+  },
+  {
+   "repository": "deep2universe/CatalogForge",
+   "commit": "48c0ae7b256e8d3a1d1de1fb1613468b22d085e3",
+   "spec_folder": ".kiro/specs/catalogforge-backend",
+   "files": [
+    "requirements.md",
+    "design.md"
+   ],
+   "role": "tuning"
+  },
+  {
+   "repository": "logshift/retro-game",
+   "commit": "88ccfd037dfdd1820c4a98fa121d0df9cb812e38",
+   "spec_folder": ".kiro/specs/game-enhancements",
+   "files": [
+    "requirements.md",
+    "design.md"
+   ],
+   "role": "tuning"
+  },
+  {
+   "repository": "Abel356/SaveBetter_KiroHackathon",
+   "commit": "b6606d041d12612f3e02928874aa3871039b85ca",
+   "spec_folder": ".kiro/specs/savebetter-app",
+   "files": [
+    "requirements.md",
+    "design.md"
+   ],
+   "role": "fresh"
+  },
+  {
+   "repository": "Haripriya-Adusumalli/KiroHackathon",
+   "commit": "ca7755986232880a79000e8b6ec7b8e4f03ae84f",
+   "spec_folder": ".kiro/specs/outlook-assistant",
+   "files": [
+    "requirements.md",
+    "design.md"
+   ],
+   "role": "fresh"
+  }
+ ]
+}

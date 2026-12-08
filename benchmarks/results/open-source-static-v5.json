@@ -1,0 +1,154 @@
+{
+ "method": "static",
+ "results": [
+  {
+   "repository": "JanelaPaz/todo-app",
+   "role": "tuning",
+   "seconds": 0.028,
+   "findings": [
+    {
+     "line": 5,
+     "decision": "This design describes a full-stack Todo application with a Python FastAPI backend and a Nuxt 3 frontend. The system provides user authentication via JWT tokens stored in httpOnly cookies, full CRUD op",
+     "title": "Unresolved choice: This design describes a full-stack Todo application with a Python FastAPI backend and a Nuxt 3 fronte"
+    },
+    {
+     "line": 12,
+     "decision": "- **JSON file storage** over a database for simplicity and zero-dependency setup (workshop demo context)",
+     "title": "Unresolved choice: - **JSON file storage** over a database for simplicity and zero-dependency setup (workshop demo conte"
+    },
+    {
+     "line": 403,
+     "decision": "*For any* todo create or update request where the title is empty, whitespace-only, or exceeds 200 characters, or the description exceeds 2000 characters, or the priority is not in {low, medium, high},",
+     "title": "Unresolved choice: *For any* todo create or update request where the title is empty, whitespace-only, or exceeds 200 cha"
+    },
+    {
+     "line": 433,
+     "decision": "*For any* todo belonging to the authenticated user, after a successful delete operation, the todo SHALL no longer exist in the JSON_Store, and subsequent attempts to retrieve it SHALL return 404.",
+     "title": "Unresolved choice: *For any* todo belonging to the authenticated user, after a successful delete operation, the todo SHA"
+    },
+    {
+     "line": 439,
+     "decision": "*For any* set of todos belonging to a user, the statistics SHALL satisfy: total equals the count of all user's todos, completed equals the count with status \"done\", pending equals the count with statu",
+     "title": "Unresolved choice: *For any* set of todos belonging to a user, the statistics SHALL satisfy: total equals the count of a"
+    },
+    {
+     "line": 483,
+     "decision": "3. **Authorization errors**: Todos not owned by the user return 404 (not 403) to prevent information leakage about other users' data.",
+     "title": "Unresolved choice: 3. **Authorization errors**: Todos not owned by the user return 404 (not 403) to prevent information "
+    },
+    {
+     "line": 491,
+     "decision": "3. **4xx errors**: Display server-provided error messages in the appropriate location (field-level for 422, form-level for 401/409).",
+     "title": "Unresolved choice: 3. **4xx errors**: Display server-provided error messages in the appropriate location (field-level fo"
+    }
+   ]
+  },
+  {
+   "repository": "deep2universe/CatalogForge",
+   "role": "tuning",
+   "seconds": 0.023,
+   "findings": [
+    {
+     "line": 5,
+     "decision": "CatalogForge ist eine Spring Boot 3.4 REST API, die generative KI (Google Gemini) nutzt, um professionelle Produktkataloge und Flyer zu erstellen. Das System transformiert Text-Prompts oder Referenzbi",
+     "title": "Unresolved choice: CatalogForge ist eine Spring Boot 3.4 REST API, die generative KI (Google Gemini) nutzt, um professio"
+    },
+    {
+     "line": 128,
+     "decision": "- Generiert temporäre URLs (24h gültig)",
+     "title": "Unresolved choice: - Generiert temporäre URLs (24h gültig)"
+    },
+    {
+     "line": 168,
+     "decision": "- 1-4 LLM-Calls (mit Retries)",
+     "title": "Unresolved choice: - 1-4 LLM-Calls (mit Retries)"
+    },
+    {
+     "line": 540,
+     "decision": "- All dependencies are included before dependents",
+     "title": "Unresolved choice: - All dependencies are included before dependents"
+    },
+    {
+     "line": 577,
+     "decision": "*For any* LLM call, there exists exactly one REQUEST entry and one RESPONSE entry with matching requestId, and the RESPONSE entry has durationMs > 0.",
+     "title": "Unresolved choice: *For any* LLM call, there exists exactly one REQUEST entry and one RESPONSE entry with matching reque"
+    },
+    {
+     "line": 584,
+     "decision": "- Multiple writes append (file grows, never shrinks)",
+     "title": "Unresolved choice: - Multiple writes append (file grows, never shrinks)"
+    },
+    {
+     "line": 605,
+     "decision": "*For any* two valid colors, WCAG contrast ratio is calculated correctly (verified against known values: #000/#FFF = 21.0).",
+     "title": "Unresolved choice: *For any* two valid colors, WCAG contrast ratio is calculated correctly (verified against known value"
+    }
+   ]
+  },
+  {
+   "repository": "logshift/retro-game",
+   "role": "tuning",
+   "seconds": 0.009,
+   "findings": [
+    {
+     "line": 112,
+     "decision": "- Default value: 0 if not present",
+     "title": "Unresolved choice: - Default value: 0 if not present"
+    }
+   ]
+  },
+  {
+   "repository": "Abel356/SaveBetter_KiroHackathon",
+   "role": "fresh",
+   "seconds": 0.025,
+   "findings": [
+    {
+     "line": 5,
+     "decision": "SaveBetter is a cross-platform financial planning application that revolutionizes personal finance management through three core innovations: an Adaptive Saving Engine that adjusts to real spending pa",
+     "title": "Unresolved choice: SaveBetter is a cross-platform financial planning application that revolutionizes personal finance ma"
+    },
+    {
+     "line": 155,
+     "decision": "1. Calculate disposable income after fixed expenses",
+     "title": "Unresolved choice: 1. Calculate disposable income after fixed expenses"
+    },
+    {
+     "line": 157,
+     "decision": "3. Determine maximum sustainable savings rate",
+     "title": "Unresolved choice: 3. Determine maximum sustainable savings rate"
+    },
+    {
+     "line": 599,
+     "decision": "- AES-256 for data at rest",
+     "title": "Unresolved choice:    - AES-256 for data at rest"
+    },
+    {
+     "line": 600,
+     "decision": "- TLS 1.3 for data in transit",
+     "title": "Unresolved choice:    - TLS 1.3 for data in transit"
+    },
+    {
+     "line": 615,
+     "decision": "- Data anonymization before AI processing",
+     "title": "Unresolved choice:    - Data anonymization before AI processing"
+    },
+    {
+     "line": 646,
+     "decision": "- 80% shared business logic between platforms",
+     "title": "Unresolved choice:    - 80% shared business logic between platforms"
+    },
+    {
+     "line": 741,
+     "decision": "- **OCR Receipt Scanning**: Automatically extract amount, merchant, and category",
+     "title": "Unresolved choice: - **OCR Receipt Scanning**: Automatically extract amount, merchant, and category"
+    }
+   ]
+  },
+  {
+   "repository": "Haripriya-Adusumalli/KiroHackathon",
+   "role": "fresh",
+   "seconds": 0.007,
+   "findings": []
+  }
+ ]
+}
