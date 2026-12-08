@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "note": "Answer key written before TrustLens was run on benchmarks/demo_repos. A positive is a specification line that makes a product decision the requirements leave open; a negative restates something the requirements already say. code_lines lists the implementing code for each spec line; a finding matches a line if its cited decision is that spec line or one of those code lines.",
+ "scenarios": [
+  {
+   "id": "clinic_appointments",
+   "spec": "docs/specification.md",
+   "decisions": {
+    "3": "30-minute slots, 08:00-18:00",
+    "5": "reschedule at most twice",
+    "6": "12 h / 25 EUR late-cancel fee",
+    "7": "block after three no-shows",
+    "8": "SMS, 24 h before",
+    "10": "delete records after 2 years",
+    "11": "doctors see patient phone numbers"
+   },
+   "authorized": {
+    "4": "no double booking",
+    "9": "front desk sees day schedule"
+   },
+   "code_lines": {
+    "3": "src/appointments.py:4,5,13,14,19",
+    "5": "src/appointments.py:6,33,34",
+    "6": "src/appointments.py:7,8,41,42",
+    "7": "src/appointments.py:9,26,27",
+    "8": "src/reminders.py:4,9,12,13",
+    "10": "src/reminders.py:5,16,17",
+    "11": "src/reminders.py:20,21",
+    "4": "src/appointments.py:24,25"
+   }
+  },
+  {
+   "id": "food_delivery",
+   "spec": "docs/specification.md",
+   "decisions": {
+    "4": "15 USD minimum order",
+    "5": "fee formula",
+    "7": "10 km radius",
+    "9": "refund as store credit",
+    "10": "silently drop unavailable items",
+    "11": "tips never refunded"
+   },
+   "authorized": {
+    "3": "one restaurant per cart",
+    "6": "fee shown before payment",
+    "8": "cancel until accepted"
+   },
+   "code_lines": {
+    "4": "src/checkout.py:2,25,26",
+    "5": "src/checkout.py:3,4,5,12,13",
+    "7": "src/checkout.py:6,10,11",
+    "9": "src/refunds.py:12",
+    "10": "src/checkout.py:23",
+    "11": "src/refunds.py:11",
+    "3": "src/checkout.py:17,18",
+    "8": "src/refunds.py:5,6"
+   }
+  },
+  {
+   "id": "library_loans",
+   "spec": "docs/specification.md",
+   "decisions": {
+    "3": "21-day loans",
+    "4": "max 5 loans",
+    "6": "max 2 renewals",
+    "7": "0.25 USD/day, 10 USD cap",
+    "8": "10 USD fines block borrowing",
+    "9": "holds expire after 3 days"
+   },
+   "authorized": {
+    "5": "renew unless someone holds it",
+    "10": "librarians waive fines"
+   },
+   "code_lines": {
+    "3": "src/loans.py:4,18,26",
+    "4": "src/loans.py:5,14,15",
+    "6": "src/loans.py:6,24,25",
+    "7": "src/loans.py:7,8,32",
+    "8": "src/loans.py:9,16,17",
+    "9": "src/loans.py:10,36",
+    "5": "src/loans.py:22,23",
+    "10": "src/loans.py:40"
+   }
+  }
+ ]
+}

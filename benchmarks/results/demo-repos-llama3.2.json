@@ -1,0 +1,66 @@
+{
+ "method": "hybrid",
+ "model": "llama3.2:latest",
+ "repos": [
+  {
+   "id": "clinic_appointments",
+   "seconds": 4.17,
+   "planted": 7,
+   "found": [],
+   "missed": [
+    "30-minute slots, 08:00-18:00",
+    "reschedule at most twice",
+    "12 h / 25 EUR late-cancel fee",
+    "block after three no-shows",
+    "SMS, 24 h before",
+    "delete records after 2 years",
+    "doctors see patient phone numbers"
+   ],
+   "findings": 0,
+   "false_alarms": 0,
+   "detail": []
+  },
+  {
+   "id": "food_delivery",
+   "seconds": 1.4,
+   "planted": 6,
+   "found": [],
+   "missed": [
+    "15 USD minimum order",
+    "fee formula",
+    "10 km radius",
+    "refund as store credit",
+    "silently drop unavailable items",
+    "tips never refunded"
+   ],
+   "findings": 0,
+   "false_alarms": 0,
+   "detail": []
+  },
+  {
+   "id": "library_loans",
+   "seconds": 1.35,
+   "planted": 6,
+   "found": [],
+   "missed": [
+    "21-day loans",
+    "max 5 loans",
+    "max 2 renewals",
+    "0.25 USD/day, 10 USD cap",
+    "10 USD fines block borrowing",
+    "holds expire after 3 days"
+   ],
+   "findings": 0,
+   "false_alarms": 0,
+   "detail": []
+  }
+ ],
+ "total": {
+  "planted": 19,
+  "found": 0,
+  "recall": 0.0,
+  "findings": 0,
+  "false_alarms": 0,
+  "precision": null
+ }
+}

@@ -1,0 +1,5 @@
+[
+  {"id": "clinic_appointments", "domain": "healthcare scheduling"},
+  {"id": "food_delivery", "domain": "checkout and refunds"},
+  {"id": "library_loans", "domain": "lending"}
+]
