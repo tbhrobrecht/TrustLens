@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from trustlens.analysis import AnalysisError, OpenAICompatibleEngine
-from trustlens.benchmark_inputs import INPUT_ROOT, list_benchmarks, load_benchmark
+from trustlens.benchmark_inputs import load_benchmark
 from trustlens.discovery import DISCOVERY_VERSION, anchor_for, discover_assumptions, discover_relationships, validate_promotion_proposals, validate_relationships
 from trustlens.graph_algorithms import propagation_report
 from trustlens.graph_builder import build_graph
@@ -187,3 +187,19 @@ def test_legacy_json_and_cached_graph_upgrade_preserve_human_decision(client, se
     assert not any(e.kind in {"IMPLEMENTS", "TESTS"} for e in graph.edges)
     with store.connect() as db:
         assert db.execute("SELECT payload FROM analyses WHERE id=?", (analysis["id"],)).fetchone()[0] == raw
+
+
+def test_hybrid_keeps_rule_findings_when_the_llm_adds_none(settings):
+    class EmptyEngine:
+        last_run = None
+
+        async def analyze_bundle(self, snapshot):
+            return AnalysisOutput(findings=[])
+
+    configured = settings.model_copy(update={"llm_model": "unit-model", "llm_api_key": "k"})
+    snapshot = load_benchmark(AnalysisRequest(source="benchmark", benchmark_id="shipping_basis"), configured)
+    static = asyncio.run(automatic_analysis(snapshot, configured, "static"))
+    hybrid = asyncio.run(automatic_analysis(snapshot, configured, "hybrid", EmptyEngine()))
+    assert static.findings
+    decision = lambda a: sorted((e.path, e.start_line) for f in a.findings for e in f.evidence if e.role == "generated_decision")  # noqa: E731
+    assert decision(hybrid) == decision(static)

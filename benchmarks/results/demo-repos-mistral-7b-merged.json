@@ -1,0 +1,186 @@
+{
+ "method": "hybrid",
+ "model": "mistral:7b",
+ "repos": [
+  {
+   "id": "clinic_appointments",
+   "seconds": 21.11,
+   "planted": 7,
+   "found": [
+    "8",
+    "10",
+    "11"
+   ],
+   "missed": [
+    "30-minute slots, 08:00-18:00",
+    "reschedule at most twice",
+    "12 h / 25 EUR late-cancel fee",
+    "block after three no-shows"
+   ],
+   "findings": 3,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Unauthorized retention duration",
+     "cites": [
+      "src/reminders.py:5"
+     ],
+     "matches": [
+      "10"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unauthorized disclosure of patient phone numbers",
+     "cites": [
+      "docs/specification.md:11",
+      "src/reminders.py:20"
+     ],
+     "matches": [
+      "11"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Reminders are sent by SMS 24 hours before the appointment.",
+     "cites": [
+      "docs/specification.md:8"
+     ],
+     "matches": [
+      "8"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  },
+  {
+   "id": "food_delivery",
+   "seconds": 17.15,
+   "planted": 6,
+   "found": [
+    "7",
+    "9"
+   ],
+   "missed": [
+    "15 USD minimum order",
+    "fee formula",
+    "silently drop unavailable items",
+    "tips never refunded"
+   ],
+   "findings": 2,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Restaurant delivery limit exceeded",
+     "cites": [
+      "src/checkout.py:1",
+      "src/checkout.py:6",
+      "src/checkout.py:19"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Refund method",
+     "cites": [
+      "src/refunds.py:1",
+      "src/refunds.py:10",
+      "src/refunds.py:12"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  },
+  {
+   "id": "library_loans",
+   "seconds": 40.47,
+   "planted": 6,
+   "found": [
+    "3",
+    "4",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "missed": [],
+   "findings": 6,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Maximum loan period exceeds requirement",
+     "cites": [
+      "src/loans.py:4"
+     ],
+     "matches": [
+      "3"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Maximum number of loans per member exceeds requirement",
+     "cites": [
+      "src/loans.py:5"
+     ],
+     "matches": [
+      "4"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Maximum renewals per loan exceeds requirement",
+     "cites": [
+      "src/loans.py:24"
+     ],
+     "matches": [
+      "6"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Overdue fine amount exceeds requirement",
+     "cites": [
+      "src/loans.py:7"
+     ],
+     "matches": [
+      "7"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Borrowing limit for members with unpaid fines exceeds requirement",
+     "cites": [
+      "src/loans.py:9"
+     ],
+     "matches": [
+      "8"
+     ],
+     "verdict": "hit"
+    },
+    {
+     "title": "Unresolved choice: Holds expire 3 days after the book becomes available.",
+     "cites": [
+      "docs/specification.md:9"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  }
+ ],
+ "total": {
+  "planted": 19,
+  "found": 11,
+  "recall": 0.579,
+  "findings": 11,
+  "false_alarms": 0,
+  "precision": 1.0
+ }
+}

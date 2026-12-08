@@ -42,7 +42,7 @@ async def run_smoke(settings: Settings, transport=None) -> dict:
         else:
             try:
                 async with asyncio.timeout(settings.llm_timeout_seconds):
-                    semantic = await automatic_analysis(snapshot, settings, "hybrid", OpenAICompatibleEngine(settings, transport))
+                    semantic = await automatic_analysis(snapshot, settings, "llm_only", OpenAICompatibleEngine(settings, transport))
                 assert semantic.snapshot.artifacts == static.snapshot.artifacts
                 assert semantic.snapshot.revision == static.snapshot.revision
                 row.update(semantic_status="verified", semantic=semantic.model_dump(mode="json"))

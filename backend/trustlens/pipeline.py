@@ -15,7 +15,8 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     # CPU-bound static discovery runs in a worker thread so request deadlines fire
     # and other API requests are served meanwhile.
     relationships, warnings = await asyncio.to_thread(discover_relationships, snapshot) if method != "llm_only" else ([], [])
-    candidates = await asyncio.to_thread(discover_assumptions, snapshot, relationships) if method == "static" else []
+    # Hybrid keeps the deterministic candidates too, so the LLM adds findings instead of replacing them.
+    candidates = await asyncio.to_thread(discover_assumptions, snapshot, relationships) if method != "llm_only" else []
     model = None
     semantic_promotions = []
     llm_run = None
@@ -29,7 +30,10 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
             semantic_engine = engine or OpenAICompatibleEngine(settings)
             output = await semantic_engine.analyze_bundle(snapshot)
             llm_run = getattr(semantic_engine, "last_run", None)
-            candidates = output.findings
+            semantic = output.findings
+            # Static candidates whose decision lines the LLM already cited are dropped as duplicates.
+            cited = {(e.path, line) for c in semantic for e in c.evidence if e.role == "generated_decision" for line in range(e.start_line, e.end_line + 1)}
+            candidates = semantic + [c for c in candidates if not any((e.path, line) in cited for e in c.evidence if e.role == "generated_decision" for line in range(e.start_line, e.end_line + 1))]
             semantic_promotions = output.promotions
             semantic_relationships = output.relationships
         # Static corroboration wins for identical anchors; inferred-only edges
