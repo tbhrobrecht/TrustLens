@@ -16,3 +16,4 @@ coverage/
 
 .claude/
 .DS_Store
+.firebase/

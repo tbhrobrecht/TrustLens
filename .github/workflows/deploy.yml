@@ -1,0 +1,68 @@
+# Deploys TrustLens on every push to main:
+#   backend  -> Cloud Run service "trustlens-api" (built from ./Dockerfile by Cloud Build)
+#   frontend -> Firebase Hosting, which rewrites /api/** to that service
+#
+# Authentication uses Workload Identity Federation (no long-lived keys).
+# Required repository secrets:
+#   GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<number>/locations/global/workloadIdentityPools/github/providers/github
+#   GCP_SERVICE_ACCOUNT             github-deployer@tum-trustlens.iam.gserviceaccount.com
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: tum-trustlens
+  REGION: europe-west1
+  SERVICE: trustlens-api
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy backend to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --source . \
+            --env-vars-file deploy/cloudrun.env.yaml \
+            --allow-unauthenticated \
+            --max-instances 1 \
+            --memory 1Gi \
+            --timeout 300 \
+            --quiet
+
+      - name: Deploy frontend to Firebase Hosting
+        run: npx --yes firebase-tools@15 deploy --only hosting --project "$PROJECT_ID" --non-interactive
