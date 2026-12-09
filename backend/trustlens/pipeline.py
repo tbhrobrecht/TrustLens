@@ -7,6 +7,7 @@ from .config import Settings
 from .discovery import DISCOVERY_VERSION, discover_assumptions, discover_relationships, relationship_key, validate_promotion_proposals, validate_relationships
 from .models import Analysis, AssumptionAssessment, DiscoveredRelationship, Finding, Snapshot
 from .persistence_time import utc_now
+from .text_signals import values
 
 
 async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str = "static", engine=None) -> Analysis:
@@ -15,7 +16,8 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
     # CPU-bound static discovery runs in a worker thread so request deadlines fire
     # and other API requests are served meanwhile.
     relationships, warnings = await asyncio.to_thread(discover_relationships, snapshot) if method != "llm_only" else ([], [])
-    candidates = await asyncio.to_thread(discover_assumptions, snapshot, relationships) if method == "static" else []
+    # Hybrid keeps the deterministic candidates too, so the LLM adds findings instead of replacing them.
+    candidates = await asyncio.to_thread(discover_assumptions, snapshot, relationships) if method != "llm_only" else []
     model = None
     semantic_promotions = []
     llm_run = None
@@ -29,7 +31,16 @@ async def automatic_analysis(snapshot: Snapshot, settings: Settings, method: str
             semantic_engine = engine or OpenAICompatibleEngine(settings)
             output = await semantic_engine.analyze_bundle(snapshot)
             llm_run = getattr(semantic_engine, "last_run", None)
-            candidates = output.findings
+            semantic = output.findings
+            # Static candidates whose decision lines the LLM already cited are dropped as duplicates.
+            decisions = [e for c in semantic for e in c.evidence if e.role == "generated_decision"]
+            cited = {(e.path, line) for e in decisions for line in range(e.start_line, e.end_line + 1)}
+            committed = {(e.path, v) for e in decisions for v in values(e.quote)}
+
+            def duplicate(candidate) -> bool:
+                # Same decision line, or the same number committed to in the same file.
+                return any((e.path, line) in cited or any((e.path, v) in committed for v in values(e.quote)) for e in candidate.evidence if e.role == "generated_decision" for line in range(e.start_line, e.end_line + 1))
+            candidates = semantic + [c for c in candidates if not duplicate(c)]
             semantic_promotions = output.promotions
             semantic_relationships = output.relationships
         # Static corroboration wins for identical anchors; inferred-only edges

@@ -1,0 +1,90 @@
+{
+ "method": "static",
+ "model": null,
+ "repos": [
+  {
+   "id": "clinic_appointments",
+   "seconds": 0.01,
+   "planted": 7,
+   "found": [
+    "8"
+   ],
+   "missed": [
+    "30-minute slots, 08:00-18:00",
+    "reschedule at most twice",
+    "12 h / 25 EUR late-cancel fee",
+    "block after three no-shows",
+    "delete records after 2 years",
+    "doctors see patient phone numbers"
+   ],
+   "findings": 1,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Unresolved choice: Reminders are sent by SMS 24 hours before the appointment.",
+     "cites": [
+      "docs/specification.md:8"
+     ],
+     "matches": [
+      "8"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  },
+  {
+   "id": "food_delivery",
+   "seconds": 0.0,
+   "planted": 6,
+   "found": [],
+   "missed": [
+    "15 USD minimum order",
+    "fee formula",
+    "10 km radius",
+    "refund as store credit",
+    "silently drop unavailable items",
+    "tips never refunded"
+   ],
+   "findings": 0,
+   "false_alarms": 0,
+   "detail": []
+  },
+  {
+   "id": "library_loans",
+   "seconds": 0.0,
+   "planted": 6,
+   "found": [
+    "9"
+   ],
+   "missed": [
+    "21-day loans",
+    "max 5 loans",
+    "max 2 renewals",
+    "0.25 USD/day, 10 USD cap",
+    "10 USD fines block borrowing"
+   ],
+   "findings": 1,
+   "false_alarms": 0,
+   "detail": [
+    {
+     "title": "Unresolved choice: Holds expire 3 days after the book becomes available.",
+     "cites": [
+      "docs/specification.md:9"
+     ],
+     "matches": [
+      "9"
+     ],
+     "verdict": "hit"
+    }
+   ]
+  }
+ ],
+ "total": {
+  "planted": 19,
+  "found": 2,
+  "recall": 0.105,
+  "findings": 2,
+  "false_alarms": 0,
+  "precision": 1.0
+ }
+}

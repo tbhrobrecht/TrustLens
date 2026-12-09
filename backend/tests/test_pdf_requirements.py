@@ -1,5 +1,4 @@
 import asyncio
-import base64
 import hashlib
 import io
 import json
@@ -14,8 +13,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from trustlens.analysis import AnalysisError, OpenAICompatibleEngine, validate_evidence
 from trustlens.graph_builder import build_graph
 from trustlens.ingestion import IngestionError, build_artifacts, ingest_github, ingest_local
-from trustlens.models import AnalysisOutput, AnalysisRequest, Artifact, Candidate, Evidence, Snapshot
-from trustlens.pdf_text import extract_pdf
+from trustlens.models import AnalysisOutput, AnalysisRequest, Candidate, Evidence, Snapshot
 from trustlens.pipeline import automatic_analysis
 
 
