@@ -2,10 +2,9 @@
 #   backend  -> Cloud Run service "trustlens-api" (built from ./Dockerfile by Cloud Build)
 #   frontend -> Firebase Hosting, which rewrites /api/** to that service
 #
-# Authentication uses Workload Identity Federation (no long-lived keys).
-# Required repository secrets:
-#   GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<number>/locations/global/workloadIdentityPools/github/providers/github
-#   GCP_SERVICE_ACCOUNT             github-deployer@tum-trustlens.iam.gserviceaccount.com
+# Authentication uses Workload Identity Federation (no long-lived keys, no secrets).
+# The provider and service account below are identifiers, not credentials: Google only
+# accepts tokens issued by GitHub for the tbhrobrecht/TrustLens repository.
 name: Deploy
 
 on:
@@ -46,8 +45,8 @@ jobs:
       - id: auth
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          workload_identity_provider: projects/619603765267/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deployer@tum-trustlens.iam.gserviceaccount.com
 
       - uses: google-github-actions/setup-gcloud@v2
 
