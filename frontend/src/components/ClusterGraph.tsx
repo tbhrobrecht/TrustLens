@@ -1,3 +1,4 @@
+import { useMapPreview } from './MapPreview'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { anchors, bounds, hulls, seed, settle, tick, type Arrangement, type SimNode } from '../lib/force-layout'
 
@@ -14,14 +15,16 @@ export type ClusterNode = {
   ariaLabel?: string; title?: string
   selectable?: boolean
   /** Short identifier shown above the label, e.g. ASM-003. */
+  preview?: ReactNode
   code?: string
 }
 export type ClusterEdge = {
   id: string; source: string; target: string
   variant?: 'solid' | 'dashed' | 'dotted' | 'approved' | 'faint'
+  preview?: ReactNode
   arrow?: boolean; ariaLabel?: string; title?: string; selectable?: boolean
 }
-export type ClusterGroup = { id: string; label: string; tone: number }
+export type ClusterGroup = { id: string; label: string; tone: number; preview?: ReactNode }
 export type ClusterGraphHandle = { fit: () => void; reset: () => void; zoom: (factor: number) => void; focusSelection: () => void }
 type Camera = { x: number; y: number; k: number }
 
@@ -44,6 +47,7 @@ type Props = {
 const clip = (text: string, max = 30) => text.length > max ? `${text.slice(0, max - 1)}…` : text
 
 export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function ClusterGraph({ nodes, edges, groups, arrangement = 'ring', selectedId = null, dimmed, onSelect, onScale, busy = false, viewKey = 'default', label, empty, overlay, allLabels }, ref) {
+  const preview = useMapPreview()
   const [hover, setHover] = useState<string | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, k: 1 })
@@ -55,7 +59,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
   // Set once the person pans, zooms or drags; until then the view keeps fitting the content.
   const touched = useRef(false)
   const alpha = useRef(0)
-  const drag = useRef<{ mode: 'pan' | 'node'; id?: string; x: number; y: number; moved: boolean; camera: Camera; pointer: number } | null>(null)
+  const drag = useRef<{ mode: 'pan' | 'node'; onTap?: () => void; id?: string; x: number; y: number; moved: boolean; camera: Camera; pointer: number } | null>(null)
   const cameraRef = useRef(camera); cameraRef.current = camera
 
   const groupOf = useMemo(() => new Map(nodes.map(n => [n.id, n.group])), [nodes])
@@ -77,7 +81,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
   const sim = useMemo(() => {
     const anchorOf = anchors(visibleGroups.map(g => ({ id: g.id, count: nodes.filter(n => n.group === g.id).length })), arrangement)
     const radius = (id: string) => { const n = nodeById.get(id)!; return n.size ?? 4.5 + 1.6 * Math.sqrt(degree.get(id) ?? 0) }
-    const fresh = seed(nodes.map(n => n.id), radius, positions.current, () => ({ weight: allLabels ? 1.6 : 1, pad: allLabels ? 52 : 14 }))
+    const fresh = seed(nodes.map(n => n.id), radius, positions.current, id => ({ weight: allLabels ? 1.6 : 1, pad: nodeById.get(id)?.code ? 68 : allLabels ? 52 : 14 }))
     // A node is "settled" only if it existed before AND its region did not move:
     // regrouping (e.g. areas arriving after the first draw) must re-run the layout.
     let moved = 0
@@ -101,6 +105,11 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
   const byId = new Map(sim.nodes.map(n => [n.id, n]))
   const regions = hulls(sim.nodes, id => groupOf.get(id) ?? '')
 
+  for (const group of visibleGroups) {
+    const region = regions.get(group.id)
+    if (group.preview && region) region.r += 50
+  }
+
   const extent = () => {
     const b = bounds(sim.nodes)
     let x0 = b.x, y0 = b.y, x1 = b.x + b.width, y1 = b.y + b.height
@@ -109,7 +118,9 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
   }
   const fitTo = (b: { x: number; y: number; width: number; height: number }, max = 1.6) => {
     // Leave room for the overlaid controls (top) and legend (bottom) so nothing hides under them.
-    const w = size.width || 800, h = size.height || 600, padX = 48, padTop = 56, padBottom = 104
+    const w = size.width || 800, h = size.height || 600, padX = Math.min(92, w * .12)
+    const padTop = Math.min(56, h * .2)
+    const padBottom = arrangement === 'flow' ? padTop : Math.min(68, h * .2)
     const k = Math.min(max, Math.max(.05, Math.min((w - padX * 2) / (b.width || 1), (h - padTop - padBottom) / (b.height || 1))))
     return { k, x: w / 2 - (b.x + b.width / 2) * k, y: padTop + (h - padTop - padBottom) / 2 - (b.y + b.height / 2) * k }
   }
@@ -152,6 +163,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     const el = frame.current
     if (!el) return
     const wheel = (event: WheelEvent) => {
+      preview.hide()
       touched.current = true
       if (busy) return
       event.preventDefault()
@@ -169,11 +181,12 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     const step = () => { tick(sim.nodes, sim.links, alpha.current); alpha.current *= .94; setFrame(f => f + 1); if (alpha.current > .01) requestAnimationFrame(step); else alpha.current = 0 }
     requestAnimationFrame(step)
   }
-  function down(event: ReactPointerEvent, id?: string) {
+  function down(event: ReactPointerEvent, id?: string, onTap?: () => void) {
     touched.current = true
     if (busy || event.button !== 0) return
-    if (id) event.stopPropagation()
-    drag.current = { mode: id ? 'node' : 'pan', id, x: event.clientX, y: event.clientY, moved: false, camera, pointer: event.pointerId }
+    preview.hide()
+    if (id || onTap) event.stopPropagation()
+    drag.current = { mode: id ? 'node' : 'pan', id, onTap, x: event.clientX, y: event.clientY, moved: false, camera, pointer: event.pointerId }
     frame.current?.setPointerCapture?.(event.pointerId)
   }
   function move(event: ReactPointerEvent) {
@@ -190,6 +203,7 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
     const d = drag.current
     drag.current = null
     if (frame.current?.hasPointerCapture?.(event.pointerId)) frame.current.releasePointerCapture(event.pointerId)
+    if (d && !d.moved) d.onTap?.()
     if (d?.mode === 'node' && d.id) {
       const node = byId.get(d.id)
       if (node) node.fixed = false
@@ -199,8 +213,11 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
 
   const focus = hover ?? selectedId
   const focusNode = focus && byId.has(focus) ? focus : null
-  const lit = (id: string) => !hover || !byId.has(hover) || id === hover || !!neighbours.get(hover)?.has(id)
+  const focusEdge = edges.find(e => e.id === hover && e.preview)
+  const lit = (id: string) => focusEdge ? [focusEdge.source, focusEdge.target].includes(id) : !hover || !byId.has(hover) || id === hover || !!neighbours.get(hover)?.has(id)
   const fontScale = 1 / Math.pow(camera.k, .65)
+  const compact = camera.k <= .42
+  const markerScale = Math.min(compact ? 3.8 : 1.55, Math.max(.75, 1 / camera.k))
   const showLabel = (id: string) => allLabels || camera.k > .9 || id === focusNode || (!!focusNode && !!neighbours.get(focusNode)?.has(id))
 
   return <div className="cg" ref={frame} tabIndex={0} role="region" aria-label={label} aria-busy={busy}
@@ -220,9 +237,21 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
         <marker id="cg-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L10,5 L0,9 z" className="cg-arrowhead lit" /></marker>
       </defs>
       <g transform={`translate(${camera.x},${camera.y}) scale(${camera.k})`} pointerEvents={busy ? "none" : undefined}>
-        {visibleGroups.map(g => { const r = regions.get(g.id); return r && <g key={g.id} className={`cg-region tone-${g.tone % 8}`}>
+        {visibleGroups.map(g => { const r = regions.get(g.id)
+          if (!r) return null
+          const zoom = () => {
+            preview.hide()
+            setCamera(fitTo({ x: r.x - r.r, y: r.y - r.r - 22, width: 2 * r.r, height: 2 * r.r + 22 }, 2))
+          }
+          return <g key={g.id} {...preview.bind(g.preview)}
+          {...(g.preview && {
+            role: 'button', tabIndex: 0, 'aria-label': 'Zoom to ' + g.label,
+            onPointerDown: event => down(event, undefined, zoom),
+            onClick: event => { if (!event.detail) zoom() },
+            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); zoom() } },
+          })} className={`cg-region tone-${g.tone % 8}`}>
           <circle cx={r.x} cy={r.y} r={r.r} />
-          <text x={r.x} y={r.y - r.r - 8} fontSize={12 * Math.max(1, fontScale)}>{g.label} <tspan className="cg-region-count">{nodes.filter(n => n.group === g.id).length}</tspan></text>
+          <text x={r.x} y={r.y - r.r - 8} fontSize={g.preview ? 13 / Math.min(1, Math.max(.32, camera.k)) : 12 * Math.max(1, fontScale)}>{g.label} <tspan className="cg-region-count">{nodes.filter(n => n.group === g.id).length}</tspan></text>
         </g> })}
         {edges.map(e => {
           const a = byId.get(e.source), b = byId.get(e.target)
@@ -231,37 +260,55 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
           const cross = groupOf.get(e.source) !== groupOf.get(e.target)
           // Gentle curves for links between regions so parallel links separate.
           const bend = cross ? Math.min(60, d * .18) : 0, mx = (a.x + b.x) / 2 - dy / d * bend, my = (a.y + b.y) / 2 + dx / d * bend
-          const sx = a.x + (mx - a.x) / (Math.hypot(mx - a.x, my - a.y) || 1) * a.r, sy = a.y + (my - a.y) / (Math.hypot(mx - a.x, my - a.y) || 1) * a.r
-          const ex = b.x - (b.x - mx) / (Math.hypot(b.x - mx, b.y - my) || 1) * (b.r + 2), ey = b.y - (b.y - my) / (Math.hypot(b.x - mx, b.y - my) || 1) * (b.r + 2)
+          const inset = (node: SimNode) => {
+            if (!nodeById.get(node.id)?.code) return node.r
+            if (compact) return 14 * markerScale
+            const length = Math.hypot(mx - node.x, my - node.y)
+            return markerScale * Math.min(43, 14 * length / (Math.abs(my - node.y) || .01))
+          }
+          const sx = a.x + (mx - a.x) / (Math.hypot(mx - a.x, my - a.y) || 1) * inset(a), sy = a.y + (my - a.y) / (Math.hypot(mx - a.x, my - a.y) || 1) * inset(a)
+          const ex = b.x - (b.x - mx) / (Math.hypot(b.x - mx, b.y - my) || 1) * (inset(b) + 2), ey = b.y - (b.y - my) / (Math.hypot(b.x - mx, b.y - my) || 1) * (inset(b) + 2)
           const path = `M${sx},${sy} Q${mx},${my} ${ex},${ey}`
-          const on = e.id === selectedId || (!!focusNode && (e.source === focusNode || e.target === focusNode))
-          const faded = (!!hover && byId.has(hover) && !on) || dimmed?.(e.source) || dimmed?.(e.target)
+          const on = focusEdge ? focusEdge === e : e.id === selectedId || (!!focusNode && (e.source === focusNode || e.target === focusNode))
+          const faded = (!!focusEdge && !on) || (!!hover && byId.has(hover) && !on) || dimmed?.(e.source) || dimmed?.(e.target)
           return <g key={e.id} className={`cg-edge cg-edge-${e.variant ?? 'solid'} ${on ? 'lit' : ''} ${faded ? 'faded' : ''} ${e.id === selectedId ? 'selected' : ''}`}>
             <path d={path} className="cg-edge-line" markerEnd={e.arrow === false ? undefined : `url(#${on ? 'cg-arrow-lit' : 'cg-arrow'})`} />
-            {e.selectable !== false && <path d={path} className="cg-edge-hit" role="button" tabIndex={0} aria-label={e.ariaLabel} aria-pressed={e.id === selectedId}
+            {e.selectable !== false && <path {...preview.bind(e.preview)} d={path} className="cg-edge-hit" role="button" tabIndex={0} aria-label={e.ariaLabel} aria-pressed={e.id === selectedId}
               onPointerDown={event => event.stopPropagation()} onClick={() => onSelect('edge', e.id)}
               onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect('edge', e.id) } }}
-              onPointerEnter={() => setHover(e.id)} onPointerLeave={() => setHover(h => h === e.id ? null : h)}><title>{e.title ?? e.ariaLabel}</title></path>}
+              onPointerEnter={() => setHover(e.id)} onPointerLeave={() => setHover(h => h === e.id ? null : h)}>{!e.preview && <title>{e.title ?? e.ariaLabel}</title>}</path>}
           </g>
         })}
         {sim.nodes.map(n => {
           const node = nodeById.get(n.id)!
           const classes = `cg-node tone-${(visibleGroups.find(g => g.id === node.group)?.tone ?? 0) % 8} ${node.className ?? ''} ${n.id === selectedId ? 'selected' : ''} ${lit(n.id) ? '' : 'faded'} ${dimmed?.(n.id) ? 'out' : ''}`
-          return <g key={n.id} className={classes} transform={`translate(${n.x},${n.y})`} data-graph-node={n.id}
+          return <g key={n.id} {...preview.bind(node.preview)} className={classes} transform={`translate(${n.x},${n.y})`} data-graph-node={n.id}
             role={node.selectable === false ? undefined : 'button'} tabIndex={node.selectable === false ? undefined : 0}
             aria-label={node.ariaLabel ?? node.label} aria-pressed={node.selectable === false ? undefined : n.id === selectedId}
             onPointerDown={event => down(event, n.id)} onPointerEnter={() => setHover(n.id)} onPointerLeave={() => setHover(h => h === n.id ? null : h)}
             onClick={event => { if (event.detail === 0 && node.selectable !== false) onSelect('node', n.id) }}
             onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && node.selectable !== false) { event.preventDefault(); onSelect('node', n.id) } }}>
-            <title>{node.title ?? node.label}</title>
-            {n.id === selectedId && <circle r={n.r + 4.5} className="cg-halo" />}
-            <circle r={n.r} className="cg-dot" />
-            {showLabel(n.id) && (node.code ? <text y={n.r + 12 * Math.max(.8, fontScale)} fontSize={12 * Math.max(.8, fontScale)}><tspan className="cg-code" x={0} fontSize={11 * Math.max(.8, fontScale)}>{node.code}</tspan><tspan x={0} dy="1.25em">{clip(node.label, 28)}</tspan></text> : <text y={n.r + 11 * Math.max(.8, fontScale)} fontSize={12 * Math.max(.8, fontScale)}>{clip(node.label)}</text>)}
+            {!node.preview && <title>{node.title ?? node.label}</title>}
+            {!node.code && n.id === selectedId && <circle r={n.r + 4.5} className="cg-halo" />}
+            {!node.code && <circle r={n.r} className="cg-dot" />}
+            {showLabel(n.id) && (node.code ? <g transform={`scale(${markerScale})`}>
+              {compact ? <>
+                <circle className="map-marker" r="14" />
+                <text className="cg-code" y="4" fontSize="12">{Number(node.code.split('-')[1])}</text>
+                <circle className="cg-dot" cx="10" cy="-10" r="4" />
+              </> : <>
+                <rect className="map-marker" x="-43" y="-14" width="86" height="28" rx="14" />
+                <circle className="cg-dot" cx="-29" r="5" />
+                <text className="cg-code" x="8" y="4" fontSize="12">{node.code}</text>
+                <text y="29" fontSize="12">{clip(node.label, camera.k < .8 ? 15 : 22)}</text>
+              </>}
+            </g> : <text y={n.r + 11 * Math.max(.8, fontScale)} fontSize={12 * Math.max(.8, fontScale)}>{clip(node.label)}</text>)}
           </g>
         })}
       </g>
     </svg>
     {!nodes.length && !busy && <div className="cg-empty" role="status">{empty}</div>}
+    {preview.popup}
     {overlay}
   </div>
 })

@@ -43,6 +43,11 @@ export function CoverageMatrix({ analysis, onFinding, onSource }: Props) {
 
   return <div className="coverage-view">
     <div className="cov-header">
+      {summary.requirements > 0 && <div className="coverage-strip" aria-hidden="true">
+        <span style={{ flex: summary.covered }} />
+        <span style={{ flex: summary.partial }} />
+        <span style={{ flex: summary.not_covered }} />
+      </div>}
       <div className="cov-summary" aria-label="Coverage summary">
         <span><strong>{summary.requirements}</strong> requirement{summary.requirements === 1 ? '' : 's'}</span>
         <span className="cov-verdict-text cov-covered"><strong>{summary.covered}</strong> covered</span>

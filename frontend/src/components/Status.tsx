@@ -1,11 +1,14 @@
+import { Circle, CircleCheck, CircleHelp, CircleX } from 'lucide-react'
 import type { Finding, ReviewStatus } from '../api'
 
 const statusText: Record<ReviewStatus, string> = { pending: 'Needs review', approved: 'Approved', rejected: 'Rejected', clarify: 'Clarification needed' }
 const severityText: Record<Finding['severity'], string> = { high: 'High', medium: 'Medium', low: 'Low' }
 
-/** Review status: a dot plus text. "Needs review" is the neutral default, not a warning. */
+const statusIcon = { pending: Circle, approved: CircleCheck, rejected: CircleX, clarify: CircleHelp }
+
 export function Status({ status }: { status: ReviewStatus }) {
-  return <span className={`status status-${status}`}><i className="status-dot" aria-hidden="true" />{statusText[status]}</span>
+  const Icon = statusIcon[status]
+  return <span className={`status status-${status}`}><Icon size={13} aria-hidden="true" />{statusText[status]}</span>
 }
 
 /** Filled bars show the impact level alongside its label. */
