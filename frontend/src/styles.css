@@ -1085,11 +1085,11 @@ select.select-ghost:focus-visible { border-color: var(--focus); }
 .workspace-header { background: var(--surface); }
 .header-identity h1 { font-size: 1.125rem; letter-spacing: -.035em; font-weight: 680; }
 .header-repository svg { display: inline; margin-right: 5px; vertical-align: -2px; }
-.header-progress { --muted: #d3d8e9; --primary: var(--frame-action); --border: var(--frame-line); display: grid; gap: 5px; color: var(--muted); font-size: .75rem; white-space: nowrap; }
-.header-progress progress { width: 100%; height: 5px; border-radius: 5px; overflow: hidden; accent-color: var(--primary); }
-.header-progress progress::-webkit-progress-bar { background: var(--border); }
-.header-progress progress::-webkit-progress-value { background: var(--primary); }
-.header-progress:hover { color: var(--primary); }
+.header-progress { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; padding-right: 16px; border-right: 1px solid var(--frame-line); color: #d3d8e9; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.header-progress progress { width: clamp(56px, 5vw, 96px); height: 5px; border-radius: 5px; overflow: hidden; accent-color: var(--frame-action); }
+.header-progress progress::-webkit-progress-bar { background: var(--frame-line); }
+.header-progress progress::-webkit-progress-value { background: var(--frame-action); }
+.header-progress:hover { color: var(--frame-action); }
 .button { font-weight: 530; border-radius: 4px; box-shadow: none; }
 .button-outline { border-color: color-mix(in srgb, var(--control-border) 52%, var(--border)); }
 .decision-actions .button { background: var(--surface); color: var(--text); }
@@ -1145,10 +1145,9 @@ select.select-ghost:focus-visible { border-color: var(--focus); }
 .welcome { padding: clamp(20px, 4vw, 48px); background: var(--surface); max-width: 650px; border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--elevation-2); }
 .welcome h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -.04em; line-height: 1.15; }
 @media (min-width: 801px) {
-  .workspace-header { min-height: 65px; padding: 9px 20px; flex-wrap: nowrap; gap: 14px; }
-  .header-identity { flex: 1 1 auto; flex-direction: column; }
+  .workspace-header { flex-wrap: nowrap; gap: 12px; }
   .workspace-header .new-review { flex-shrink: 0; margin-left: 0; }
-  .run-selector { flex-basis: 210px; }
+  .run-selector { flex-basis: clamp(210px, 17vw, 288px); }
   .toolbar-filters .toolbar-sort > span { display: none; }
 }
 @media (max-width: 1150px) {
@@ -1173,7 +1172,6 @@ select.select-ghost:focus-visible { border-color: var(--focus); }
 @media (max-width: 800px) {
   .toolbar-search { flex-basis: auto; }
   .toolbar-primary { flex-basis: auto; flex-grow: 1; }
-  .workspace-header .header-identity { flex-direction: column; gap: 0; }
   .header-identity h1 { font-size: .98rem; }
   .header-repository { font-size: .72rem; }
   .pool-toolbar { padding: 8px; }
@@ -1531,7 +1529,7 @@ select.select-ghost:focus-visible { border-color: var(--focus); }
 .header-brand { display: none; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; letter-spacing: -.04em; }
 .nav-collapsed .header-brand { display: flex; }
 .header-brand svg { display: none; }
-.header-identity h1 { font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.header-identity h1 { font-size: 18px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
 .nav-collapsed .header-identity h1 { padding-left: 16px; border-left: 1px solid var(--control-border); }
 .header-repository { display: inline-flex; gap: 8px; align-items: center; min-width: 0; max-width: 24ch; background: var(--surface-subtle); border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 600; }
 .header-repository span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1601,6 +1599,7 @@ select.select-ghost:focus-visible { border-color: var(--focus); }
 .evidence-card pre:is([data-kind=code], [data-kind=test]) { font-family: var(--font-mono); font-size: 14px; }
 @media (max-width: 1150px) {
   .header-repository { display: none; }
+  .switch-review { display: flex; }
   .pool-toolbar, .toolbar-filters { flex-wrap: wrap; }
 }
 @media (max-width: 800px) {
