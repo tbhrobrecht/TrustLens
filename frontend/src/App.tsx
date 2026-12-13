@@ -16,6 +16,7 @@ import { CoverageMatrix } from './components/CoverageMatrix'
 import { AgreementPanel } from './components/AgreementPanel'
 import { reviewQueue, type ReviewFilters, type ReviewSort } from './lib/review'
 import { WorkspaceHeader } from './components/WorkspaceHeader'
+import { TrustLensLogo } from './components/TrustLensLogo'
 import { ReviewToolbar } from './components/ReviewToolbar'
 import { ReviewSplit } from './components/ReviewSplit'
 import type { GraphMode } from './lib/graph-overview'
@@ -329,7 +330,7 @@ export default function App() {
   }}>
     <a className="skip-link" href="#main-content">Skip to workspace</a>
     {narrow ? <nav className="tabbar" aria-label="Main navigation">{views.map(({ id, label, icon: Icon }) => <button key={id} className={view === id ? 'active' : ''} aria-current={view === id ? 'page' : undefined} aria-label={label} onClick={() => changeView(id)}><Icon size={20} /><span aria-hidden="true">{label}</span></button>)}</nav> : <aside className="navigation-rail" aria-label="Workspace navigation">
-      <div className="brand"><ShieldQuestion size={24} /><span>TrustLens</span></div>
+      <div className="brand"><TrustLensLogo size={24} /><span>TrustLens</span></div>
       <nav id="main-navigation" aria-label="Main navigation">{views.map(({ id, label, icon: Icon, mode }) => <button key={`${id}:${mode ?? ''}`} className={`nav-item ${id === 'repository' ? 'nav-group-start' : ''} ${view === id && (!mode || graphMode === mode) ? 'active' : ''}`} aria-current={view === id && (!mode || graphMode === mode) ? 'page' : undefined} aria-label={label} data-tip={collapsed ? `${label}  ${viewShortcut[id]}` : undefined} title={collapsed ? undefined : viewTips[id]} onClick={() => changeView(id, mode)}><Icon size={20} /><span>{label}</span>{id === 'pool' && pending > 0 && <small className="nav-count" aria-hidden="true">{pending}</small>}</button>)}</nav>
       <button className="nav-toggle shortcuts-toggle" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts" aria-keyshortcuts="?" data-tip={collapsed ? 'Keyboard shortcuts  ?' : undefined}><Keyboard size={20} /><span>Shortcuts</span></button>
       {(() => { const label = `Theme: ${theme.preference === 'system' ? `system (${theme.resolved})` : theme.preference}`; const ThemeIcon = theme.preference === 'dark' ? Moon : theme.preference === 'light' ? Sun : SunMoon
@@ -385,5 +386,5 @@ function findingRow(list: HTMLElement | null, id: string) { return [...(list?.qu
 function message(error: unknown) { return error instanceof Error ? error.message : 'Something went wrong. Please try again.' }
 const flagged = new Set(['blocked', 'covered', 'invalidated'])
 function FindingRow({ finding: f, index, chain, history, area, selected, onClick }: { finding: Finding; index: number; chain?: AssumptionState; history?: FindingHistory; area?: string; selected: boolean; onClick: () => void }) {
-  return <button data-finding={f.id} className="finding-row" onClick={onClick} aria-pressed={selected}><div className="row-l1"><span className="mono finding-id">ASM-{String(index).padStart(3, '0')}</span><h3 title={f.title}>{f.title}</h3></div><p>{f.rationale}</p><div className="row-meta"><Severity severity={f.severity} /><Status status={f.status} />{chain && flagged.has(chain.state) && <span className={`chain-pill chain-pill-${chain.state}`}>{chainLabel[chain.state]}</span>}<HistoryTag entry={history} /><span className="row-area">{area ?? f.category}</span><span title={f.affected_artifacts.join(', ')}><FileCode2 size={12} />{f.affected_artifacts.length}</span></div></button>
+  return <button data-finding={f.id} className="finding-row" onClick={onClick} aria-pressed={selected}><div className="row-l1"><span className="finding-id" title={`Assumption ASM-${String(index).padStart(3, '0')}`}>Assumption {String(index).padStart(2, '0')}</span><h3 title={f.title}>{f.title}</h3></div><p>{f.rationale.split(/(?<=[.!?])\s+(?=[A-Z])/, 1)[0]}</p><div className="row-meta"><Severity severity={f.severity} /><Status status={f.status} />{chain && flagged.has(chain.state) && <span className={`chain-pill chain-pill-${chain.state}`}>{chainLabel[chain.state]}</span>}<HistoryTag entry={history} /><span className="row-area">{area ?? f.category}</span><span title={f.affected_artifacts.join(', ')}><FileCode2 size={14} />{f.affected_artifacts.length} {f.affected_artifacts.length === 1 ? 'file' : 'files'}</span></div></button>
 }

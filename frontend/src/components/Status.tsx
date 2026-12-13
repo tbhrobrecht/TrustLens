@@ -8,7 +8,7 @@ export function Status({ status }: { status: ReviewStatus }) {
   return <span className={`status status-${status}`}><i className="status-dot" aria-hidden="true" />{statusText[status]}</span>
 }
 
-/** Potential impact: a small coloured square plus text; colour never carries meaning alone. */
+/** Filled bars show the impact level alongside its label. */
 export function Severity({ severity, suffix = '' }: { severity: Finding['severity']; suffix?: string }) {
-  return <span className={`sev sev-${severity}`}>{severityText[severity]}{suffix}</span>
+  return <span className={`sev sev-${severity}`}><span className="impact-bars" aria-hidden="true"><i /><i /><i /></span>{severityText[severity]}{suffix}</span>
 }

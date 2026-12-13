@@ -15,17 +15,17 @@ export function FindingDetail({ finding, number, artifacts = [], smells = [], ch
   const latest = finding.decisions.at(-1)
   return <article className="finding-detail">
     <div className="detail-content">
-      <div className="detail-eyebrow"><span className="mono">ASM-{String(number).padStart(3, '0')}</span><span aria-hidden="true">·</span><Status status={finding.status} /></div>
+      <div className="detail-eyebrow"><span className="finding-id" title={`ASM-${String(number).padStart(3, '0')}`}>Assumption {String(number).padStart(2, '0')}</span><Status status={finding.status} /></div>
       <h2 tabIndex={-1}>{finding.title}</h2>
-      <div className="detail-meta"><Severity severity={finding.severity} suffix=" impact" />{areaSlot && <span className="detail-meta-area">{areaSlot}</span>}<span className="detail-meta-category">{finding.category}</span>{onTrace && <Button variant="ghost" size="sm" className="detail-trace" aria-label="Trace provenance" title="Trace provenance in the graph" onClick={onTrace}><Network size={14} />Trace</Button>}</div>
+      <div className="detail-meta"><Severity severity={finding.severity} suffix=" impact" />{areaSlot && <span className="detail-meta-area">{areaSlot}</span>}<span className="detail-meta-category"><span>Category</span> {finding.category}</span>{onTrace && <Button variant="ghost" size="sm" className="detail-trace" aria-label="Trace provenance" title="Trace provenance in the graph" onClick={onTrace}><Network size={14} />Trace</Button>}</div>
       {chain && ['blocked', 'covered', 'invalidated'].includes(chain.state) && <div className={`chain-banner chain-banner-${chain.state}`}><GitBranch size={16} /><div><strong>{chainLabel[chain.state]}</strong><p>{chain.reason}</p></div>{onChain && <Button variant="ghost" size="sm" onClick={onChain}>View map</Button>}</div>}
       {historySlot}
       {latest && <div className="latest-decision"><strong>Latest human decision: {statusLabel[latest.action]}</strong><p>{latest.note}</p><span className="small">{latest.reviewer} · <time dateTime={latest.created_at} title={absoluteTime(latest.created_at)}>{relativeTime(latest.created_at)}</time></span></div>}
       <section><h3>Why review this assumption</h3><p>{finding.rationale}</p></section>
       <section><div className="section-label"><h3>Source evidence</h3><span>{finding.evidence.length} {finding.evidence.length === 1 ? 'quote' : 'quotes'}</span></div><div className="evidence-chain">{finding.evidence.map((e, i) => <div className={`evidence-card evidence-${e.role}`} key={`${e.path}-${e.start_line}-${i}`}>
         <div className="evidence-role">{e.role === 'human_requirement' ? 'Human requirement' : e.role === 'generated_decision' ? 'Generated decision' : 'Supporting context'}</div>
-        <button className="source-link" onClick={() => onSource(e.path, e.start_line, e.end_line)} title="Inspect stored source without leaving this assumption"><FileCode2 size={14} /><span>{e.path}</span><span className="mono line-ref">{citationLabel(e, artifacts)}</span></button>
-        <pre><VisibleText text={e.quote} /></pre>
+        <button className="source-link" aria-label={`${e.path} ${citationLabel(e, artifacts)}`} onClick={() => onSource(e.path, e.start_line, e.end_line)} title={`Open ${e.path} in the stored source`}><FileCode2 size={14} /><span className="source-filename">{e.path.split('/').at(-1)}</span>{e.path.includes('/') && <span className="source-directory">{e.path.slice(0, e.path.lastIndexOf('/'))}</span>}<span className="line-ref">{citationLabel(e, artifacts)}</span></button>
+        <pre data-kind={artifacts.find(a => a.path === e.path)?.kind}><VisibleText text={e.quote} /></pre>
         {e.role === 'human_requirement' && <SmellNote smells={smellsInRange(smells, e.path, e.start_line, e.end_line)} />}
       </div>)}</div>{!finding.evidence.length && <p>No source evidence was provided for this candidate.</p>}</section>
       <section className="impact-box"><h3>If this assumption is wrong</h3><p>{finding.impact}</p></section>

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { Ellipsis, Info, Plus, TriangleAlert } from 'lucide-react'
+import { BookMarked, Ellipsis, Info, Plus, TriangleAlert } from 'lucide-react'
 import type { Analysis, RunSummary } from '../api'
 import type { ReviewFilters } from '../lib/review'
 import { Button } from './ui/button'
 import { Dialog } from './ui/dialog'
+import { TrustLensLogo } from './TrustLensLogo'
 import { ExportMenu } from './ExportMenu'
 import { assessmentStatus } from '../lib/assessment'
 import { absoluteTime, relativeTime } from '../lib/format'
@@ -23,7 +24,9 @@ export function WorkspaceHeader({ title, analysis, runs, busy, contextOpen, onCo
   const warnings = analysis?.snapshot.warnings.filter(w => !w.startsWith('Curated') && !w.startsWith('Repository ingested')) ?? []
   return <>
     <header className="topbar workspace-header">
-      <div className="header-identity"><h1>{title}</h1>{analysis && <strong className="header-repository" title={analysis.snapshot.repository}>{analysis.snapshot.repository}</strong>}</div>
+      <div className="header-identity"><span className="header-brand"><TrustLensLogo />TrustLens</span><h1>{title}</h1>{analysis && <button className="header-repository" onClick={() => onContextOpen(true)} title={analysis.snapshot.repository} aria-label={`Review details for ${analysis.snapshot.repository}`}>
+          <BookMarked size={16} /><span>{analysis.snapshot.repository.split('/').at(-1)?.trim()}</span>
+        </button>}</div>
       {analysis && <>
         <div className="header-context"><Button variant="ghost" size="sm" className="context-button" onClick={() => onContextOpen(true)} aria-label="Review context and provenance" title="Review details and provenance"><Info size={14} /><span>{assessmentStatus(analysis) === 'missing_requirements' ? 'Needs requirements baseline' : modeLabels[analysis.mode]}</span></Button>{warnings.length > 0 && <Button variant="ghost" size="sm" className="warning-indicator" title={warnings[0]} aria-label={`Review ${warnings.length} scope warnings`} onClick={() => onContextOpen(true)}><TriangleAlert size={14} />{warnings.length} {warnings.length === 1 ? 'notice' : 'notices'}</Button>}<ExportMenu analysisId={analysis.id} /></div>
         <label className="run-selector"><span className="visually-hidden">Review history</span><select aria-label="Review history" title="Switch saved review" value={analysis.id} onChange={e => onRun(e.target.value)} disabled={busy}>{runs.map(r => <option key={r.id} value={r.id} title={absoluteTime(r.created_at)}>{runLabel(r)}</option>)}</select></label>

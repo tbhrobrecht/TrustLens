@@ -22,7 +22,7 @@ export function AreaPicker({ assignment, map, reviewer, onSave }: { assignment?:
   const [busy, setBusy] = useState(false)
   if (!assignment) return null
   const label = choice === '__new' ? custom.trim() : choice
-  if (!open) return <button className="area-label" title={assignment.reason} onClick={() => setOpen(true)}><Tag size={13} />{assignment.label}{assignment.origin === 'inferred' && <span className="muted"> · inferred</span>}</button>
+  if (!open) return <button className="area-label" aria-label={assignment.label + (assignment.origin === 'inferred' ? ' · inferred' : '')} title={assignment.reason} onClick={() => setOpen(true)}><Tag size={16} />{assignment.label}{assignment.origin === 'inferred' && <span className="muted">Inferred</span>}</button>
   return <form className="area-form" aria-label="Change area" onSubmit={async e => { e.preventDefault(); setBusy(true); if (await onSave(label, name.trim())) setOpen(false); setBusy(false) }}>
     <label>Area<select value={choice} onChange={e => setChoice(e.target.value)}>{map?.areas.map(a => <option key={a.id} value={a.label}>{a.label}</option>)}<option value="__new">New area…</option></select></label>
     {choice === '__new' && <label>New area name<input value={custom} maxLength={40} onChange={e => setCustom(e.target.value)} required /></label>}
