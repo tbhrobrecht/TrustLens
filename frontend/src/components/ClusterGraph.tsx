@@ -109,7 +109,9 @@ export const ClusterGraph = forwardRef<ClusterGraphHandle, Props>(function Clust
   }
   const fitTo = (b: { x: number; y: number; width: number; height: number }, max = 1.6) => {
     // Leave room for the overlaid controls (top) and legend (bottom) so nothing hides under them.
-    const w = size.width || 800, h = size.height || 600, padX = 48, padTop = 56, padBottom = 104
+    const w = size.width || 800, h = size.height || 600, padX = Math.min(92, w * .12)
+    const padTop = Math.min(56, h * .2)
+    const padBottom = arrangement === 'flow' ? padTop : Math.min(104, h * .25)
     const k = Math.min(max, Math.max(.05, Math.min((w - padX * 2) / (b.width || 1), (h - padTop - padBottom) / (b.height || 1))))
     return { k, x: w / 2 - (b.x + b.width / 2) * k, y: padTop + (h - padTop - padBottom) / 2 - (b.y + b.height / 2) * k }
   }

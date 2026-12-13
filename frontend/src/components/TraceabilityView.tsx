@@ -120,6 +120,8 @@ export function TraceabilityView({ analysis, selectedFindingId, onFinding, onSou
   const canvasNodes = overview ? aggregated.nodes : focused.nodes
   const displayedEdges = useMemo(() => overview ? global.edges : focused.edges.filter(edge => edgeKind === 'all' || edge.kind === edgeKind), [overview, global, focused, edgeKind])
   const canvasEdges = overview ? aggregated.edges : displayedEdges
+  const records = useMemo(() => kindGroups.flatMap(group =>
+    canvasNodes.filter(node => node.kind === group.id)), [canvasNodes])
   const clusterNodes = useMemo<ClusterNode[]>(() => canvasNodes.map(node => {
     const count = Number(node.attributes.member_count)
     const groupNode = node.attributes.group === true
@@ -217,6 +219,13 @@ export function TraceabilityView({ analysis, selectedFindingId, onFinding, onSou
     {error && <div role="alert" className="alert alert-error"><span>{error}</span><Button variant="outline" size="sm" onClick={() => { requests.current = null; setRetry(value => value + 1) }}>Retry graph</Button></div>}
     <div className={`graph-workspace ${inspectorOpen && !narrow && graph ? 'inspector-open' : ''}`} style={{ '--graph-inspector-width': `${inspectorWidth}px` } as CSSProperties}>
       <div className="graph-main">{graph ? <ClusterGraph ref={canvas} label="Graph canvas; drag background or use arrow keys to pan" nodes={clusterNodes} edges={clusterEdges} groups={kindGroups} arrangement="flow" allLabels={clusterNodes.length <= 24} selectedId={selection?.id ?? null} viewKey={`${analysis.id}:${mode}`} busy={loading || loadedContext !== contextKey} onSelect={(kind, id) => choose({ kind, id })} onScale={setZoom} empty={overview ? 'No persisted nodes match these display filters. Clear filters to restore the review overview.' : 'No visible provenance nodes under the current query policy.'} /> : <div className="detail-placeholder"><p>{loading ? 'Preparing graph workspace…' : 'Provenance could not be loaded. Retry the graph request.'}</p></div>}
+        {graph && canvasNodes.length > 0 && <div className="trace-index" aria-label="Visible graph records">
+          {records.map(node => <button key={node.id} aria-pressed={selection?.id === node.id}
+            onClick={() => choose({ kind: 'node', id: node.id })} title={node.label}>
+            <span>{kindLabels[node.kind]}</span>
+            <strong>{node.label}</strong>
+          </button>)}
+        </div>}
         <div className="graph-legend"><span><i />Observed</span><span><i className="dashed" />Hypothesis</span><span><i className="dotted" />LLM proposed</span><span><i className="authorized" />Approval</span>{overview && grouped && <span className="legend-hint">Click a file or bundled link to expand it</span>}{graph && <span className="graph-count" role="status" aria-label={`${graph.nodes.length} persisted nodes · ${graph.edges.length} relationships`}>{displayedNodes.length} of {graph.nodes.length} nodes · {displayedEdges.length} links</span>}</div>
       </div>
       {inspectorOpen && !narrow && graph && <div className="graph-panel-resizer" role="separator" aria-label="Resize graph inspector" aria-orientation="vertical" aria-valuemin={240} aria-valuemax={520} aria-valuenow={inspectorWidth} aria-valuetext={`Preferred inspector width ${inspectorWidth} pixels`} tabIndex={0} title="Drag or use Left/Right to resize; Home/End set limits" onDoubleClick={() => resize(320)} onKeyDown={event => {

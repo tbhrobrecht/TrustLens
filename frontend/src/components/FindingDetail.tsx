@@ -21,7 +21,7 @@ export function FindingDetail({ finding, number, artifacts = [], smells = [], ch
       {chain && ['blocked', 'covered', 'invalidated'].includes(chain.state) && <div className={`chain-banner chain-banner-${chain.state}`}><GitBranch size={16} /><div><strong>{chainLabel[chain.state]}</strong><p>{chain.reason}</p></div>{onChain && <Button variant="ghost" size="sm" onClick={onChain}>View map</Button>}</div>}
       {historySlot}
       {latest && <div className="latest-decision"><strong>Latest human decision: {statusLabel[latest.action]}</strong><p>{latest.note}</p><span className="small">{latest.reviewer} · <time dateTime={latest.created_at} title={absoluteTime(latest.created_at)}>{relativeTime(latest.created_at)}</time></span></div>}
-      <section><h3>Why review this assumption</h3><p>{finding.rationale}</p></section>
+      <section className="rationale"><h3>Why review this assumption</h3><p>{finding.rationale}</p></section>
       <section><div className="section-label"><h3>Source evidence</h3><span>{finding.evidence.length} {finding.evidence.length === 1 ? 'quote' : 'quotes'}</span></div><div className="evidence-chain">{finding.evidence.map((e, i) => <div className={`evidence-card evidence-${e.role}`} key={`${e.path}-${e.start_line}-${i}`}>
         <div className="evidence-role">{e.role === 'human_requirement' ? 'Human requirement' : e.role === 'generated_decision' ? 'Generated decision' : 'Supporting context'}</div>
         <button className="source-link" onClick={() => onSource(e.path, e.start_line, e.end_line)} title="Inspect stored source without leaving this assumption"><FileCode2 size={14} /><span>{e.path}</span><span className="mono line-ref">{citationLabel(e, artifacts)}</span></button>

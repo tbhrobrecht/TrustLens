@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, FileCode2, FlaskConical, History, Keyboard, ListChecks, LoaderCircle, Moon, Network, PanelLeftClose, PanelLeftOpen, Search, ShieldQuestion, Sun, SunMoon, Waypoints, Workflow, Table2, X } from 'lucide-react'
+import { ScanEye, ArrowLeft, ChevronLeft, ChevronRight, FileCode2, FlaskConical, History, Keyboard, ListChecks, LoaderCircle, Moon, Network, PanelLeftClose, PanelLeftOpen, Search, ShieldQuestion, Sun, SunMoon, Waypoints, Workflow, Table2, X } from 'lucide-react'
 import { api, type Analysis, type AnalysisRequest, type AreaMap, type AssumptionMap as ChainMap, type AnalysisHistory, type AssumptionState, type Decision, type Finding, type FindingHistory, type LinkRequest, type RequirementSmell, type RunSummary } from './api'
 import { AssumptionMap } from './components/AssumptionMap'
 import { AreaBar, AreaPicker } from './components/AreaBar'
@@ -9,7 +9,7 @@ import { Dialog } from './components/ui/dialog'
 import { RepositoryDialog } from './components/RepositoryDialog'
 import { ReviewDialog } from './components/ReviewDialog'
 import { activeHistory, CarryOverDialog, HistoryBanner, HistoryTag } from './components/FindingHistory'
-import { FindingDetail, statusLabel } from './components/FindingDetail'
+import { FindingDetail } from './components/FindingDetail'
 import { RepositoryBrowser } from './components/RepositoryBrowser'
 import { TraceabilityView } from './components/TraceabilityView'
 import { CoverageMatrix } from './components/CoverageMatrix'
@@ -24,7 +24,7 @@ import { assessmentStatus, reviewNotice } from './lib/assessment'
 import { Toaster, toast } from './components/ui/toast'
 import { ShortcutSheet } from './components/ShortcutSheet'
 import { Status, Severity } from './components/Status'
-import { useShortcuts, viewShortcut, type ShortcutAction } from './lib/shortcuts'
+import { useShortcuts, type ShortcutAction } from './lib/shortcuts'
 import { readPreference, rememberedReview, rememberReview, reviewerKey, writePreference } from './lib/storage'
 import { absoluteTime, relativeTime } from './lib/format'
 
@@ -329,12 +329,12 @@ export default function App() {
   }}>
     <a className="skip-link" href="#main-content">Skip to workspace</a>
     {narrow ? <nav className="tabbar" aria-label="Main navigation">{views.map(({ id, label, icon: Icon }) => <button key={id} className={view === id ? 'active' : ''} aria-current={view === id ? 'page' : undefined} aria-label={label} onClick={() => changeView(id)}><Icon size={20} /><span aria-hidden="true">{label}</span></button>)}</nav> : <aside className="navigation-rail" aria-label="Workspace navigation">
-      <div className="brand"><ShieldQuestion size={24} /><span>TrustLens</span></div>
-      <nav id="main-navigation" aria-label="Main navigation">{views.map(({ id, label, icon: Icon, mode }) => <button key={`${id}:${mode ?? ''}`} className={`nav-item ${id === 'repository' ? 'nav-group-start' : ''} ${view === id && (!mode || graphMode === mode) ? 'active' : ''}`} aria-current={view === id && (!mode || graphMode === mode) ? 'page' : undefined} aria-label={label} data-tip={collapsed ? `${label}  ${viewShortcut[id]}` : undefined} title={collapsed ? undefined : viewTips[id]} onClick={() => changeView(id, mode)}><Icon size={20} /><span>{label}</span>{id === 'pool' && pending > 0 && <small className="nav-count" aria-hidden="true">{pending}</small>}</button>)}</nav>
-      <button className="nav-toggle shortcuts-toggle" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts" aria-keyshortcuts="?" data-tip={collapsed ? 'Keyboard shortcuts  ?' : undefined}><Keyboard size={20} /><span>Shortcuts</span></button>
+      <div className="brand"><ScanEye size={26} aria-hidden="true" /><span>TrustLens</span></div>
+      <nav id="main-navigation" aria-label="Main navigation">{views.map(({ id, label, icon: Icon, mode }) => <button key={`${id}:${mode ?? ''}`} className={`nav-item ${id === 'repository' ? 'nav-group-start' : ''} ${view === id && (!mode || graphMode === mode) ? 'active' : ''}`} aria-current={view === id && (!mode || graphMode === mode) ? 'page' : undefined} aria-label={label} data-tip={collapsed ? label : undefined} title={collapsed ? undefined : viewTips[id]} onClick={() => changeView(id, mode)}><Icon size={20} /><span>{label}</span>{id === 'pool' && pending > 0 && <small className="nav-count" aria-hidden="true">{pending}</small>}</button>)}</nav>
+      <button className="nav-toggle shortcuts-toggle" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts" aria-keyshortcuts="?" data-tip={collapsed ? 'Keyboard shortcuts' : undefined}><Keyboard size={20} /><span>Shortcuts</span></button>
       {(() => { const label = `Theme: ${theme.preference === 'system' ? `system (${theme.resolved})` : theme.preference}`; const ThemeIcon = theme.preference === 'dark' ? Moon : theme.preference === 'light' ? Sun : SunMoon
-        return <button className="nav-toggle theme-toggle" onClick={theme.cycle} aria-label={`${label}. Change theme`} data-tip={collapsed ? label : undefined}><ThemeIcon size={20} /><span>{theme.preference === 'system' ? 'System theme' : theme.preference === 'dark' ? 'Dark theme' : 'Light theme'}</span></button> })()}
-      <button ref={navToggle} className="nav-toggle" aria-controls="main-navigation" onClick={() => setCollapsed(v => !v)} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}<span>Collapse</span></button>
+        return <button className="nav-toggle theme-toggle" onClick={theme.cycle} aria-label={`${label}. Change theme`} data-tip={collapsed ? 'Change theme' : undefined}><ThemeIcon size={20} /><span>{theme.preference === 'system' ? 'System theme' : theme.preference === 'dark' ? 'Dark theme' : 'Light theme'}</span></button> })()}
+      <button ref={navToggle} className="nav-toggle" aria-controls="main-navigation" onClick={() => setCollapsed(v => !v)} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} data-tip={collapsed ? 'Expand sidebar' : undefined}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}<span>Collapse</span></button>
     </aside>}
     {mobileNavigationOpen && <button className="navigation-scrim" aria-label="Close navigation" onClick={closeNavigation} />}
     <div className="main-shell" inert={mobileNavigationOpen}>
@@ -353,7 +353,43 @@ export default function App() {
               } detail={
                 <div className="detail-panel" ref={detailPanel} role="region" aria-label="Assumption inspector">{selected && visible.some(f => f.id === selected.id) ? <><div className="inspector-navigation"><Button variant="ghost" size="sm" className="mobile-back" onClick={returnToList}><ArrowLeft size={16} />List</Button><Button variant="ghost" size="sm" className="inspector-link" aria-label="Trace provenance" title="Trace where this assumption comes from (T)" onClick={() => changeView('graph', 'focused')}><Network size={14} />Trace</Button><Button variant="ghost" size="sm" className="inspector-link" aria-label="Show on map" title="Show on the dependency map" onClick={() => changeView('map')}><Waypoints size={14} />Map</Button><span className="inspector-position">{selectedIndex + 1} of {visible.length}</span><Button variant="ghost" size="icon" aria-label="Previous assumption" disabled={selectedIndex <= 0} onClick={() => navigateFinding(-1)}><ChevronLeft size={18} /></Button><Button variant="ghost" size="icon" aria-label="Next assumption" disabled={selectedIndex >= visible.length - 1} onClick={() => navigateFinding(1)}><ChevronRight size={18} /></Button></div><FindingDetail artifacts={analysis.snapshot.artifacts} smells={smells} key={selected.id} finding={selected} number={findings.indexOf(selected) + 1} chain={chainStates.get(selected.id)} areaSlot={<AreaPicker key={areaOf.get(selected.id)?.label} assignment={areaOf.get(selected.id)} map={areaMap} reviewer={reviewer} onSave={(label, name) => moveArea(selected.id, label, name)} />} historySlot={(() => { const h = activeHistory(selected, historyOf.get(selected.id)); return h && <HistoryBanner entry={h} onAccept={() => { setCarryError(''); setCarryOpen(true) }} onReview={() => { setReviewError(''); setReviewAction(h.prior!.action) }} /> })()} onChain={() => changeView('map')} onSource={openSource} onReview={action => { setReviewError(''); setReviewAction(action) }} /></> : <div className="detail-placeholder"><p>Select an assumption to see its evidence.</p></div>}</div>
               } />}
-            </> : view === 'map' ? <div className="map-column">{chainFailed && <div className="alert alert-error" role="alert"><span>Dependency states could not be loaded. The map shows recorded decisions only.</span><Button variant="outline" size="sm" onClick={() => { const id = analysis.id; setChainFailed(false); fetchChain(id, map => { if (isCurrent(id)) setChainMap(map) }, () => { if (isCurrent(id)) setChainFailed(true) }) }}>Retry</Button></div>}<AreaBar map={areaMap} value={area} onChange={setArea} /><AssumptionMap scope={inArea} areas={areaOf} findings={findings} map={chainMap} selectedId={selectedId} reviewer={reviewer} busy={linkBusy} error={linkError} onSelect={selectMapFinding} onReview={(action, id) => { setSelectedId(id); setReviewError(''); setReviewAction(action) }} onOpen={openFinding} onLink={editLink} /></div> : view === 'graph' ? <TraceabilityView mode={graphMode} onModeChange={setGraphMode} narrow={narrow} analysis={analysis} selectedFindingId={selectedId} onFinding={selectGraphFinding} onSource={openSource} /> : view === 'coverage' ? <CoverageMatrix analysis={analysis} onFinding={openFinding} onSource={openSource} /> : view === 'repository' ? <RepositoryBrowser smells={smells} analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line, highlight: false })} onBack={selected ? () => openFinding(selected.id) : undefined} backLabel={selected ? `ASM-${String(findings.indexOf(selected) + 1).padStart(3, '0')}` : undefined} /> : <div className="activity-list">{activity.length > 0 && <AgreementPanel analysis={analysis} onFinding={openFinding} />}<div className="view-context"><span><strong>Decisions</strong> {activity.length}</span><span>Names are self-reported</span></div>{activity.length ? activity.map(d => <article className="activity-entry" key={d.id}><div><div><strong>{d.reviewer}</strong><span className={`status status-${d.action}`}>{statusLabel[d.action]}</span><time dateTime={d.created_at} title={absoluteTime(d.created_at)}>{relativeTime(d.created_at)}</time></div><button className="text-button" onClick={() => openFinding(d.finding.id)}>{d.finding.title}</button><p>{d.note}</p></div></article>) : <div className="detail-placeholder"><History size={24} /><h2>No decisions yet</h2><p>Decisions you record on assumptions appear here.</p><Button variant="outline" onClick={() => setView('pool')}>Go to assumptions</Button></div>}</div>}
+            </> : view === 'map' ? <div className="map-column">{chainFailed && <div className="alert alert-error" role="alert"><span>Dependency states could not be loaded. The map shows recorded decisions only.</span><Button variant="outline" size="sm" onClick={() => { const id = analysis.id; setChainFailed(false); fetchChain(id, map => { if (isCurrent(id)) setChainMap(map) }, () => { if (isCurrent(id)) setChainFailed(true) }) }}>Retry</Button></div>}<AreaBar map={areaMap} value={area} onChange={setArea} /><AssumptionMap scope={inArea} areas={areaOf} findings={findings} map={chainMap} selectedId={selectedId} reviewer={reviewer} busy={linkBusy} error={linkError} onSelect={selectMapFinding} onReview={(action, id) => { setSelectedId(id); setReviewError(''); setReviewAction(action) }} onOpen={openFinding} onLink={editLink} /></div> : view === 'graph' ? <TraceabilityView mode={graphMode} onModeChange={setGraphMode} narrow={narrow} analysis={analysis} selectedFindingId={selectedId} onFinding={selectGraphFinding} onSource={openSource} /> : view === 'coverage' ? <CoverageMatrix analysis={analysis} onFinding={openFinding} onSource={openSource} /> : view === 'repository' ? <RepositoryBrowser smells={smells} analysis={analysis} {...source} onSelect={(path, line) => setSource({ path, line, endLine: line, highlight: false })} onBack={selected ? () => openFinding(selected.id) : undefined} backLabel={selected ? `ASM-${String(findings.indexOf(selected) + 1).padStart(3, '0')}` : undefined} /> : <div className="activity-list">
+              <div className="activity-overview">
+                <div>
+                  <h2>Review progress</h2>
+                  <p>{findings.length - pending} of {findings.length} assumptions decided</p>
+                  <div className="decision-meter" aria-hidden="true">
+                    {findings.map(f => <i key={f.id} className={`meter-${f.status}`} />)}
+                  </div>
+                </div>
+                {(['approved', 'rejected', 'clarify', 'pending'] as const).map(status =>
+                  <button key={status} onClick={() => {
+                    setArea('all')
+                    setComparing(false)
+                    setFilters({ ...initialFilters, status })
+                    setMobileDetail(false)
+                    setView('pool')
+                  }}>
+                    <strong>{findings.filter(f => f.status === status).length}</strong>
+                    <Status status={status} />
+                  </button>)}
+              </div>
+              {activity.length > 0 && <AgreementPanel analysis={analysis} onFinding={openFinding} />}
+              <div className="view-context"><span><strong>Decisions</strong> {activity.length}</span><span>Names are self-reported</span></div>
+              {activity.length ? activity.map(d => <article className="activity-entry" key={d.id}>
+                <div>
+                  <div><strong>{d.reviewer}</strong><Status status={d.action} />
+                    <time dateTime={d.created_at} title={absoluteTime(d.created_at)}>{relativeTime(d.created_at)}</time>
+                  </div>
+                  <button className="text-button" onClick={() => openFinding(d.finding.id)}>{d.finding.title}</button>
+                  <p>{d.note}</p>
+                </div>
+              </article>) : <div className="detail-placeholder">
+                <History size={28} /><h2>No decisions yet</h2>
+                <p>Decisions you record on assumptions appear here.</p>
+                <Button variant="outline" onClick={() => setView('pool')}>Go to assumptions</Button>
+              </div>}
+            </div>}
           </section>
         </> : <div className="welcome"><h2>Review the assumptions behind AI-generated code</h2><p>TrustLens finds places where generated specs, code or tests made a decision your requirements never asked for. You decide whether each one is acceptable.</p><ol className="welcome-steps"><li>Start a review of the demo, a public GitHub repo, or a local repository.</li><li>Read each assumption with its source evidence.</li><li>Approve, reject, or ask for clarification. Every decision is logged.</li></ol><div className="welcome-actions"><Button onClick={() => { void run({ source: 'demo', repository_url: '', branch: 'main', scope: '', max_files: 30 }).catch(e => setError(message(e))) }} disabled={busy}><FlaskConical size={16} />Explore the demo</Button><Button variant="outline" onClick={() => setRepoOpen(true)} disabled={busy}>Review a repository</Button></div><p className="small muted">Nothing has been analyzed yet. Read-only: repository code is never executed.</p></div>}
         {busy && !repoOpen && <div className="working-indicator" role="status"><LoaderCircle size={17} className="spin" />Loading review…</div>}
@@ -385,5 +421,18 @@ function findingRow(list: HTMLElement | null, id: string) { return [...(list?.qu
 function message(error: unknown) { return error instanceof Error ? error.message : 'Something went wrong. Please try again.' }
 const flagged = new Set(['blocked', 'covered', 'invalidated'])
 function FindingRow({ finding: f, index, chain, history, area, selected, onClick }: { finding: Finding; index: number; chain?: AssumptionState; history?: FindingHistory; area?: string; selected: boolean; onClick: () => void }) {
-  return <button data-finding={f.id} className="finding-row" onClick={onClick} aria-pressed={selected}><div className="row-l1"><span className="mono finding-id">ASM-{String(index).padStart(3, '0')}</span><h3 title={f.title}>{f.title}</h3></div><p>{f.rationale}</p><div className="row-meta"><Severity severity={f.severity} /><Status status={f.status} />{chain && flagged.has(chain.state) && <span className={`chain-pill chain-pill-${chain.state}`}>{chainLabel[chain.state]}</span>}<HistoryTag entry={history} /><span className="row-area">{area ?? f.category}</span><span title={f.affected_artifacts.join(', ')}><FileCode2 size={12} />{f.affected_artifacts.length}</span></div></button>
+  return <button data-finding={f.id} className="finding-row" onClick={onClick} aria-pressed={selected}>
+    <div className="row-l1">
+      <span className="mono finding-id">ASM-{String(index).padStart(3, '0')}</span>
+      <Severity severity={f.severity} />
+    </div>
+    <h3 title={f.title}>{f.title}</h3>
+    <div className="row-meta">
+      <Status status={f.status} />
+      {chain && flagged.has(chain.state) && <span className={`chain-pill chain-pill-${chain.state}`}>{chainLabel[chain.state]}</span>}
+      <HistoryTag entry={history} />
+      <span className="row-area">{area ?? f.category}</span>
+      <span title={f.affected_artifacts.join(', ')}><FileCode2 size={12} />{f.affected_artifacts.length}</span>
+    </div>
+  </button>
 }
